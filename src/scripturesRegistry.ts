@@ -5,10 +5,26 @@
 
 import { ScriptureBook } from "./types";
 import { UPANISHADS_108 } from "./data/upanishads";
-import { AGAMAS_200 } from "./data/agamas";
 import { UPANISHADS_CANON_BOOKS, UPANISHAD_108_KEYS } from "./data/upanishadsRegistry";
+import {
+  ALL_CHRISTIAN_BOOKS,
+  PROTESTANT_CANON_BOOKS,
+  CATHOLIC_CANON_BOOKS,
+  EASTERN_ORTHODOX_CANON_BOOKS,
+  ORIENTAL_ORTHODOX_CANON_BOOKS,
+  registerOrthodoxRegistryListener
+} from "./data/christianityRegistry";
+import { HINDU_SUTRAS_PORTIONS, AGAMAS_PORTIONS, DHARMASHASTRAS_PORTIONS, SIX_DARSHANS_PORTIONS } from "./hinduismLoader";
 
-export { UPANISHAD_108_KEYS, UPANISHADS_CANON_BOOKS };
+export {
+  UPANISHAD_108_KEYS,
+  UPANISHADS_CANON_BOOKS,
+  ALL_CHRISTIAN_BOOKS,
+  PROTESTANT_CANON_BOOKS,
+  CATHOLIC_CANON_BOOKS,
+  EASTERN_ORTHODOX_CANON_BOOKS,
+  ORIENTAL_ORTHODOX_CANON_BOOKS
+};
 
 export const RELIGION_LABELS: Record<string, string> = {
   hinduism: "Hinduism",
@@ -254,24 +270,8 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     religion: "hinduism",
     description: "Sacred treatises on dharma, duties, laws, and personal conduct composed by ancient sages including Manu, Yajnavalkya, and Parashara.",
     divisionsName: "Treatise",
-    divisionsCount: 15,
-    featuredPortions: [
-      { name: "Manusmriti (Laws of Manu)", reference: "1", topicMessage: "Codes of conduct, social duties, and ethical guidelines for various stages of life." },
-      { name: "Yajnavalkya Smriti", reference: "2", topicMessage: "Key guidelines on jurisprudence, social relationships, and spiritual purification." },
-      { name: "Parashara Smriti", reference: "3", topicMessage: "Dharma and moral directives prescribed specifically for the current cosmic age (Kali Yuga)." },
-      { name: "Vishnu Smriti", reference: "4", topicMessage: "Exposition of duties focusing on devotion to Lord Vishnu, state laws, and inheritance." },
-      { name: "Narada Smriti", reference: "5", topicMessage: "A highly specialized treatise focusing entirely on civil, criminal, and procedural law." },
-      { name: "Brihaspati Smriti", reference: "6", topicMessage: "Legal codes detailing the division of property, contracts, and settlement of disputes." },
-      { name: "Katyayana Smriti", reference: "7", topicMessage: "Comprehensive text on judicial procedure, evidence, and commercial transactions." },
-      { name: "Daksha Smriti", reference: "8", topicMessage: "Practical guidelines on daily rituals, domestic duties, and yogic moral disciplines." },
-      { name: "Likhita Smriti", reference: "9", topicMessage: "Duties of householders, public morality, and the administration of justice." },
-      { name: "Atri Smriti", reference: "10", topicMessage: "Directives on moral purification, penance, charity, and ethical living." },
-      { name: "Harita Smriti", reference: "11", topicMessage: "Detailed guidelines on Vedic study, absolute truth, and monastic disciplines." },
-      { name: "Apastamba Smriti", reference: "12", topicMessage: "Moral conduct, dietary rules, and purification rites for personal righteousness." },
-      { name: "Yama Smriti", reference: "13", topicMessage: "Treatise on the consequences of action (karma), penance (prayaschitta), and moral purification." },
-      { name: "Samvarta Smriti", reference: "14", topicMessage: "Guidelines on charity, self-restraint, and the path of peaceful spiritual dedication." },
-      { name: "Shankha Smriti", reference: "15", topicMessage: "Codes on individual cleanliness, societal ethics, and administrative righteousness." }
-    ],
+    divisionsCount: 10,
+    featuredPortions: DHARMASHASTRAS_PORTIONS,
     imageUrl: "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=600&q=80",
     imageCaption: "An open ancient scroll on textured parchment, representing the codification of social and cosmic duties."
   },
@@ -282,16 +282,8 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     religion: "hinduism",
     description: "Foundational aphoristic texts covering yoga, classical philosophy, logic, and ritual duties.",
     divisionsName: "Sutra Collection",
-    divisionsCount: 7,
-    featuredPortions: [
-      { name: "Yoga Sutras of Patanjali", reference: "1", topicMessage: "The eight-limbed path (Ashtanga) to mental stillness, concentration, and spiritual liberation." },
-      { name: "Brahma Sutras of Badarayana", reference: "2", topicMessage: "Aphorisms systematizing and reconciling the philosophical teachings of the Upanishads." },
-      { name: "Nyaya Sutras of Aksapada Gautama", reference: "3", topicMessage: "The foundation of classical Indian logic, reasoning, and epistemology." },
-      { name: "Vaisheshika Sutras of Kanada", reference: "4", topicMessage: "Pluralist metaphysics classifying reality into six categories (Padarthas) and atomism (Anu)." },
-      { name: "Mimamsa Sutras of Jaimini", reference: "5", topicMessage: "Rules for interpreting the Vedas, focusing on ritual duty (Dharma) and action (Karma)." },
-      { name: "Dharma Sutras (Gautama, Baudhayana, Apastamba)", reference: "6", topicMessage: "Ancient manuals outlining societal laws, personal ethics, conduct, and ritual duties." },
-      { name: "Grihya Sutras", reference: "7", topicMessage: "Aphorisms detailing domestic rituals, rites of passage (Samskaras), and household sacraments." }
-    ],
+    divisionsCount: 12,
+    featuredPortions: HINDU_SUTRAS_PORTIONS,
     imageUrl: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=600&q=80",
     imageCaption: "A quiet, meditative lotus posture by a serene lakeside, embodying the self-discipline of the Yoga Sutras."
   },
@@ -303,30 +295,19 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     description: "The six orthodox (astika) schools of classical Hindu philosophy: Nyaya, Vaisheshika, Samkhya, Yoga, Mimamsa, and Vedanta.",
     divisionsName: "Philosophical School",
     divisionsCount: 6,
-    featuredPortions: [
-      { name: "Nyaya (School of Logic)", reference: "1", topicMessage: "The school of logical reasoning, epistemology, and systematic analysis to attain true knowledge." },
-      { name: "Vaisheshika (School of Atomism)", reference: "2", topicMessage: "A physicalist, atomistic philosophy that classifies all of reality into six key categories (Padarthas)." },
-      { name: "Samkhya (Dualist Cosmos)", reference: "3", topicMessage: "The oldest dualist philosophy, analyzing the relationship between consciousness (Purusha) and material nature (Prakriti)." },
-      { name: "Yoga (School of Meditation)", reference: "4", topicMessage: "The practical path of mind-control, physical discipline, and deep meditation to achieve liberation (Samadhi)." },
-      { name: "Mimamsa (School of Rituals)", reference: "5", topicMessage: "The hermeneutic system of interpreting Vedic ritual commands, duty (Dharma), and ethical action (Karma)." },
-      { name: "Vedanta (Non-dual Truth)", reference: "6", topicMessage: "The philosophical culmination of Vedic wisdom (Upanishads), exploring the supreme non-dual nature of Atman and Brahman." }
-    ],
+    featuredPortions: SIX_DARSHANS_PORTIONS,
     imageUrl: "https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?auto=format&fit=crop&w=600&q=80",
     imageCaption: "Deep sunset over a vast landscape, symbolizing the profound cognitive horizons of the six philosophical systems."
   },
   {
     key: "agamas",
-    title: "The 200 Agamas & Tantras",
-    originalTitle: "आगम",
+    title: "Agamas & Tantras",
+    originalTitle: "आगम एवं तन्त्र",
     religion: "hinduism",
     description: "The primary manuals of temple architecture, public worship, deity installation, and advanced spiritual practice. They are structured into Shaiva Agamas (28), Vaishnava Agamas/Pancharatra (108), and Shakta Agamas/Tantras (64), containing the complete practical application of philosophical wisdom.",
-    divisionsName: "Agama",
-    divisionsCount: 200,
-    featuredPortions: AGAMAS_200.map(ag => ({
-      name: `${ag.name} (${ag.category})`,
-      reference: String(ag.number),
-      topicMessage: `[${ag.subCategory}] Description: ${ag.description} Insight: ${ag.keyInsight}`
-    })),
+    divisionsName: "Agama / Tantra",
+    divisionsCount: 7,
+    featuredPortions: AGAMAS_PORTIONS,
     imageUrl: "https://images.unsplash.com/photo-1609137144813-94c632616238?auto=format&fit=crop&w=600&q=80",
     imageCaption: "Majestic peaks of Mount Kailash surrounded by sacred mists, representing the eternal origin of Agamic wisdom."
   },
@@ -472,9 +453,9 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     title: "Brahma Purana",
     originalTitle: "ब्रह्म पुराण",
     religion: "hinduism",
-    description: "Considered the very first (Adi) Purana. It consists of 245 chapters detailing the stories of creation, the solar deity (Surya), the sacred geography of Odisha (and the Konark Temple), and early descriptions of cosmic epochs.",
+    description: "Considered the very first (Adi) Purana. It consists of 246 chapters detailing the stories of creation, the solar deity (Surya), the sacred geography of Odisha (and the Konark Temple), early descriptions of cosmic epochs, and liberation philosophy.",
     divisionsName: "Chapter",
-    divisionsCount: 245,
+    divisionsCount: 246,
     featuredPortions: [
       { name: "Adi Srishti: Divine Creation", reference: "1", topicMessage: "How the Supreme creator brought forth the elements, sages, and cosmic order." },
       { name: "Surya Mahatmya: Hymn to the Sun", reference: "28", topicMessage: "Profound praises dedicated to Lord Surya, representing the physical source of energy and inner light." }
@@ -1328,53 +1309,8 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     imageCaption: "Dusk falling over a silent desert sky, evoking spiritual intimacy and emotional supplication."
   },
 
-  // --- CHRISTIANITY ---
-  {
-    key: "bible_nt",
-    title: "New Testament (Bible)",
-    originalTitle: "Novum Testamentum",
-    religion: "christianity",
-    description: "The second major division of the Christian biblical canon. It focuses on the life, teachings, death, and resurrection of Jesus Christ, alongside early church history, apostolical letters, and prophetic visions.",
-    divisionsName: "Book (Matthew to Revelation)",
-    divisionsCount: 27,
-    featuredPortions: [
-      { name: "Matthew (Ch 1-28)", reference: "1", topicMessage: "The Gospel account containing the revolutionary Sermon on the Mount, including the Beatitudes on humility, peace, and loving enemies." },
-      { name: "John (Ch 1-21)", reference: "4", topicMessage: "A sublime prologue presenting Jesus as the Logos (Word) made flesh, bringing divine light and grace to humanity." },
-      { name: "1 Corinthians (Ch 1-16)", reference: "7", topicMessage: "The historic discourse on love (agape) as the greatest spiritual gift, transcending all other virtues." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A majestic cross glowing brightly against the morning sun and clouds, representing the New Testament message of unconditional love."
-  },
-  {
-    key: "bible_ot",
-    title: "Old Testament (Bible)",
-    originalTitle: "Vetus Testamentum",
-    religion: "christianity",
-    description: "The first part of Christian Bibles, based primarily on the Hebrew Bible (Tanakh). It chronicles the creation of the cosmos, the history of ancient Israel, moral covenants, and wisdom literature.",
-    divisionsName: "Book (Genesis to Malachi)",
-    divisionsCount: 39,
-    featuredPortions: [
-      { name: "Genesis (Ch 1-50)", reference: "1", topicMessage: "The creation of the heavens and the earth, expressing universal stewardship and moral origin." },
-      { name: "Psalms (Ch 1-150)", reference: "19", topicMessage: "The shepherd's song of absolute guidance, hope, and protection in God." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "The craggy desert ridges of Mount Sinai under a vast sky, representing where the moral tables of the covenant were received by Moses."
-  },
-  {
-    key: "the_epistles",
-    title: "The Epistles",
-    originalTitle: "Epistolae",
-    religion: "christianity",
-    description: "The apostolic letters written by early Christian leaders—primarily Paul, Peter, John, James, and Jude—to foundational church communities. These letters provide theological depth, moral guidelines, and practical instructions on love, faith, communal harmony, and spiritual discipline.",
-    divisionsName: "Epistle (Romans to Jude)",
-    divisionsCount: 21,
-    featuredPortions: [
-      { name: "Romans (Ch 1-16)", reference: "1", topicMessage: "A masterpiece on living sacrifice, mutual service, genuine love, and overcoming evil with good." },
-      { name: "1 Corinthians (Ch 1-16)", reference: "2", topicMessage: "The beautiful hymn of love (agape) as the absolute pinnacle of spiritual maturity." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "An open scripture manuscript with a classical ink quill, representing the apostolical letters of the Epistles."
-  },
+  // --- CHRISTIANITY (PROTESTANT, CATHOLIC, & EASTERN ORTHODOX CANONS) ---
+  ...ALL_CHRISTIAN_BOOKS,
 
   // --- JUDAISM ---
   {
@@ -2020,22 +1956,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     imageCaption: "Misty, green-enveloped sacred Asian peaks of Mount Huaguo, tracing the pilgrimage of Sun Wukong (The Monkey King) protecting the holy monk."
   },
   {
-    key: "gospel_of_jesus_christ",
-    title: "Gospel of Jesus Christ",
-    originalTitle: "Εὐαγγέλιον",
-    religion: "christianity",
-    description: "The complete, classical account of the life, radical teachings, parables, miracles, death, and resurrection of Jesus Christ. Centered on his message of unconditional love, forgiveness, social reconciliation, and ultimate victory over physical death.",
-    divisionsName: "Chapter",
-    divisionsCount: 28,
-    featuredPortions: [
-      { name: "Chapter 5: Sermon on the Mount", reference: "5", topicMessage: "The revolutionary Beatitudes prescribing humility, peace, and loving one's enemies." },
-      { name: "Chapter 15: The Prodigal Grace", reference: "15", topicMessage: "A collection of parables demonstrating unconditional parental love and absolute forgiveness." },
-      { name: "Chapter 28: Direct Resurrection", reference: "28", topicMessage: "Jesus overcomes mortal death and instructs his followers to spread healing to all nations." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A majestic cross glowing brightly against the morning sun and clouds, representing the Gospel message of light, healing, and grace."
-  },
-  {
     key: "saga_ragnar_lothbrok",
     title: "Saga of Ragnar Lothbrok",
     originalTitle: "Ragnars saga loðbrókar",
@@ -2282,3 +2202,20 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     imageCaption: "A beautiful spinning watercolor mandala, representing the starry rotations of Mevlevi Sema and infinite divine ecstasy."
   }
 ];
+
+export function syncScriptureBooksWithChristianCanons(christianBooks: ScriptureBook[]) {
+  const firstChristianIdx = SCRIPTURE_BOOKS.findIndex(b => b.religion === "christianity");
+  if (firstChristianIdx !== -1) {
+    const preChristian = SCRIPTURE_BOOKS.slice(0, firstChristianIdx).filter(b => b.religion !== "christianity");
+    const postChristian = SCRIPTURE_BOOKS.slice(firstChristianIdx).filter(b => b.religion !== "christianity");
+    SCRIPTURE_BOOKS.length = 0;
+    SCRIPTURE_BOOKS.push(...preChristian, ...christianBooks, ...postChristian);
+  } else {
+    SCRIPTURE_BOOKS.push(...christianBooks);
+  }
+}
+
+// Register listener to keep SCRIPTURE_BOOKS in sync with dynamic Orthodox registry
+registerOrthodoxRegistryListener((updatedChristianBooks) => {
+  syncScriptureBooksWithChristianCanons(updatedChristianBooks);
+});

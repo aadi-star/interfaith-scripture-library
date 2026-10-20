@@ -13,85 +13,98 @@ import { GitaFirestoreView, ScriptureBookSelection } from "./GitaFirestoreView";
 import { DynamicCanonNavigator } from "./DynamicCanonNavigator";
 import { fetchMasterCanonsAndRoute, MasterCanonBook } from "../firebase";
 
-// Canonical list of the 66 books of the Christian Bible with their chapter counts and common aliases/abbreviations
+// Canonical list of the books of the Christian Bible with their chapter counts and common aliases/abbreviations
 interface BibleBookMeta {
   name: string;
-  key: "bible_ot" | "bible_nt";
-  index: number; // 1 to 66
+  index: number;
   chapters: number;
   aliases: string[];
 }
 
 const BIBLE_BOOKS: BibleBookMeta[] = [
   // --- OLD TESTAMENT (1 - 39) ---
-  { name: "Genesis", key: "bible_ot", index: 1, chapters: 50, aliases: ["gen", "ge", "gn", "genesis"] },
-  { name: "Exodus", key: "bible_ot", index: 2, chapters: 40, aliases: ["ex", "exo", "exod", "exodus"] },
-  { name: "Leviticus", key: "bible_ot", index: 3, chapters: 27, aliases: ["lev", "le", "lv", "leviticus"] },
-  { name: "Numbers", key: "bible_ot", index: 4, chapters: 36, aliases: ["num", "nu", "nm", "nb", "numbers"] },
-  { name: "Deuteronomy", key: "bible_ot", index: 5, chapters: 34, aliases: ["deut", "de", "dt", "deuteronomy"] },
-  { name: "Joshua", key: "bible_ot", index: 6, chapters: 24, aliases: ["josh", "jos", "jsh", "joshua"] },
-  { name: "Judges", key: "bible_ot", index: 7, chapters: 21, aliases: ["judg", "jud", "jdg", "jgs", "judges"] },
-  { name: "Ruth", key: "bible_ot", index: 8, chapters: 4, aliases: ["rut", "ru", "ruth"] },
-  { name: "1 Samuel", key: "bible_ot", index: 9, chapters: 31, aliases: ["1 sam", "1 samuel", "1sam", "1sa", "1s", "i samuel", "i sam", "i sa", "i s"] },
-  { name: "2 Samuel", key: "bible_ot", index: 10, chapters: 24, aliases: ["2 sam", "2 samuel", "2sam", "2sa", "2s", "ii samuel", "ii sam", "ii sa", "ii s"] },
-  { name: "1 Kings", key: "bible_ot", index: 11, chapters: 22, aliases: ["1 kings", "1 kgs", "1kgs", "1ki", "1k", "i kings", "i kgs", "i ki", "i k"] },
-  { name: "2 Kings", key: "bible_ot", index: 12, chapters: 25, aliases: ["2 kings", "2 kgs", "2kgs", "2ki", "2k", "ii kings", "ii kgs", "ii ki", "ii k"] },
-  { name: "1 Chronicles", key: "bible_ot", index: 13, chapters: 29, aliases: ["1 chronicles", "1 chon", "1ch", "1chr", "i chronicles", "i chr", "i ch"] },
-  { name: "2 Chronicles", key: "bible_ot", index: 14, chapters: 36, aliases: ["2 chronicles", "2 chon", "2ch", "2chr", "ii chronicles", "ii chr", "ii ch"] },
-  { name: "Ezra", key: "bible_ot", index: 15, chapters: 10, aliases: ["ezra", "ezr", "ez"] },
-  { name: "Nehemiah", key: "bible_ot", index: 16, chapters: 13, aliases: ["neh", "ne", "nehemiah"] },
-  { name: "Esther", key: "bible_ot", index: 17, chapters: 10, aliases: ["esth", "est", "es", "esther"] },
-  { name: "Job", key: "bible_ot", index: 18, chapters: 42, aliases: ["job", "jb"] },
-  { name: "Psalms", key: "bible_ot", index: 19, chapters: 150, aliases: ["psalm", "ps", "pss", "psa", "psalms"] },
-  { name: "Proverbs", key: "bible_ot", index: 20, chapters: 31, aliases: ["proverbs", "prov", "pro", "pr", "prv"] },
-  { name: "Ecclesiastes", key: "bible_ot", index: 21, chapters: 12, aliases: ["ecclesiastes", "eccl", "ecc", "ec", "qoheleth"] },
-  { name: "Song of Solomon", key: "bible_ot", index: 22, chapters: 8, aliases: ["song of songs", "song", "so", "canticles", "canticle", "song of solomon"] },
-  { name: "Isaiah", key: "bible_ot", index: 23, chapters: 66, aliases: ["isaiah", "isa", "is"] },
-  { name: "Jeremiah", key: "bible_ot", index: 24, chapters: 52, aliases: ["jeremiah", "jer", "je", "jr"] },
-  { name: "Lamentations", key: "bible_ot", index: 25, chapters: 5, aliases: ["lamentations", "lam", "la"] },
-  { name: "Ezekiel", key: "bible_ot", index: 26, chapters: 48, aliases: ["ezekiel", "ezek", "eze", "ezk"] },
-  { name: "Daniel", key: "bible_ot", index: 27, chapters: 12, aliases: ["daniel", "dan", "da", "dn"] },
-  { name: "Hosea", key: "bible_ot", index: 28, chapters: 14, aliases: ["hosea", "hos", "ho"] },
-  { name: "Joel", key: "bible_ot", index: 29, chapters: 3, aliases: ["joel", "jl"] },
-  { name: "Amos", key: "bible_ot", index: 30, chapters: 9, aliases: ["amos", "am"] },
-  { name: "Obadiah", key: "bible_ot", index: 31, chapters: 1, aliases: ["obadiah", "obad", "ob"] },
-  { name: "Jonah", key: "bible_ot", index: 32, chapters: 4, aliases: ["jonah", "jon", "jnh"] },
-  { name: "Micah", key: "bible_ot", index: 33, chapters: 7, aliases: ["micah", "mic", "mc"] },
-  { name: "Nahum", key: "bible_ot", index: 34, chapters: 3, aliases: ["nahum", "nah", "na"] },
-  { name: "Habakkuk", key: "bible_ot", index: 35, chapters: 3, aliases: ["habakkuk", "hab", "hb"] },
-  { name: "Zephaniah", key: "bible_ot", index: 36, chapters: 3, aliases: ["zephaniah", "zeph", "zep", "zp"] },
-  { name: "Haggai", key: "bible_ot", index: 37, chapters: 2, aliases: ["haggai", "hag", "hg"] },
-  { name: "Zechariah", key: "bible_ot", index: 38, chapters: 14, aliases: ["zechariah", "zech", "zec", "zc"] },
-  { name: "Malachi", key: "bible_ot", index: 39, chapters: 4, aliases: ["malachi", "mal", "ml"] },
+  { name: "Genesis", index: 1, chapters: 50, aliases: ["gen", "ge", "gn", "genesis"] },
+  { name: "Exodus", index: 2, chapters: 40, aliases: ["ex", "exo", "exod", "exodus"] },
+  { name: "Leviticus", index: 3, chapters: 27, aliases: ["lev", "le", "lv", "leviticus"] },
+  { name: "Numbers", index: 4, chapters: 36, aliases: ["num", "nu", "nm", "nb", "numbers"] },
+  { name: "Deuteronomy", index: 5, chapters: 34, aliases: ["deut", "de", "dt", "deuteronomy"] },
+  { name: "Joshua", index: 6, chapters: 24, aliases: ["josh", "jos", "jsh", "joshua"] },
+  { name: "Judges", index: 7, chapters: 21, aliases: ["judg", "jud", "jdg", "jgs", "judges"] },
+  { name: "Ruth", index: 8, chapters: 4, aliases: ["rut", "ru", "ruth"] },
+  { name: "1 Samuel", index: 9, chapters: 31, aliases: ["1 sam", "1 samuel", "1sam", "1sa", "1s", "i samuel", "i sam", "i sa", "i s"] },
+  { name: "2 Samuel", index: 10, chapters: 24, aliases: ["2 sam", "2 samuel", "2sam", "2sa", "2s", "ii samuel", "ii sam", "ii sa", "ii s"] },
+  { name: "1 Kings", index: 11, chapters: 22, aliases: ["1 kings", "1 kgs", "1kgs", "1ki", "1k", "i kings", "i kgs", "i ki", "i k"] },
+  { name: "2 Kings", index: 12, chapters: 25, aliases: ["2 kings", "2 kgs", "2kgs", "2ki", "2k", "ii kings", "ii kgs", "ii ki", "ii k"] },
+  { name: "1 Chronicles", index: 13, chapters: 29, aliases: ["1 chronicles", "1 chon", "1ch", "1chr", "i chronicles", "i chr", "i ch"] },
+  { name: "2 Chronicles", index: 14, chapters: 36, aliases: ["2 chronicles", "2 chon", "2ch", "2chr", "ii chronicles", "ii chr", "ii ch"] },
+  { name: "Ezra", index: 15, chapters: 10, aliases: ["ezra", "ezr", "ez"] },
+  { name: "Nehemiah", index: 16, chapters: 13, aliases: ["neh", "ne", "nehemiah"] },
+  { name: "Esther", index: 17, chapters: 10, aliases: ["esth", "est", "es", "esther"] },
+  { name: "Job", index: 18, chapters: 42, aliases: ["job", "jb"] },
+  { name: "Psalms", index: 19, chapters: 150, aliases: ["psalm", "ps", "pss", "psa", "psalms"] },
+  { name: "Proverbs", index: 20, chapters: 31, aliases: ["proverbs", "prov", "pro", "pr", "prv"] },
+  { name: "Ecclesiastes", index: 21, chapters: 12, aliases: ["ecclesiastes", "eccl", "ecc", "ec", "qoheleth"] },
+  { name: "Song of Solomon", index: 22, chapters: 8, aliases: ["song of songs", "song", "so", "canticles", "canticle", "song of solomon"] },
+  { name: "Isaiah", index: 23, chapters: 66, aliases: ["isaiah", "isa", "is"] },
+  { name: "Jeremiah", index: 24, chapters: 52, aliases: ["jeremiah", "jer", "je", "jr"] },
+  { name: "Lamentations", index: 25, chapters: 5, aliases: ["lamentations", "lam", "la"] },
+  { name: "Ezekiel", index: 26, chapters: 48, aliases: ["ezekiel", "ezek", "eze", "ezk"] },
+  { name: "Daniel", index: 27, chapters: 12, aliases: ["daniel", "dan", "da", "dn"] },
+  { name: "Hosea", index: 28, chapters: 14, aliases: ["hosea", "hos", "ho"] },
+  { name: "Joel", index: 29, chapters: 3, aliases: ["joel", "jl"] },
+  { name: "Amos", index: 30, chapters: 9, aliases: ["amos", "am"] },
+  { name: "Obadiah", index: 31, chapters: 1, aliases: ["obadiah", "obad", "ob"] },
+  { name: "Jonah", index: 32, chapters: 4, aliases: ["jonah", "jon", "jnh"] },
+  { name: "Micah", index: 33, chapters: 7, aliases: ["micah", "mic", "mc"] },
+  { name: "Nahum", index: 34, chapters: 3, aliases: ["nahum", "nah", "na"] },
+  { name: "Habakkuk", index: 35, chapters: 3, aliases: ["habakkuk", "hab", "hb"] },
+  { name: "Zephaniah", index: 36, chapters: 3, aliases: ["zephaniah", "zeph", "zep", "zp"] },
+  { name: "Haggai", index: 37, chapters: 2, aliases: ["haggai", "hag", "hg"] },
+  { name: "Zechariah", index: 38, chapters: 14, aliases: ["zechariah", "zech", "zec", "zc"] },
+  { name: "Malachi", index: 39, chapters: 4, aliases: ["malachi", "mal", "ml"] },
+
+  // --- DEUTEROCANONICAL / ORTHODOX BOOKS ---
+  { name: "Tobit", index: 101, chapters: 14, aliases: ["tobit", "tob", "tb"] },
+  { name: "Judith", index: 102, chapters: 16, aliases: ["judith", "jdt", "jth"] },
+  { name: "Wisdom", index: 103, chapters: 19, aliases: ["wisdom", "wis", "wisdom of solomon", "ws"] },
+  { name: "Sirach", index: 104, chapters: 51, aliases: ["sirach", "sir", "ecclesiasticus", "ecclus"] },
+  { name: "Baruch", index: 105, chapters: 6, aliases: ["baruch", "bar"] },
+  { name: "1 Maccabees", index: 106, chapters: 16, aliases: ["1 maccabees", "1 mac", "1macc", "1m", "i maccabees"] },
+  { name: "2 Maccabees", index: 107, chapters: 15, aliases: ["2 maccabees", "2 mac", "2macc", "2m", "ii maccabees"] },
+  { name: "1 Esdras", index: 108, chapters: 9, aliases: ["1 esdras", "1 esd", "1esd", "i esdras"] },
+  { name: "3 Maccabees", index: 109, chapters: 7, aliases: ["3 maccabees", "3 mac", "3macc", "iii maccabees"] },
+  { name: "4 Maccabees", index: 110, chapters: 18, aliases: ["4 maccabees", "4 mac", "4macc", "iv maccabees"] },
+  { name: "Prayer of Manasseh", index: 111, chapters: 1, aliases: ["prayer of manasseh", "manasseh", "man"] },
+  { name: "Psalm 151", index: 112, chapters: 1, aliases: ["psalm 151", "ps 151"] },
 
   // --- NEW TESTAMENT (40 - 66) ---
-  { name: "Matthew", key: "bible_nt", index: 40, chapters: 28, aliases: ["matthew", "matt", "mat", "mt"] },
-  { name: "Mark", key: "bible_nt", index: 41, chapters: 16, aliases: ["mark", "mrk", "mk"] },
-  { name: "Luke", key: "bible_nt", index: 42, chapters: 24, aliases: ["luke", "luk", "lk"] },
-  { name: "John", key: "bible_nt", index: 43, chapters: 21, aliases: ["john", "jhn", "jn"] },
-  { name: "Acts", key: "bible_nt", index: 44, chapters: 28, aliases: ["acts", "act", "ac"] },
-  { name: "Romans", key: "bible_nt", index: 45, chapters: 16, aliases: ["romans", "rom", "ro", "rm"] },
-  { name: "1 Corinthians", key: "bible_nt", index: 46, chapters: 16, aliases: ["1 corinthians", "1 cor", "1cor", "1co", "i corinthians", "i cor", "i co"] },
-  { name: "2 Corinthians", key: "bible_nt", index: 47, chapters: 13, aliases: ["2 corinthians", "2 cor", "2cor", "2co", "ii corinthians", "ii cor", "ii co"] },
-  { name: "Galatians", key: "bible_nt", index: 48, chapters: 6, aliases: ["galatians", "gal", "ga"] },
-  { name: "Ephesians", key: "bible_nt", index: 49, chapters: 6, aliases: ["ephesians", "eph", "ep"] },
-  { name: "Philippians", key: "bible_nt", index: 50, chapters: 4, aliases: ["philippians", "phil", "php", "pp"] },
-  { name: "Colossians", key: "bible_nt", index: 51, chapters: 4, aliases: ["colossians", "col", "co"] },
-  { name: "1 Thessalonians", key: "bible_nt", index: 52, chapters: 5, aliases: ["1 thessalonians", "1 thess", "1 thes", "1thess", "1thes", "1th", "i thessalonians", "i thess", "i thes"] },
-  { name: "2 Thessalonians", key: "bible_nt", index: 53, chapters: 3, aliases: ["2 thessalonians", "2 thess", "2 thes", "2thess", "2thes", "2th", "ii thessalonians", "ii thess", "ii thes"] },
-  { name: "1 Timothy", key: "bible_nt", index: 54, chapters: 6, aliases: ["1 timothy", "1 tim", "1tim", "1ti", "1t", "i timothy", "i tim", "i ti", "i t"] },
-  { name: "2 Timothy", key: "bible_nt", index: 55, chapters: 4, aliases: ["2 timothy", "2 tim", "2tim", "2ti", "2t", "ii timothy", "ii tim", "ii ti", "ii t"] },
-  { name: "Titus", key: "bible_nt", index: 56, chapters: 3, aliases: ["titus", "tit", "ti", "tt"] },
-  { name: "Philemon", key: "bible_nt", index: 57, chapters: 1, aliases: ["philemon", "philem", "phm", "pm"] },
-  { name: "Hebrews", key: "bible_nt", index: 58, chapters: 13, aliases: ["hebrews", "heb", "he"] },
-  { name: "James", key: "bible_nt", index: 59, chapters: 5, aliases: ["james", "jas", "jm"] },
-  { name: "1 Peter", key: "bible_nt", index: 60, chapters: 5, aliases: ["1 peter", "1 pet", "1pet", "1pe", "1p", "i peter", "i pet", "i pe", "i p"] },
-  { name: "2 Peter", key: "bible_nt", index: 61, chapters: 3, aliases: ["2 peter", "2 pet", "2pet", "2pe", "2p", "ii peter", "ii pet", "ii pe", "ii p"] },
-  { name: "1 John", key: "bible_nt", index: 62, chapters: 5, aliases: ["1 john", "1 jhn", "1 jn", "1j", "i john", "i jhn", "i jn", "i j"] },
-  { name: "2 John", key: "bible_nt", index: 63, chapters: 1, aliases: ["2 john", "2 jhn", "2 jn", "2j", "ii john", "ii jhn", "ii jn", "ii j"] },
-  { name: "3 John", key: "bible_nt", index: 64, chapters: 1, aliases: ["3 john", "3 jhn", "3 jn", "3j", "iii john", "iii jhn", "iii jn", "iii j"] },
-  { name: "Jude", key: "bible_nt", index: 65, chapters: 1, aliases: ["jude", "jud"] },
-  { name: "Revelation", key: "bible_nt", index: 66, chapters: 22, aliases: ["revelation", "rev", "re", "rv", "apocalypse"] }
+  { name: "Matthew", index: 40, chapters: 28, aliases: ["matthew", "matt", "mat", "mt"] },
+  { name: "Mark", index: 41, chapters: 16, aliases: ["mark", "mrk", "mk"] },
+  { name: "Luke", index: 42, chapters: 24, aliases: ["luke", "luk", "lk"] },
+  { name: "John", index: 43, chapters: 21, aliases: ["john", "jhn", "jn"] },
+  { name: "Acts", index: 44, chapters: 28, aliases: ["acts", "act", "ac"] },
+  { name: "Romans", index: 45, chapters: 16, aliases: ["romans", "rom", "ro", "rm"] },
+  { name: "1 Corinthians", index: 46, chapters: 16, aliases: ["1 corinthians", "1 cor", "1cor", "1co", "i corinthians", "i cor", "i co"] },
+  { name: "2 Corinthians", index: 47, chapters: 13, aliases: ["2 corinthians", "2 cor", "2cor", "2co", "ii corinthians", "ii cor", "ii co"] },
+  { name: "Galatians", index: 48, chapters: 6, aliases: ["galatians", "gal", "ga"] },
+  { name: "Ephesians", index: 49, chapters: 6, aliases: ["ephesians", "eph", "ep"] },
+  { name: "Philippians", index: 50, chapters: 4, aliases: ["philippians", "phil", "php", "pp"] },
+  { name: "Colossians", index: 51, chapters: 4, aliases: ["colossians", "col", "co"] },
+  { name: "1 Thessalonians", index: 52, chapters: 5, aliases: ["1 thessalonians", "1 thess", "1 thes", "1thess", "1thes", "1th", "i thessalonians", "i thess", "i thes"] },
+  { name: "2 Thessalonians", index: 53, chapters: 3, aliases: ["2 thessalonians", "2 thess", "2 thes", "2thess", "2thes", "2th", "ii thessalonians", "ii thess", "ii thes"] },
+  { name: "1 Timothy", index: 54, chapters: 6, aliases: ["1 timothy", "1 tim", "1tim", "1ti", "1t", "i timothy", "i tim", "i ti", "i t"] },
+  { name: "2 Timothy", index: 55, chapters: 4, aliases: ["2 timothy", "2 tim", "2tim", "2ti", "2t", "ii timothy", "ii tim", "ii ti", "ii t"] },
+  { name: "Titus", index: 56, chapters: 3, aliases: ["titus", "tit", "ti", "tt"] },
+  { name: "Philemon", index: 57, chapters: 1, aliases: ["philemon", "philem", "phm", "pm"] },
+  { name: "Hebrews", index: 58, chapters: 13, aliases: ["hebrews", "heb", "he"] },
+  { name: "James", index: 59, chapters: 5, aliases: ["james", "jas", "jm"] },
+  { name: "1 Peter", index: 60, chapters: 5, aliases: ["1 peter", "1 pet", "1pet", "1pe", "1p", "i peter", "i pet", "i pe", "i p"] },
+  { name: "2 Peter", index: 61, chapters: 3, aliases: ["2 peter", "2 pet", "2pet", "2pe", "2p", "ii peter", "ii pet", "ii pe", "ii p"] },
+  { name: "1 John", index: 62, chapters: 5, aliases: ["1 john", "1 jhn", "1 jn", "1j", "i john", "i jhn", "i jn", "i j"] },
+  { name: "2 John", index: 63, chapters: 1, aliases: ["2 john", "2 jhn", "2 jn", "2j", "ii john", "ii jhn", "ii jn", "ii j"] },
+  { name: "3 John", index: 64, chapters: 1, aliases: ["3 john", "3 jhn", "3 jn", "3j", "iii john", "iii jhn", "iii jn", "iii j"] },
+  { name: "Jude", index: 65, chapters: 1, aliases: ["jude", "jud"] },
+  { name: "Revelation", index: 66, chapters: 22, aliases: ["revelation", "rev", "re", "rv", "apocalypse"] }
 ];
 
 export function matchBook(prefix?: string, bookPart?: string): BibleBookMeta | undefined {
@@ -519,6 +532,32 @@ export default function ScriptureBrowser({
   const [bibleError, setBibleError] = useState("");
   const [selectedFirestoreBook, setSelectedFirestoreBook] = useState<ScriptureBookSelection>("bhagavad_gita");
 
+  // Christian Canon & Group Filtering
+  const [selectedChristianCanon, setSelectedChristianCanon] = useState<"Protestant" | "Catholic" | "EasternOrthodox" | "OrientalOrthodox">(() => {
+    try {
+      const saved = localStorage.getItem("preferred_christian_canon");
+      if (saved === "Protestant" || saved === "Catholic" || saved === "EasternOrthodox" || saved === "OrientalOrthodox") {
+        return saved;
+      }
+    } catch (e) {}
+    return "Protestant";
+  });
+  const [christianGroupFilter, setChristianGroupFilter] = useState<string>("all");
+  const [, setRegistryVersion] = useState<number>(0);
+
+  useEffect(() => {
+    const handleUpdate = () => setRegistryVersion(v => v + 1);
+    window.addEventListener("scriptures-registry-updated", handleUpdate);
+    return () => window.removeEventListener("scriptures-registry-updated", handleUpdate);
+  }, []);
+
+  const handleSelectCanon = (canon: "Protestant" | "Catholic" | "EasternOrthodox" | "OrientalOrthodox") => {
+    setSelectedChristianCanon(canon);
+    try {
+      localStorage.setItem("preferred_christian_canon", canon);
+    } catch (e) {}
+  };
+
   const UPAPURANA_KEYS = [
     "upapuranas",
     "sanatkumara_purana",
@@ -549,7 +588,20 @@ export default function ScriptureBrowser({
     const isUpapurana = UPAPURANA_KEYS.includes(book.key) || book.key.includes("upapurana") || book.title.toLowerCase().includes("upapurana");
     const isMahapurana = !isUpapurana && (book.key.includes("purana") || book.title.toLowerCase().includes("purana") || book.key === "mahapuranas");
     const isUpanishad = book.key === "upanishads" || book.key.includes("upanishad") || book.title.toLowerCase().includes("upanishad") || UPANISHAD_108_KEYS.includes(book.key);
-    if (isYajur || isUpapurana || isMahapurana || isUpanishad || [
+    const isDharmashastras = book.key === "dharmashastras" || book.key.includes("dharmashastra") || book.title.toLowerCase().includes("dharmashastra") || book.title.includes("धर्मशास्त्र");
+    const isSixDarshans = book.key === "six_darshans" || book.key.includes("darshan") || book.title.toLowerCase().includes("darshan") || book.title.includes("षड्दर्शन");
+    const isHinduSutras = book.key === "hindu_sutras" || book.key.includes("hindu_sutra") || (book.title.toLowerCase().includes("sutra") && !book.key.includes("gita")) || book.title.includes("सूत्र");
+    const isAgamas = book.key === "agamas" || book.key.includes("agama") || book.title.toLowerCase().includes("agama") || book.title.toLowerCase().includes("tantra") || book.title.includes("आगम");
+
+    if (isDharmashastras) {
+      setSelectedFirestoreBook("dharmashastras");
+    } else if (isSixDarshans) {
+      setSelectedFirestoreBook("six_darshans");
+    } else if (isHinduSutras) {
+      setSelectedFirestoreBook("hindu_sutras");
+    } else if (isAgamas) {
+      setSelectedFirestoreBook("agamas");
+    } else if (isYajur || isUpapurana || isMahapurana || isUpanishad || [
       "bhagavad_gita",
       "rigveda",
       "ramayana",
@@ -566,14 +618,20 @@ export default function ScriptureBrowser({
       setSelectedFirestoreBook(isYajur ? "yajurveda" : isUpapurana ? "upapuranas" : isMahapurana ? "mahapuranas" : isUpanishad ? "upanishads" : book.key as any);
     }
 
-  const liveData = masterCanons.find(mc => mc.key === book.key);
-  const isMultiTier = liveData?.hierarchy_type === "multi_tier" || liveData?.hierarchy_type === "kandas_prashanas";
-  if (isMultiTier && liveData) {
-    setActiveDynamicBook(liveData);
-  }
+    const liveData = masterCanons.find(mc => mc.key === book.key);
+    const isMultiTier = liveData?.hierarchy_type === "kandas_prashanas";
+    if (isMultiTier && liveData && !isDharmashastras && !isSixDarshans && !isHinduSutras && !isAgamas) {
+      setActiveDynamicBook(liveData);
+    }
 
-  onSelectBook(book, portionRef, isAudioMode);
-};
+    const exactDocId = book.docId || (book.editions && book.editions[0]?.docId) || (book as any).id || book.key;
+    const bookWithDocId: ScriptureBook = {
+      ...book,
+      canon: book.canon,
+      docId: exactDocId
+    };
+    onSelectBook(bookWithDocId, portionRef, isAudioMode);
+  };
 
   const handleBibleJump = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -609,20 +667,30 @@ export default function ScriptureBrowser({
       return;
     }
 
-    // Retrieve base ScriptureBook from pre-registered canons lists
-    const baseBook = SCRIPTURE_BOOKS.find(item => item.key === matchedBook.key);
-    if (!baseBook) {
-      setBibleError("Scripture metadata not matching registry.");
+    // Retrieve base ScriptureBook from Christian books
+    const targetBook = SCRIPTURE_BOOKS.find(item => 
+      item.religion === "christianity" &&
+      item.canon === selectedChristianCanon &&
+      item.title.toLowerCase() === matchedBook.name.toLowerCase()
+    ) || SCRIPTURE_BOOKS.find(item => 
+      item.religion === "christianity" &&
+      item.title.toLowerCase() === matchedBook.name.toLowerCase()
+    );
+
+    if (!targetBook) {
+      setBibleError(`"${matchedBook.name}" is not part of the ${selectedChristianCanon} canon. Please switch canon to read this book.`);
       return;
     }
 
     // Build specialized ScriptureBook dynamic instance
+    const exactDocId = targetBook.docId || (targetBook.editions && targetBook.editions[0]?.docId) || targetBook.key;
     const customBook: ScriptureBook = {
-      ...baseBook,
-      title: `${matchedBook.name}`,
+      ...targetBook,
+      canon: targetBook.canon || selectedChristianCanon,
+      docId: exactDocId,
       divisionsName: verseNum ? `Chapter ${chapterNum}, Verse ${verseNum}` : "Chapter",
       divisionsCount: matchedBook.chapters,
-      description: `The sacred book of ${matchedBook.name} from the Christian Bible canon. Selected portion: Chapter ${chapterNum}${verseNum ? `, Verse ${verseNum}` : ""}.`,
+      description: `The sacred book of ${matchedBook.name} (${targetBook.canon || selectedChristianCanon} Canon). Selected portion: Chapter ${chapterNum}${verseNum ? `, Verse ${verseNum}` : ""}.`,
     };
 
     // Trigger selected book context loading
@@ -630,13 +698,74 @@ export default function ScriptureBrowser({
   };
 
   const filteredBooks = SCRIPTURE_BOOKS.filter((b) => {
-    const matchesReligion = selectedReligion === "all" || b.religion === selectedReligion;
+    // Religion filter
+    if (selectedReligion !== "all" && b.religion !== selectedReligion) {
+      return false;
+    }
+
+    const isSearching = searchQuery.trim() !== "";
+
+    // Christianity-specific canon & group handling
+    if (b.religion === "christianity") {
+      if (!isSearching) {
+        if (selectedReligion === "christianity") {
+          // On Christianity tab: strictly show only books from the active canon
+          if (b.canon && b.canon !== selectedChristianCanon) {
+            return false;
+          }
+        } else if (selectedReligion === "all") {
+          // On All Canons tab: show all unique canon books (e.g. 1 Enoch, Jubilees, Meqabyan, 3/4 Maccabees)
+          // while avoiding repeating the standard 66 books 4 times.
+          const isStandardProtestantDuplicate = [
+            "Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy", "Joshua", "Judges", "Ruth",
+            "1 Samuel", "2 Samuel", "1 Kings", "2 Kings", "1 Chronicles", "2 Chronicles", "Ezra",
+            "Nehemiah", "Esther", "Job", "Psalms", "Proverbs", "Ecclesiastes", "Song of Solomon",
+            "Isaiah", "Jeremiah", "Lamentations", "Ezekiel", "Daniel", "Hosea", "Joel", "Amos",
+            "Obadiah", "Jonah", "Micah", "Nahum", "Habakkuk", "Zephaniah", "Haggai", "Zechariah",
+            "Malachi", "Matthew", "Mark", "Luke", "John", "Acts", "Romans", "1 Corinthians",
+            "2 Corinthians", "Galatians", "Ephesians", "Philippians", "Colossians", "1 Thessalonians",
+            "2 Thessalonians", "1 Timothy", "2 Timothy", "Titus", "Philemon", "Hebrews", "James",
+            "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude", "Revelation"
+          ].includes(b.title);
+
+          if (isStandardProtestantDuplicate && b.canon && b.canon !== selectedChristianCanon) {
+            return false;
+          }
+        }
+      }
+      // When on the Christianity tab, apply group filter
+      if (selectedReligion === "christianity" && christianGroupFilter !== "all") {
+        if (christianGroupFilter === "gospels") {
+          if (b.group !== "Gospel") return false;
+        } else if (christianGroupFilter === "epistles") {
+          if (!["Pauline Epistle", "General Epistle"].includes(b.group || "")) return false;
+        } else if (christianGroupFilter === "ot") {
+          if (b.testament !== "Old") return false;
+        } else if (christianGroupFilter === "nt") {
+          if (b.testament !== "New") return false;
+        } else if (christianGroupFilter === "pentateuch") {
+          if (b.group !== "Pentateuch") return false;
+        } else if (christianGroupFilter === "wisdom") {
+          if (b.group !== "Wisdom") return false;
+        } else if (christianGroupFilter === "prophets") {
+          if (!["Major Prophets", "Minor Prophets"].includes(b.group || "")) return false;
+        } else if (christianGroupFilter === "historical") {
+          if (b.group !== "Historical") return false;
+        } else if (christianGroupFilter === "pseudepigrapha") {
+          if (b.group !== "Pseudepigrapha") return false;
+        }
+      }
+    }
+
     const matchesKeyword = searchQuery.trim() === "" ||
       b.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (b.originalTitle && b.originalTitle.toLowerCase().includes(searchQuery.toLowerCase())) ||
       b.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      RELIGION_LABELS[b.religion].toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesReligion && matchesKeyword;
+      (b.group && b.group.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (b.canon && b.canon.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (b.testament && `${b.testament.toLowerCase()} testament`.includes(searchQuery.toLowerCase())) ||
+      RELIGION_LABELS[b.religion]?.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesKeyword;
   });
 
   return (
@@ -911,7 +1040,14 @@ export default function ScriptureBrowser({
       )}
 
       {/* ALL CANONS MASTER REGISTRY (DYNAMIC FIRESTORE SCHEMAS) */}
-      {selectedReligion === "all" && masterCanons.length > 0 && (
+      {(selectedReligion === "all" || selectedReligion === "hinduism" || selectedReligion === "christianity") && masterCanons.length > 0 && (() => {
+        const visibleMasterCanons = selectedReligion === "all"
+          ? masterCanons
+          : masterCanons.filter(mc => mc.religion.toLowerCase() === selectedReligion.toLowerCase());
+
+        if (visibleMasterCanons.length === 0) return null;
+
+        return (
         <div className="bg-[#0e0e14] border border-amber-500/20 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4 my-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div className="flex items-center gap-3">
@@ -920,31 +1056,86 @@ export default function ScriptureBrowser({
               </div>
               <div>
                 <h3 className="text-lg font-serif font-bold text-white flex items-center gap-2">
-                  <span>All Canons Master Registry</span>
+                  <span>
+                    {selectedReligion === "hinduism"
+                      ? "Hindu Scriptures Master Registry"
+                      : selectedReligion === "christianity"
+                      ? "Christian Biblical Canons Master Registry"
+                      : "All Canons Master Registry"}
+                  </span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold uppercase">
                     Firestore interfaith-108
                   </span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Metadata-driven hierarchy navigation across all traditions (flat chapters, 2-tier, and 3-tier Kandas & Prashanas).
+                  {selectedReligion === "christianity"
+                    ? "Historic biblical canons (Protestant, Catholic, Eastern Orthodox) across Old and New Testaments."
+                    : "Metadata-driven hierarchy navigation across canonical scriptures (flat chapters, 2-tier, and 3-tier Kandas & Prashanas)."}
                 </p>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {masterCanons.map((mc) => {
-              const hType = mc.hierarchy_type || "chapters";
-              const isMultiTier = hType === "kandas_prashanas" || hType === "multi_tier" || (mc.branches && mc.branches.length > 0);
+            {visibleMasterCanons.map((mc) => {
+              const isDharmashastras = mc.key === "dharmashastras" || mc.key.includes("dharmashastra") || mc.title.toLowerCase().includes("dharmashastra") || mc.title.includes("धर्मशास्त्र");
+              const isSixDarshans = mc.key === "six_darshans" || mc.key.includes("darshan") || mc.title.toLowerCase().includes("darshan") || mc.title.includes("षड्दर्शन");
+              const isHinduSutras = mc.key === "hindu_sutras" || mc.key.includes("hindu_sutra") || (mc.title.toLowerCase().includes("sutra") && !mc.key.includes("gita")) || mc.title.includes("सूत्र");
+              const isAgamas = mc.key === "agamas" || mc.key.includes("agama") || mc.title.toLowerCase().includes("agama") || mc.title.toLowerCase().includes("tantra") || mc.title.includes("आगम");
+              const isNewHinduCollection = isDharmashastras || isSixDarshans || isHinduSutras || isAgamas;
+
+              const hType = isNewHinduCollection ? "chapters" : (mc.hierarchy_type || "chapters");
+              const isMultiTier = !isNewHinduCollection && (hType === "kandas_prashanas" || hType === "multi_tier" || (mc.branches && mc.branches.length > 0));
+              const isChristian = mc.religion.toLowerCase() === "christianity" || mc.key.startsWith("bible_") || ["protestant", "catholic", "orthodox"].some(c => mc.key.includes(c));
               return (
                 <div
                   key={mc.id}
                   onClick={() => {
+                    if (isChristian) {
+                      const canon: "Protestant" | "Catholic" | "EasternOrthodox" | "OrientalOrthodox" =
+                        (mc.canon as any) ||
+                        (mc.key.includes("oriental") || mc.title.toLowerCase().includes("oriental") ? "OrientalOrthodox" :
+                         mc.key.includes("catholic") ? "Catholic" :
+                         mc.key.includes("orthodox") ? "EasternOrthodox" : "Protestant");
+                      setSelectedChristianCanon(canon);
+                      try {
+                        localStorage.setItem("preferred_christian_canon", canon);
+                      } catch (e) {}
+
+                      // Find matching ScriptureBook
+                      let targetBook = SCRIPTURE_BOOKS.find(b => b.key === mc.key || (b as any).docId === mc.key || (b as any).docId === mc.id);
+                      if (!targetBook) {
+                        targetBook = SCRIPTURE_BOOKS.find(b => b.canon === canon && (b.title.toLowerCase() === (mc.book_title || mc.title).toLowerCase() || b.canonicalBook?.toLowerCase() === (mc.book_title || mc.title).toLowerCase()));
+                      }
+                      // If mc represents whole canon (e.g. Protestant Bible), start with first book (Genesis or 1 Enoch)
+                      if (!targetBook) {
+                        targetBook = SCRIPTURE_BOOKS.find(b => b.canon === canon && (b.order === 1 || b.title.toLowerCase() === "genesis" || b.title.toLowerCase() === "1 enoch")) ||
+                                     SCRIPTURE_BOOKS.find(b => b.canon === canon);
+                      }
+
+                      if (targetBook) {
+                        handleSelectBookAction(targetBook, "1");
+                        return;
+                      }
+                    }
+
+                    const isGita = mc.key === "bhagavad_gita" || mc.key.includes("gita") || mc.title.toLowerCase().includes("gita");
+                    const isRig = mc.key === "rigveda" || mc.key.includes("rigveda") || mc.title.toLowerCase().includes("rigveda");
+                    const isRamayana = mc.key === "ramayana" || mc.key.includes("ramayana") || mc.title.toLowerCase().includes("ramayana");
+                    const isMaha = mc.key === "mahabharata" || mc.key.includes("mahabharata") || mc.title.toLowerCase().includes("mahabharata");
                     const isYajur = mc.key.includes("yajurveda") || mc.title.toLowerCase().includes("yajurveda");
                     const isUpapurana = UPAPURANA_KEYS.includes(mc.key) || mc.key.includes("upapurana") || mc.title.toLowerCase().includes("upapurana");
                     const isMahapurana = !isUpapurana && (mc.key.includes("purana") || mc.title.toLowerCase().includes("purana") || mc.key === "mahapuranas");
                     const isUpanishad = mc.key === "upanishads" || mc.key.includes("upanishad") || UPANISHAD_108_KEYS.includes(mc.key);
-                    if (isYajur) {
+                    if (isGita) {
+                      setSelectedFirestoreBook("bhagavad_gita");
+                    } else if (isRig) {
+                      setSelectedFirestoreBook("rigveda");
+                    } else if (isRamayana) {
+                      setSelectedFirestoreBook("ramayana");
+                    } else if (isMaha) {
+                      setSelectedFirestoreBook("mahabharata");
+                    } else if (isYajur) {
                       setSelectedFirestoreBook("yajurveda");
                     } else if (isUpapurana) {
                       setSelectedFirestoreBook("upapuranas");
@@ -954,8 +1145,43 @@ export default function ScriptureBrowser({
                       setSelectedFirestoreBook("upanishads");
                     } else if (mc.key === "samaveda" || mc.key === "atharvaveda") {
                       setSelectedFirestoreBook(mc.key as any);
+                    } else if (isDharmashastras) {
+                      setSelectedFirestoreBook("dharmashastras");
+                    } else if (isSixDarshans) {
+                      setSelectedFirestoreBook("six_darshans");
+                    } else if (isHinduSutras) {
+                      setSelectedFirestoreBook("hindu_sutras");
+                    } else if (isAgamas) {
+                      setSelectedFirestoreBook("agamas");
                     }
-                    setActiveDynamicBook(mc);
+
+                    const matchingBook = SCRIPTURE_BOOKS.find(b => 
+                      b.key === mc.key || 
+                      b.title.toLowerCase() === mc.title.toLowerCase() ||
+                      (isDharmashastras && b.key === "dharmashastras") ||
+                      (isSixDarshans && b.key === "six_darshans") ||
+                      (isHinduSutras && b.key === "hindu_sutras") ||
+                      (isAgamas && b.key === "agamas")
+                    );
+                    const isHinduScripture = isGita || isRig || isRamayana || isMaha || isYajur || isUpapurana || isMahapurana || isUpanishad || isDharmashastras || isSixDarshans || isHinduSutras || isAgamas || mc.key === "samaveda" || mc.key === "atharvaveda";
+
+                    if (isHinduScripture) {
+                      const gitaEl = document.getElementById("gita-view-container") || document.getElementById("gita-title-header");
+                      if (gitaEl) {
+                        gitaEl.scrollIntoView({ behavior: "smooth", block: "start" });
+                        return;
+                      }
+                    }
+
+                    if (matchingBook && !isMultiTier) {
+                      handleSelectBookAction(matchingBook, "1");
+                      const gitaEl = document.getElementById("gita-view-container") || document.getElementById("gita-title-header");
+                      if (gitaEl) {
+                        gitaEl.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }
+                    } else {
+                      setActiveDynamicBook(mc);
+                    }
                   }}
                   className="p-3.5 bg-white/[0.03] hover:bg-white/[0.07] border border-white/10 hover:border-amber-500/40 rounded-xl transition-all cursor-pointer flex flex-col justify-between group"
                 >
@@ -963,15 +1189,16 @@ export default function ScriptureBrowser({
                     <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
                       <span className="uppercase text-amber-400 font-bold">{mc.religion}</span>
                       <span className={`px-2 py-0.5 rounded uppercase font-bold text-[9px] ${
+                        isChristian ? "bg-amber-500/15 text-amber-300 border border-amber-500/30" :
                         isMultiTier ? "bg-purple-500/15 text-purple-300 border border-purple-500/30" : "bg-blue-500/15 text-blue-300 border border-blue-500/30"
                       }`}>
-                        {isMultiTier ? "Kandas & Prashanas" : hType}
+                        {isChristian ? `${mc.canon || "Biblical"} Canon` : isMultiTier ? "Kandas & Prashanas" : "Chapters & Verses"}
                       </span>
                     </div>
                     <h4 className="text-sm font-serif font-bold text-slate-100 group-hover:text-amber-300 transition-colors">
                       {mc.title}
                     </h4>
-                    {mc.branches && mc.branches.length > 0 && (
+                    {mc.branches && mc.branches.length > 0 && !isNewHinduCollection && (
                       <div className="text-[11px] text-amber-400/80 font-mono flex items-center gap-1">
                         <Layers className="w-3 h-3 text-amber-400" />
                         <span>Branches: {mc.branches.join(", ")}</span>
@@ -979,12 +1206,126 @@ export default function ScriptureBrowser({
                     )}
                   </div>
                   <div className="mt-3 pt-2 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-slate-400 group-hover:text-amber-300">
-                    <span>Explore Canon Tree</span>
+                    <span>{isMultiTier ? "Explore Canon Tree" : "Read Scripture Canon"}</span>
                     <ArrowRight className="w-3.5 h-3.5 transform group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>
               );
             })}
+          </div>
+        </div>
+        );
+      })()}
+
+      {/* CHRISTIAN CANON & SACRED DIVISIONS TOOLBAR */}
+      {selectedReligion === "christianity" && (
+        <div className="bg-[#0e0e14] border border-amber-500/20 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5 my-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-amber-400">
+                <ReligiousIcon bookKey="bible" religion="christianity" className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-serif font-bold text-white flex items-center gap-2">
+                  <span>Christian Biblical Canons</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold uppercase">
+                    {selectedChristianCanon === "EasternOrthodox" ? "Eastern Orthodox" : selectedChristianCanon === "OrientalOrthodox" ? "Oriental Orthodox" : selectedChristianCanon} Canon
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Select a historic canon tradition and filter sacred books by canonical group and genre.
+                </p>
+              </div>
+            </div>
+
+            {/* Canon Switcher */}
+            <div className="flex items-center gap-2 bg-black/40 p-1.5 rounded-xl border border-white/10 self-start md:self-auto flex-wrap">
+              <button
+                id="canon-btn-protestant"
+                onClick={() => handleSelectCanon("Protestant")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold font-mono transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedChristianCanon === "Protestant"
+                    ? "bg-amber-500 text-black shadow-md shadow-amber-950/20 font-bold"
+                    : "text-slate-400 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                <span>Protestant</span>
+                <span className="text-[10px] opacity-80">(66)</span>
+              </button>
+              <button
+                id="canon-btn-catholic"
+                onClick={() => handleSelectCanon("Catholic")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold font-mono transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedChristianCanon === "Catholic"
+                    ? "bg-amber-500 text-black shadow-md shadow-amber-950/20 font-bold"
+                    : "text-slate-400 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                <span>Catholic</span>
+                <span className="text-[10px] opacity-80">(73)</span>
+              </button>
+              <button
+                id="canon-btn-orthodox"
+                onClick={() => handleSelectCanon("EasternOrthodox")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold font-mono transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedChristianCanon === "EasternOrthodox"
+                    ? "bg-amber-500 text-black shadow-md shadow-amber-950/20 font-bold"
+                    : "text-slate-400 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                <span>Eastern Orthodox</span>
+                <span className="text-[10px] opacity-80">({SCRIPTURE_BOOKS.filter(b => b.canon === "EasternOrthodox").length || 76})</span>
+              </button>
+              <button
+                id="canon-btn-oriental-orthodox"
+                onClick={() => handleSelectCanon("OrientalOrthodox")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold font-mono transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedChristianCanon === "OrientalOrthodox"
+                    ? "bg-amber-500 text-black shadow-md shadow-amber-950/20 font-bold"
+                    : "text-slate-400 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                <span>Oriental Orthodox</span>
+                <span className="text-[10px] opacity-80">({SCRIPTURE_BOOKS.filter(b => b.canon === "OrientalOrthodox").length || 5})</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Group / Division Filter Ribbon */}
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+              Filter by Canonical Group & Division:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: "all", label: "All Books" },
+                { id: "gospels", label: "Gospel of Jesus Christ" },
+                { id: "epistles", label: "The Epistles" },
+                { id: "ot", label: "Old Testament" },
+                { id: "nt", label: "New Testament" },
+                { id: "pentateuch", label: "Pentateuch / Law" },
+                { id: "wisdom", label: "Wisdom Literature" },
+                { id: "prophets", label: "Prophets" },
+                { id: "historical", label: "Historical" },
+                { id: "pseudepigrapha", label: "Pseudepigrapha" },
+              ].map((grp) => {
+                const isActive = christianGroupFilter === grp.id;
+                return (
+                  <button
+                    key={grp.id}
+                    id={`christian-group-${grp.id}`}
+                    onClick={() => setChristianGroupFilter(grp.id)}
+                    className={`px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                      isActive
+                        ? "bg-amber-500/20 border-amber-500/60 text-amber-300 font-bold shadow-sm shadow-amber-950/20"
+                        : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    {grp.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
@@ -1014,7 +1355,7 @@ export default function ScriptureBrowser({
           const isBookmarked = favorites ? favorites.some((f) => f.itemKey === book.key) : false;
           const liveData = masterCanons.find(mc => mc.key === book.key);
           const displayCount = liveData?.chapterCount ?? book.divisionsCount;
-          const displayDivisionName = liveData ? "Chapter" : book.divisionsName;
+          const displayDivisionName = book.divisionsName || (liveData ? "Chapter" : "Section");
           return (
             <div
               id={`book-card-${book.key}`}
@@ -1066,14 +1407,31 @@ export default function ScriptureBrowser({
               <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
                 <div className="space-y-4">
                   {/* Book Header Label */}
-                  <div className="flex items-center justify-between">
-                    <span
-                      className="text-[10px] font-mono px-2.5 py-0.5 rounded-full border border-white/10 bg-white/5 text-amber-300 inline-flex items-center gap-1.5"
-                    >
-                      <ReligiousIcon bookKey={book.key} religion={book.religion} className="w-3.5 h-3.5" />
-                      <span>{RELIGION_LABELS[book.religion]}</span>
-                    </span>
-                    <span className="text-xs text-slate-400 font-mono">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className="text-[10px] font-mono px-2.5 py-0.5 rounded-full border border-white/10 bg-white/5 text-amber-300 inline-flex items-center gap-1.5"
+                      >
+                        <ReligiousIcon bookKey={book.key} religion={book.religion} className="w-3.5 h-3.5" />
+                        <span>{RELIGION_LABELS[book.religion]}</span>
+                      </span>
+                      {book.canon && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20 font-bold">
+                          {book.canon}
+                        </span>
+                      )}
+                      {book.testament && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-300 border border-purple-500/20">
+                          {book.testament}
+                        </span>
+                      )}
+                      {book.group && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                          {book.group}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xs text-slate-400 font-mono shrink-0">
                       {displayCount} {displayDivisionName}s
                     </span>
                   </div>

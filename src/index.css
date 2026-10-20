@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Syriac:wght@400;600;700&family=Noto+Sans+Coptic&family=Noto+Sans+Ethiopic:wght@400;600;700&family=Noto+Serif+Greek:ital,wght@0,400;0,600;0,700;1,400&display=swap');
 @import "tailwindcss";
 
 /* Optimized font-face for Noto Sans Devanagari using size-adjust to match surrounding fonts */
@@ -18,6 +18,36 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-display: "Cinzel", Georgia, serif;
   --font-hindi: "Noto Sans Devanagari Adjusted", "Noto Sans Devanagari", "Kohinoor Devanagari", "Segoe UI", system-ui, sans-serif;
+  --font-syriac: "Noto Sans Syriac", "Estrangelo Edessa", "East Syriac Adiabene", "Serto Antioch Bible", "Segoe UI Historic", "Scheherazade New", sans-serif;
+  --font-coptic: "Noto Sans Coptic", "Segoe UI Historic", "Antinoou", "New Athena Unicode", "Coptic CS", sans-serif;
+  --font-geez: "Noto Sans Ethiopic", "Abyssinica SIL", "Nyala", "Kefa", "Segoe UI Historic", sans-serif;
+  --font-greek: "Noto Serif Greek", "Gentium Plus", "Palatino Linotype", "Playfair Display", serif;
+}
+
+/* Right-to-Left and script fonts */
+.font-syriac {
+  font-family: "Noto Sans Syriac", "Estrangelo Edessa", "East Syriac Adiabene", "Serto Antioch Bible", "Segoe UI Historic", "Scheherazade New", sans-serif !important;
+  direction: rtl !important;
+  text-align: right !important;
+  line-height: 2 !important;
+  letter-spacing: 0.02em !important;
+}
+
+.font-coptic {
+  font-family: "Noto Sans Coptic", "Segoe UI Historic", "Antinoou", "New Athena Unicode", "Coptic CS", sans-serif !important;
+  line-height: 1.85 !important;
+  letter-spacing: 0.02em !important;
+}
+
+.font-geez {
+  font-family: "Noto Sans Ethiopic", "Abyssinica SIL", "Nyala", "Kefa", "Segoe UI Historic", sans-serif !important;
+  line-height: 1.85 !important;
+  letter-spacing: 0.02em !important;
+}
+
+.font-greek {
+  font-family: "Noto Serif Greek", "Gentium Plus", "Palatino Linotype", "Playfair Display", serif !important;
+  line-height: 1.85 !important;
 }
 
 /* Custom utility for Hindi/Devanagari text to prevent vertical clipping from top and bottom matras */

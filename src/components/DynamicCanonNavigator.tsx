@@ -84,17 +84,40 @@ export const DynamicCanonNavigator: React.FC<DynamicCanonNavigatorProps> = ({ bo
   const [pendingTier1Num, setPendingTier1Num] = useState<number | null>(null);
   const [pendingTier2Num, setPendingTier2Num] = useState<number | null>(null);
 
-  const isMultiTier = 
+  const isMahapuranas = 
+    book.key === "mahapuranas" || 
+    (book.title && book.title.toLowerCase().includes("mahapurana")) ||
+    (book.book_title && book.book_title.toLowerCase().includes("mahapurana"));
+
+  const isChaptersForm = 
+    book.key === "dharmashastras" ||
+    book.key === "six_darshans" ||
+    book.key === "hindu_sutras" ||
+    book.key === "agamas" ||
+    isMahapuranas ||
+    hierarchyType === "chapters";
+
+  const isPatalaAgama = 
+    book.key === "agamas" || book.title.toLowerCase().includes("agama") || book.title.toLowerCase().includes("tantra") ||
+    selectedBranch.toLowerCase().includes("kiran") || selectedBranch.includes("किरण") ||
+    selectedBranch.toLowerCase().includes("kubjika") || selectedBranch.includes("कुब्जिका") ||
+    selectedBranch.toLowerCase().includes("prapanca") || selectedBranch.includes("प्रपञ्च") ||
+    selectedBranch.toLowerCase().includes("satvata") || selectedBranch.includes("सात्वत");
+
+  const isMultiTier = !isChaptersForm && (
     hierarchyType === "multi_tier" || 
     hierarchyType === "kandas_prashanas" || 
     hierarchyType === "kanda_prashana" || 
     hierarchyType === "parvas_adhyayas" || 
     hierarchyType === "kandas_sargas" || 
     selectedBranch.includes("krishna") ||
-    isYajurveda;
+    isYajurveda
+  );
 
   // Label helpers based on hierarchy
   const getTier1Label = () => {
+    if (isPatalaAgama) return "Patala";
+    if (isChaptersForm) return "Chapter";
     if ((bookTitle.toLowerCase().includes("yajurveda") && selectedBranch.includes("krishna")) || hierarchyType.includes("kanda")) return "Kanda";
     if (hierarchyType.includes("parva")) return "Parva";
     if (isMultiTier) return "Kanda / Division";
@@ -103,6 +126,7 @@ export const DynamicCanonNavigator: React.FC<DynamicCanonNavigatorProps> = ({ bo
   };
 
   const getTier2Label = () => {
+    if (isChaptersForm) return "Verse / Section";
     if ((bookTitle.toLowerCase().includes("yajurveda") && selectedBranch.includes("krishna")) || hierarchyType.includes("prashan")) return "Prashana";
     if (hierarchyType.includes("sarga")) return "Sarga";
     if (hierarchyType.includes("adhyaya")) return "Adhyaya";
@@ -123,7 +147,16 @@ export const DynamicCanonNavigator: React.FC<DynamicCanonNavigatorProps> = ({ bo
 
       try {
         const bookKeyClean = (book.key || book.id || bookTitle).toLowerCase().replace(/[^a-z0-9]/g, "_");
+        const branchClean = selectedBranch ? selectedBranch.replace(/^\d+\.\s*/, "").trim() : "";
+        const puranaBranchName = branchClean && branchClean !== "default" ? branchClean : "Brahma Purana";
+
         const candidatePaths = [
+          collection(db, "Holy Scripture Books", "Hinduism", "Mahapuranas (महापुराणाणि)", puranaBranchName, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Mahapuranas (महापुराणाणि)", selectedBranch, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Mahapuranas", puranaBranchName, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Mahapuranas", selectedBranch, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Mahapuranas (महापुराणाणि)", bookTitle, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Mahapuranas (महापुराणाणि)", bookTitle, "Chapters"),
           collection(db, "Holy Scripture Books", "Hinduism", "Upapuranas (उपपुराण)", bookTitle, "skandhas"),
           collection(db, "Holy Scripture Books", "Hinduism", "Upapuranas (उपपुराण)", bookTitle, "Skandhas"),
           collection(db, "Holy Scripture Books", "Hinduism", "Upapuranas (उपपुराण)", bookTitle, "samhitas"),
@@ -138,8 +171,18 @@ export const DynamicCanonNavigator: React.FC<DynamicCanonNavigatorProps> = ({ bo
           collection(db, "Holy Scripture Books", "Hinduism", "Mahapuranas (महापुराणाणि)", bookTitle, "Samhitas"),
           collection(db, "Holy Scripture Books", "Hinduism", "Mahapuranas (महापुराणाणि)", bookTitle, "cantos"),
           collection(db, "Holy Scripture Books", "Hinduism", "Mahapuranas (महापुराणाणि)", bookTitle, "Cantos"),
-          collection(db, "Holy Scripture Books", "Hinduism", "Mahapuranas (महापुराणाणि)", bookTitle, "chapters"),
-          collection(db, "Holy Scripture Books", "Hinduism", "Mahapuranas (महापुराणाणि)", bookTitle, "Chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Dharmashastras (धर्मशास्त्र)", bookTitle, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Dharmashastras (धर्मशास्त्र)", selectedBranch, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "The Six Darshans (Philosophy) - षड्दर्शन", bookTitle, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "The Six Darshans (Philosophy) - षड्दर्शन", selectedBranch, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Hindu Sutras (सूत्र)", bookTitle, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Hindu Sutras (सूत्र)", selectedBranch, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Agamas & Tantras", bookTitle, "patalas"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Agamas & Tantras", bookTitle, "patalas_numbers"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Agamas & Tantras", bookTitle, "chapters"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Agamas & Tantras", selectedBranch, "patalas"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Agamas & Tantras", selectedBranch, "patalas_numbers"),
+          collection(db, "Holy Scripture Books", "Hinduism", "Agamas & Tantras", selectedBranch, "chapters"),
           collection(db, "Holy Scripture Books", "Hinduism", "Yajurveda (यजुर्वेदः)", selectedBranch, selectedBranch === "krishna" ? "kandas" : "chapters"),
           collection(db, "Holy Scripture Books", "Hinduism", "Yajurveda (यजुर्वेदः)", selectedBranch, "kandas"),
           collection(db, "Holy Scripture Books", "Hinduism", "Yajurveda (यजुर्वेदः)", selectedBranch, "chapters"),
@@ -158,12 +201,20 @@ export const DynamicCanonNavigator: React.FC<DynamicCanonNavigatorProps> = ({ bo
               snap = await safeGetDocs(query(colRef, orderBy("number", "asc")));
             } catch {
               try {
-                snap = await safeGetDocs(query(colRef, orderBy("kanda_number", "asc")));
+                snap = await safeGetDocs(query(colRef, orderBy("patala_number", "asc")));
               } catch {
                 try {
-                  snap = await safeGetDocs(query(colRef, orderBy("chapter_number", "asc")));
+                  snap = await safeGetDocs(query(colRef, orderBy("patalas_number", "asc")));
                 } catch {
-                  snap = await safeGetDocs(colRef);
+                  try {
+                    snap = await safeGetDocs(query(colRef, orderBy("kanda_number", "asc")));
+                  } catch {
+                    try {
+                      snap = await safeGetDocs(query(colRef, orderBy("chapter_number", "asc")));
+                    } catch {
+                      snap = await safeGetDocs(colRef);
+                    }
+                  }
                 }
               }
             }
@@ -181,9 +232,9 @@ export const DynamicCanonNavigator: React.FC<DynamicCanonNavigatorProps> = ({ bo
           const nodes: TierNode[] = foundSnap.docs.map((d: any, idx: number) => {
             const data = d.data();
             const num = Number(
-              (data.kanda_number ?? data.kandaNumber ?? data.chapter_number ?? data.chapterNumber ?? data.number ?? String(d.id).replace(/[^0-9]/g, "")) || (idx + 1)
+              (data.patala_number ?? data.patalas_number ?? data.patala_numbers ?? data.patalas_numbers ?? data.kanda_number ?? data.kandaNumber ?? data.chapter_number ?? data.chapterNumber ?? data.number ?? String(d.id).replace(/[^0-9]/g, "")) || (idx + 1)
             );
-            const label = String(data.kanda_title ?? data.chapter_title ?? data.title ?? data.name ?? `${getTier1Label()} ${num}`);
+            const label = String(data.patala_title ?? data.patalas_title ?? data.kanda_title ?? data.chapter_title ?? data.title ?? data.name ?? `${getTier1Label()} ${num}`);
             return {
               id: d.id,
               label,
@@ -391,21 +442,34 @@ export const DynamicCanonNavigator: React.FC<DynamicCanonNavigatorProps> = ({ bo
       }
 
       try {
-        const vColRef = collection(activeParentRef, "verses");
-        let snap;
-        try {
-          snap = await safeGetDocs(query(vColRef, orderBy("verse_number", "asc")));
-        } catch {
-          snap = await safeGetDocs(vColRef);
+        const verseCandidateNames = ["verses", "verses_numbers", "verse_numbers"];
+        let snap: any = null;
+        for (const vName of verseCandidateNames) {
+          const vColRef = collection(activeParentRef, vName);
+          for (const ord of ["verse_number", "verses_number", "verses_numbers", "verse_numbers", "number"]) {
+            try {
+              snap = await safeGetDocs(query(vColRef, orderBy(ord, "asc")));
+              if (snap && !snap.empty) break;
+            } catch {}
+          }
+          if (snap && !snap.empty) break;
+          try {
+            snap = await safeGetDocs(vColRef);
+            if (snap && !snap.empty) break;
+          } catch {}
         }
 
         if (snap && !snap.empty && isMounted) {
           const list: VerseItem[] = snap.docs.map((d: any, idx: number) => {
             const data = d.data();
             const vNum = Number(
-              (data.verse_number ?? data.verseNumber ?? data.verse_num ?? data.number ?? String(d.id).replace(/[^0-9]/g, "")) || (idx + 1)
+              (data.verse_number ?? data.verses_number ?? data.verses_numbers ?? data.verse_numbers ?? data.verseNumber ?? data.verse_num ?? data.number ?? String(d.id).replace(/[^0-9]/g, "")) || (idx + 1)
             );
-            const refVal = data.reference ? String(data.reference) : `${selectedTier1?.number}${selectedTier2 ? `.${selectedTier2.number}` : ""}.${vNum}`;
+            const refVal = data.reference 
+              ? String(data.reference) 
+              : isPatalaAgama 
+              ? `Patala ${selectedTier1?.number}, Verse ${vNum}` 
+              : `${selectedTier1?.number}${selectedTier2 ? `.${selectedTier2.number}` : ""}.${vNum}`;
             return {
               id: d.id,
               number: refVal,
@@ -494,21 +558,23 @@ export const DynamicCanonNavigator: React.FC<DynamicCanonNavigatorProps> = ({ bo
         />
       ) : book.branches && book.branches.length > 0 ? (
         <div className="mt-4 p-3 bg-stone-950/60 rounded-xl border border-stone-800 flex items-center gap-3">
-          <span className="text-xs font-mono uppercase text-stone-400 tracking-wider">Branch:</span>
-          <div className="flex items-center gap-2">
+          <span className="text-xs font-mono uppercase text-stone-400 tracking-wider">
+            {isMahapuranas ? "Purana:" : "Branch:"}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
             {book.branches.map((br) => {
-              const active = selectedBranch === br.toLowerCase();
+              const active = selectedBranch === br || selectedBranch.toLowerCase() === br.toLowerCase();
               return (
                 <button
                   key={br}
-                  onClick={() => setSelectedBranch(br.toLowerCase())}
+                  onClick={() => setSelectedBranch(br)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     active
                       ? "bg-amber-500 text-stone-950 shadow-md font-bold"
                       : "bg-stone-800 text-stone-400 hover:text-stone-200"
                   }`}
                 >
-                  {br} Branch
+                  {br}{isMahapuranas ? "" : " Branch"}
                 </button>
               );
             })}

@@ -77,7 +77,21 @@ function extractTransliteration(d: any): string {
   return String(val);
 }
 
-export type ScriptureBookSelection = "bhagavad_gita" | "rigveda" | "ramayana" | "mahabharata" | "yajurveda" | "samaveda" | "atharvaveda" | "mahapuranas" | "upapuranas" | "upanishads";
+export type ScriptureBookSelection = 
+  | "bhagavad_gita" 
+  | "rigveda" 
+  | "ramayana" 
+  | "mahabharata" 
+  | "yajurveda" 
+  | "samaveda" 
+  | "atharvaveda" 
+  | "mahapuranas" 
+  | "upapuranas" 
+  | "upanishads"
+  | "dharmashastras"
+  | "six_darshans"
+  | "hindu_sutras"
+  | "agamas";
 
 interface GitaFirestoreViewProps {
   selectedBook?: ScriptureBookSelection;
@@ -150,7 +164,12 @@ useEffect(() => {
     }
     if (book === "mahapuranas" || book === "upapuranas") return capitalized ? "Purana" : "purana";
     if (book === "upanishads") return capitalized ? "Upanishad" : "upanishad";
-    return capitalized ? "Kanda" : "kanda";
+    if (book === "dharmashastras") return capitalized ? "Smriti" : "smriti";
+    if (book === "six_darshans") return capitalized ? "Darshan" : "darshan";
+    if (book === "hindu_sutras") return capitalized ? "Sutra Text" : "sutra text";
+    if (book === "agamas") return capitalized ? "Agama / Tantra" : "agama / tantra";
+    if (book === "ramayana") return capitalized ? "Kanda" : "kanda";
+    return capitalized ? "Chapter" : "chapter";
   };
 
   const getDivisionNamePlural = (book: ScriptureBookSelection) => {
@@ -164,7 +183,22 @@ useEffect(() => {
     if (book === "mahapuranas") return "Mahapuranas";
     if (book === "upapuranas") return "Upapuranas";
     if (book === "upanishads") return "Upanishads";
-    return "Kandas";
+    if (book === "dharmashastras") return "Smritis (Dharmashastras)";
+    if (book === "six_darshans") return "The Six Darshans";
+    if (book === "hindu_sutras") return "Hindu Sutras";
+    if (book === "agamas") return "Agamas & Tantras";
+    if (book === "ramayana") return "Kandas";
+    return "Chapters";
+  };
+
+  const isPatalaAgamaBook = (divTitle?: string, divId?: string) => {
+    const s = `${divTitle || ""} ${divId || ""}`.toLowerCase();
+    return (
+      s.includes("kiran") || s.includes("किरण") ||
+      s.includes("kubjika") || s.includes("कुब्जिका") ||
+      s.includes("prapanca") || s.includes("prapancha") || s.includes("प्रपञ्च") || s.includes("प्रपंच") ||
+      s.includes("satvata") || s.includes("sātvata") || s.includes("सात्वत")
+    );
   };
 
   const getSubdivisionName = (book: ScriptureBookSelection, capitalized = false) => {
@@ -187,7 +221,19 @@ useEffect(() => {
       }
       return capitalized ? "Sub-division" : "sub-division";
     }
-    return capitalized ? "Sarga" : "sarga";
+    if (book === "agamas") {
+      if (isPatalaAgamaBook(selectedDivision?.chapter_title, selectedDivision?.id)) {
+        return capitalized ? "Patala" : "patala";
+      }
+      return capitalized ? "Chapter" : "chapter";
+    }
+    if (book === "dharmashastras" || book === "six_darshans" || book === "hindu_sutras") {
+      return capitalized ? "Chapter" : "chapter";
+    }
+    if (book === "ramayana") {
+      return capitalized ? "Sarga" : "sarga";
+    }
+    return capitalized ? "Chapter" : "chapter";
   };
 
   const getSubdivisionNamePlural = (book: ScriptureBookSelection) => {
@@ -210,7 +256,19 @@ useEffect(() => {
       }
       return "Sub-divisions";
     }
-    return "Sargas";
+    if (book === "agamas") {
+      if (isPatalaAgamaBook(selectedDivision?.chapter_title, selectedDivision?.id)) {
+        return "Patalas";
+      }
+      return "Chapters";
+    }
+    if (book === "dharmashastras" || book === "six_darshans" || book === "hindu_sutras") {
+      return "Chapters";
+    }
+    if (book === "ramayana") {
+      return "Sargas";
+    }
+    return "Chapters";
   };
 
   const [divisions, setDivisions] = useState<ChapterData[]>([]); // Generalized for Chapters/Mandalas/Kandas
@@ -800,20 +858,37 @@ useEffect(() => {
             collection(db, "Principal Upanishads")
           ];
 
+          const SLUG_TO_NUMBER: Record<string, number> = {
+            brahmabindu: 20,
+            mantrika: 73,
+            bhavana: 88,
+            rudrahridaya: 89,
+            yogakundalini: 90,
+            bhasma: 91,
+            rudrakshajabala: 92,
+            ganapati: 93,
+            darshana: 94,
+            tarasara: 95,
+            mahavakya: 96,
+            panchabrahma: 97,
+            varaha: 98,
+            katharudra: 99,
+            naradaparivrajaka: 100,
+            sita: 101,
+            sarvasara: 102,
+            shukarahasya: 103,
+            yajnavalkya: 104,
+            atmabodha: 105,
+            niralamba: 106,
+            muktika: 107,
+            nadabindu: 108
+          };
+
           let snap = null;
           for (const pCol of candidatePaths) {
             try {
-              let testSnap: any = null;
-              for (const ordField of ["upanishad_number", "number", "chapter_number"]) {
-                try {
-                  const q = query(pCol, orderBy(ordField, "asc"));
-                  testSnap = await safeGetDocs(q);
-                  if (testSnap && !testSnap.empty) break;
-                } catch (e) {}
-              }
-              if (!testSnap || testSnap.empty) {
-                testSnap = await safeGetDocs(pCol);
-              }
+              // Fetch entire collection without orderBy so Firestore does not filter out documents missing the number field
+              const testSnap = await safeGetDocs(pCol);
               if (testSnap && !testSnap.empty) {
                 snap = testSnap;
                 break;
@@ -828,16 +903,27 @@ useEffect(() => {
 
               let uNum = Number(d.upanishad_number ?? d.upanishadNumber ?? d.number ?? d.chapter_number ?? d.chapterNumber);
               if (!uNum || isNaN(uNum)) {
-                const norm = docSnap.id.toLowerCase().replace(/upanishad|upnishad/g, "").replace(/[^a-z]/g, "").trim();
-                const matched = UPANISHADS_108.find(u => {
-                  const uClean = u.name.toLowerCase().replace(/[^a-z]/g, "");
-                  return uClean === norm || norm.startsWith(uClean) || uClean.startsWith(norm);
-                });
-                if (matched) {
-                  uNum = matched.number;
+                const slug = (d.slug || "").toLowerCase().trim();
+                if (slug && SLUG_TO_NUMBER[slug]) {
+                  uNum = SLUG_TO_NUMBER[slug];
                 } else {
-                  const parsedId = Number(docSnap.id.replace(/[^0-9]/g, ""));
-                  uNum = (!isNaN(parsedId) && parsedId > 0) ? parsedId : (idx + 1);
+                  const parenMatch = docSnap.id.match(/\(([^)]+)\)/);
+                  const englishName = parenMatch ? parenMatch[1] : docSnap.id;
+                  const norm = englishName.toLowerCase().replace(/upanishad|upnishad/g, "").replace(/[^a-z]/g, "").trim();
+                  if (SLUG_TO_NUMBER[norm]) {
+                    uNum = SLUG_TO_NUMBER[norm];
+                  } else {
+                    const matched = UPANISHADS_108.find(u => {
+                      const uClean = u.name.toLowerCase().replace(/[^a-z]/g, "");
+                      return uClean === norm || norm.startsWith(uClean) || uClean.startsWith(norm);
+                    });
+                    if (matched) {
+                      uNum = matched.number;
+                    } else {
+                      const parsedId = Number(docSnap.id.replace(/[^0-9]/g, ""));
+                      uNum = (!isNaN(parsedId) && parsedId > 0) ? parsedId : (idx + 1);
+                    }
+                  }
                 }
               }
 
@@ -856,6 +942,231 @@ useEffect(() => {
             divisionsFound.sort((a, b) => a.chapter_number - b.chapter_number);
             setDivisions(divisionsFound);
           }
+        } else if (selectedBook === "dharmashastras") {
+          const candidatePaths = [
+            collection(db, "Holy Scripture Books", "Hinduism", "Dharmashastras (धर्मशास्त्र)"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Dharmashastras"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Dharma Shastras"),
+            collection(db, "Holy Scripture Books", "hinduism", "Dharmashastras (धर्मशास्त्र)"),
+            collection(db, "Holy Scripture Books", "hinduism", "Dharmashastras"),
+            collection(db, "Dharmashastras (धर्मशास्त्र)"),
+            collection(db, "Dharmashastras")
+          ];
+
+          let snap = null;
+          for (const colRef of candidatePaths) {
+            try {
+              const testSnap = await safeGetDocs(colRef);
+              if (testSnap && !testSnap.empty) {
+                snap = testSnap;
+                break;
+              }
+            } catch (e) {}
+          }
+
+          if (snap && !snap.empty) {
+            divisionsFound = snap.docs.map((docSnap: any, idx: number) => {
+              const d = docSnap.data();
+              const num = Number(d.order ?? d.number ?? d.smriti_number ?? d.chapter_number ?? d.chapterNumber ?? (idx + 1));
+              const t = formatChapterTitle(String(d.book_title ?? d.title ?? d.name ?? docSnap.id));
+              return {
+                id: docSnap.id,
+                chapter_number: num,
+                chapter_title: t,
+                docRef: docSnap.ref
+              };
+            });
+          } else {
+            const defaultSmritis = [
+              { id: "manusmriti", title: "Manusmriti (मनुस्मृति)", num: 1 },
+              { id: "yajnavalkya_smriti", title: "Yajnavalkya Smriti (याज्ञवल्क्यस्मृति)", num: 2 },
+              { id: "narada_smriti", title: "Narada Smriti (नारदस्मृति)", num: 3 },
+              { id: "parashara_smriti", title: "Parashara Smriti (पराशरस्मृति)", num: 4 },
+              { id: "vishnu_smriti", title: "Vishnu Smriti (विष्णुस्मृति)", num: 5 },
+              { id: "brihaspati_smriti", title: "Brihaspati Smriti (बृहस्पतिस्मृति)", num: 6 },
+              { id: "katyayana_smriti", title: "Katyayana Smriti (कात्यायनस्मृति)", num: 7 },
+              { id: "angirasa_smriti", title: "Angirasa Smriti (अंगिरसस्मृति)", num: 8 },
+              { id: "yama_smriti", title: "Yama Smriti (यमस्मृति)", num: 9 },
+              { id: "laghuyama_smriti", title: "Laghuyama Smriti (लघुयमस्मृति)", num: 10 }
+            ];
+            divisionsFound = defaultSmritis.map(s => ({
+              id: s.id,
+              chapter_number: s.num,
+              chapter_title: s.title,
+              docRef: doc(db, "Holy Scripture Books", "Hinduism", "Dharmashastras (धर्मशास्त्र)", s.id)
+            }));
+          }
+
+          divisionsFound.sort((a, b) => a.chapter_number - b.chapter_number);
+          setDivisions(divisionsFound);
+        } else if (selectedBook === "six_darshans") {
+          const candidatePaths = [
+            collection(db, "Holy Scripture Books", "Hinduism", "The Six Darshans (Philosophy) - षड्दर्शन"),
+            collection(db, "Holy Scripture Books", "Hinduism", "The Six Darshans (Philosophy)"),
+            collection(db, "Holy Scripture Books", "Hinduism", "The Six Darshans"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Six Darshans (षड्दर्शन)"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Six Darshans"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Shaddarshana"),
+            collection(db, "Holy Scripture Books", "hinduism", "The Six Darshans (Philosophy) - षड्दर्शन"),
+            collection(db, "The Six Darshans (Philosophy) - षड्दर्शन"),
+            collection(db, "The Six Darshans")
+          ];
+
+          let snap = null;
+          for (const colRef of candidatePaths) {
+            try {
+              const testSnap = await safeGetDocs(colRef);
+              if (testSnap && !testSnap.empty) {
+                snap = testSnap;
+                break;
+              }
+            } catch (e) {}
+          }
+
+          if (snap && !snap.empty) {
+            divisionsFound = snap.docs.map((docSnap: any, idx: number) => {
+              const d = docSnap.data();
+              const num = Number(d.order ?? d.number ?? d.darshan_number ?? d.chapter_number ?? d.chapterNumber ?? (idx + 1));
+              const t = formatChapterTitle(String(d.book_title ?? d.title ?? d.name ?? docSnap.id));
+              return {
+                id: docSnap.id,
+                chapter_number: num,
+                chapter_title: t,
+                docRef: docSnap.ref
+              };
+            });
+          } else {
+            const defaultDarshans = [
+              { id: "nyaya", title: "Nyaya Darshan (न्यायदर्शन)", num: 1 },
+              { id: "vaisheshika", title: "Vaisheshika Darshan (वैशेषिकदर्शन)", num: 2 },
+              { id: "samkhya", title: "Samkhya Darshan (सांख्यदर्शन)", num: 3 },
+              { id: "yoga", title: "Yoga Darshan (योगदर्शन)", num: 4 },
+              { id: "mimamsa", title: "Mimamsa Darshan (मीमांसादर्शन)", num: 5 },
+              { id: "vedanta", title: "Vedanta Darshan (वेदान्तदर्शन)", num: 6 }
+            ];
+            divisionsFound = defaultDarshans.map(d => ({
+              id: d.id,
+              chapter_number: d.num,
+              chapter_title: d.title,
+              docRef: doc(db, "Holy Scripture Books", "Hinduism", "The Six Darshans (Philosophy) - षड्दर्शन", d.id)
+            }));
+          }
+
+          divisionsFound.sort((a, b) => a.chapter_number - b.chapter_number);
+          setDivisions(divisionsFound);
+        } else if (selectedBook === "hindu_sutras") {
+          const candidatePaths = [
+            collection(db, "Holy Scripture Books", "Hinduism", "Hindu Sutras (सूत्र)"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Hindu Sutras"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Sutras (सूत्र)"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Sutras"),
+            collection(db, "Holy Scripture Books", "hinduism", "Hindu Sutras (सूत्र)"),
+            collection(db, "Hindu Sutras (सूत्र)"),
+            collection(db, "Hindu Sutras")
+          ];
+
+          let snap = null;
+          for (const colRef of candidatePaths) {
+            try {
+              const testSnap = await safeGetDocs(colRef);
+              if (testSnap && !testSnap.empty) {
+                snap = testSnap;
+                break;
+              }
+            } catch (e) {}
+          }
+
+          if (snap && !snap.empty) {
+            divisionsFound = snap.docs.map((docSnap: any, idx: number) => {
+              const d = docSnap.data();
+              const num = Number(d.order ?? d.number ?? d.sutra_number ?? d.chapter_number ?? d.chapterNumber ?? (idx + 1));
+              const t = formatChapterTitle(String(d.book_title ?? d.title ?? d.name ?? docSnap.id));
+              return {
+                id: docSnap.id,
+                chapter_number: num,
+                chapter_title: t,
+                docRef: docSnap.ref
+              };
+            });
+          } else {
+            const defaultSutras = [
+              { id: "narada_bhakti", title: "Narada Bhakti Sutra (नारदभक्तिसूत्र)", num: 1 },
+              { id: "shandilya_bhakti", title: "Shandilya Bhakti Sutra (शाण्डिल्यभक्तिसूत्र)", num: 2 },
+              { id: "shiva_sutra", title: "Shiva Sutra (शिवसूत्र)", num: 3 },
+              { id: "nitya_sutra", title: "Nitya Sutra (नित्यसूत्र)", num: 4 },
+              { id: "parashurama_kalpa", title: "Parashurama Kalpa Sutra (परशुरामकल्पसूत्र)", num: 5 },
+              { id: "apastamba_shulba", title: "Apastamba Shulba Sutra (आपस्तम्बशुल्बसूत्र)", num: 6 },
+              { id: "pashupata_sutra", title: "Pashupata Sutra (पाशुपतसूत्र)", num: 7 },
+              { id: "shakti_sutra", title: "Shakti Sutra (शक्तिसूत्र)", num: 8 },
+              { id: "shri_vidya_ratna", title: "Shri Vidya Ratna Sutra (श्रीविद्यारत्नसूत्र)", num: 9 },
+              { id: "vatulanatha_sutra", title: "Vatulanatha Sutra (वातूलनाथसूत्र)", num: 10 },
+              { id: "chanakya_sutra", title: "Chanakya Sutra (चाणक्यसूत्र)", num: 11 },
+              { id: "bhrigu_sutra", title: "Bhrigu Sutra (भृगुसूत्र)", num: 12 }
+            ];
+            divisionsFound = defaultSutras.map(s => ({
+              id: s.id,
+              chapter_number: s.num,
+              chapter_title: s.title,
+              docRef: doc(db, "Holy Scripture Books", "Hinduism", "Hindu Sutras (सूत्र)", s.id)
+            }));
+          }
+
+          divisionsFound.sort((a, b) => a.chapter_number - b.chapter_number);
+          setDivisions(divisionsFound);
+        } else if (selectedBook === "agamas") {
+          const candidatePaths = [
+            collection(db, "Holy Scripture Books", "Hinduism", "Agamas & Tantras"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Agamas and Tantras"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Agamas & Tantras (आगम व तन्त्र)"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Agamas"),
+            collection(db, "Holy Scripture Books", "Hinduism", "Tantras"),
+            collection(db, "Holy Scripture Books", "hinduism", "Agamas & Tantras"),
+            collection(db, "Agamas & Tantras")
+          ];
+
+          let snap = null;
+          for (const colRef of candidatePaths) {
+            try {
+              const testSnap = await safeGetDocs(colRef);
+              if (testSnap && !testSnap.empty) {
+                snap = testSnap;
+                break;
+              }
+            } catch (e) {}
+          }
+
+          if (snap && !snap.empty) {
+            divisionsFound = snap.docs.map((docSnap: any, idx: number) => {
+              const d = docSnap.data();
+              const num = Number(d.order ?? d.number ?? d.agama_number ?? d.chapter_number ?? d.chapterNumber ?? (idx + 1));
+              const t = formatChapterTitle(String(d.book_title ?? d.title ?? d.name ?? docSnap.id));
+              return {
+                id: docSnap.id,
+                chapter_number: num,
+                chapter_title: t,
+                docRef: docSnap.ref
+              };
+            });
+          } else {
+            const defaultAgamas = [
+              { id: "Kubjikamatatantra (कुब्जिकामततन्त्र)", title: "Kubjikamatatantra (कुब्जिकामततन्त्र)", num: 1 },
+              { id: "Kiranatantra (Kiranagama) (किरणतन्त्र / किरणागम)", title: "Kiranatantra (Kiranagama) (किरणतन्त्र / किरणागम)", num: 2 },
+              { id: "Prapancasara Tantra (प्रपञ्चसारतन्त्र)", title: "Prapancasara Tantra (प्रपञ्चसारतन्त्र)", num: 3 },
+              { id: "Jnanasankalini Tantra (ज्ञानसङ्कलिनीतन्त्र)", title: "Jnanasankalini Tantra (ज्ञानसङ्कलिनीतन्त्र)", num: 4 },
+              { id: "Satvata Tantra (सात्वततन्त्र)", title: "Satvata Tantra (सात्वततन्त्र)", num: 5 },
+              { id: "Jnanamrtasara Samhita (Narada Pancharatra) (ज्ञानामृतसारसंहिता)", title: "Jnanamrtasara Samhita (Narada Pancharatra) (ज्ञानामृतसारसंहिता)", num: 6 },
+              { id: "Bhrgu Samhita (Vaikhanasa) (भृगुसंहिता)", title: "Bhrgu Samhita (Vaikhanasa) (भृगुसंहिता)", num: 7 }
+            ];
+            divisionsFound = defaultAgamas.map(a => ({
+              id: a.id,
+              chapter_number: a.num,
+              chapter_title: a.title,
+              docRef: doc(db, "Holy Scripture Books", "Hinduism", "Agamas & Tantras", a.id)
+            }));
+          }
+
+          divisionsFound.sort((a, b) => a.chapter_number - b.chapter_number);
+          setDivisions(divisionsFound);
         }
       } catch (err: any) {
         console.error("[Gita Firestore] Error loading divisions:", err);
@@ -917,6 +1228,38 @@ useEffect(() => {
             "anuvakas", "Anuvakas",
             "parts", "Parts"
           ];
+        } else if (
+          (selectedBook as string) === "dharmashastras" ||
+          (selectedBook as string) === "six_darshans" ||
+          (selectedBook as string) === "hindu_sutras"
+        ) {
+          subcolNames = [
+            "chapters", "Chapters",
+            "adhyayas", "Adhyayas",
+            "sections", "Sections",
+            "padas", "Padas",
+            "khandas", "Khandas",
+            "sutras", "Sutras"
+          ];
+        } else if ((selectedBook as string) === "agamas") {
+          const isPatala = isPatalaAgamaBook(selectedDivision.chapter_title, selectedDivision.id);
+          if (isPatala) {
+            subcolNames = [
+              "patalas", "Patalas",
+              "patalas_numbers", "patala_numbers",
+              "patala", "Patala",
+              "chapters", "Chapters"
+            ];
+          } else {
+            subcolNames = [
+              "chapters", "Chapters",
+              "adhyayas", "Adhyayas",
+              "sections", "Sections",
+              "padas", "Padas",
+              "khandas", "Khandas",
+              "sutras", "Sutras"
+            ];
+          }
         }
 
         if (subcolNames.length === 0) {
@@ -927,6 +1270,12 @@ useEffect(() => {
 
         // Map each candidate subcollection name to the field its docs actually use for ordering
         const orderFieldMap: Record<string, string> = {
+          patalas: "patala_number",
+          Patalas: "patala_number",
+          patala: "patala_number",
+          Patala: "patala_number",
+          patalas_numbers: "patala_number",
+          patala_numbers: "patala_number",
           skandhas: "skandha_number",
           Skandhas: "skandha_number",
           skandas: "skandha_number",
@@ -967,10 +1316,14 @@ useEffect(() => {
         let snap = null;
         let matchedSubcol = "";
 
+        const isPatala = selectedBook === "agamas" && isPatalaAgamaBook(selectedDivision.chapter_title, selectedDivision.id);
+
         for (const subcolName of subcolNames) {
           const sargasColRef = collection(selectedDivision.docRef, subcolName);
           const orderField = orderFieldMap[subcolName] || (
-            selectedBook === "mahabharata"
+            isPatala
+              ? "patala_number"
+              : selectedBook === "mahabharata"
               ? "adhyaya_number"
               : selectedBook === "yajurveda"
               ? (subcolName === "prashanas" ? "prashana_number" : "prashna_number")
@@ -983,11 +1336,18 @@ useEffect(() => {
 
           let testSnap: any = null;
 
-          try {
-            const q = query(sargasColRef, orderBy(orderField, "asc"));
-            testSnap = await safeGetDocs(q);
-          } catch (err) {
-            testSnap = null;
+          const candidateOrderFields = isPatala 
+            ? ["patala_number", "patalas_number", "patala_numbers", "patalas_numbers", "chapter_number", "number"]
+            : [orderField];
+
+          for (const candOrder of candidateOrderFields) {
+            try {
+              const q = query(sargasColRef, orderBy(candOrder, "asc"));
+              testSnap = await safeGetDocs(q);
+              if (testSnap && !testSnap.empty) break;
+            } catch (err) {
+              testSnap = null;
+            }
           }
 
           if (!testSnap || testSnap.empty) {
@@ -1006,6 +1366,32 @@ useEffect(() => {
         }
 
         if (!snap || snap.empty) {
+          if (isPatala) {
+            const titleLower = `${selectedDivision.chapter_title} ${selectedDivision.id}`.toLowerCase();
+            const totalPatalas = 
+              titleLower.includes("kubjika") || titleLower.includes("कुब्जिका") ? 25 :
+              titleLower.includes("prapanca") || titleLower.includes("prapancha") || titleLower.includes("प्रपञ्च") || titleLower.includes("प्रपंच") ? 33 :
+              titleLower.includes("satvata") || titleLower.includes("sātvata") || titleLower.includes("सात्वत") ? 9 : 6;
+            
+            const fallbackPatalas: SargaData[] = Array.from({ length: totalPatalas }, (_, i) => {
+              const pNum = i + 1;
+              return {
+                id: `patala_${pNum}`,
+                sarga_number: pNum,
+                sarga_title: `Patala ${pNum} (पटल ${pNum})`,
+                display_number: `${selectedDivision.chapter_number}.${pNum}`,
+                reference: `Patala ${pNum}`,
+                docRef: doc(selectedDivision.docRef, "patalas", `patala_${pNum}`)
+              };
+            });
+            setSargas(fallbackPatalas);
+            if (fallbackPatalas.length > 0) {
+              setSelectedSarga(fallbackPatalas[0]);
+            }
+            setLoadingSargas(false);
+            return;
+          }
+
           setSargas([]);
           setLoadingSargas(false);
           return;
@@ -1014,12 +1400,12 @@ useEffect(() => {
         const sargasFound: SargaData[] = snap.docs.map((docSnap, idx) => {
           const d = docSnap.data();
           const sNum = Number(
-            (d.sukta_number ?? d.suktaNumber ?? d.sukta ?? d.hymn_number ?? d.hymn ?? d.pada_number ?? d.anuvaka_number ?? d.samhita_number ?? d.samhitaNumber ?? d.skandha_number ?? d.skandhaNumber ?? d.canto_number ?? d.cantoNumber ?? d.prashana_number ?? d.prashanaNumber ?? d.prashna_number ?? d.prashnaNumber ?? d.adhyaya_number ?? d.sarga_number ?? d.chapter_number ?? d.number ?? docSnap.id.replace(/[^0-9]/g, "")) || (idx + 1)
+            (d.patala_number ?? d.patalas_number ?? d.patala_numbers ?? d.patalas_numbers ?? d.patalaNumber ?? d.patala ?? d.sukta_number ?? d.suktaNumber ?? d.sukta ?? d.hymn_number ?? d.hymn ?? d.pada_number ?? d.anuvaka_number ?? d.samhita_number ?? d.samhitaNumber ?? d.skandha_number ?? d.skandhaNumber ?? d.canto_number ?? d.cantoNumber ?? d.prashana_number ?? d.prashanaNumber ?? d.prashna_number ?? d.prashnaNumber ?? d.adhyaya_number ?? d.sarga_number ?? d.chapter_number ?? d.number ?? docSnap.id.replace(/[^0-9]/g, "")) || (idx + 1)
           );
           const sTitle = String(
-            d.sukta_title ?? d.sukta_name ?? d.hymn_title ?? d.hymn_name ?? d.samhita_name ?? d.samhitaName ?? d.samhita_title ?? d.skandha_name ?? d.skandhaName ?? d.skandha_title ?? d.canto_title ?? d.canto_name ?? d.title ?? d.name ?? d.sarga_title ?? d.chapter_title ?? `${getSubdivisionName(selectedBook, true)} ${sNum}`
+            d.patala_title ?? d.patalas_title ?? d.patala_name ?? d.patalaName ?? d.sukta_title ?? d.sukta_name ?? d.hymn_title ?? d.hymn_name ?? d.samhita_name ?? d.samhitaName ?? d.samhita_title ?? d.skandha_name ?? d.skandhaName ?? d.skandha_title ?? d.canto_title ?? d.canto_name ?? d.title ?? d.name ?? d.sarga_title ?? d.chapter_title ?? `${isPatala ? 'Patala' : getSubdivisionName(selectedBook, true)} ${sNum}`
           );
-          const refVal = d.reference ? String(d.reference) : `${getSubdivisionName(selectedBook, true)} ${sNum}`;
+          const refVal = d.reference ? String(d.reference) : `${isPatala ? 'Patala' : getSubdivisionName(selectedBook, true)} ${sNum}`;
           return {
             id: docSnap.id,
             sarga_number: sNum,
@@ -1083,7 +1469,7 @@ useEffect(() => {
         
         let snap: any = null;
         const verseSubcolCandidates = [
-          "verses", "Verses", "verse", "Verse",
+          "verses", "Verses", "verses_numbers", "verse_numbers", "verse", "Verse",
           "slokas", "Shlokas", "shlokas", "Shloka",
           "mantras", "Mantras", "mantra", "Mantra",
           "richas", "Richas", "suktas", "Suktas",
@@ -1094,7 +1480,7 @@ useEffect(() => {
         // 1. Check direct verse subcollections on parentDocRef
         for (const vSubcol of verseSubcolCandidates) {
           const versesColRef = collection(parentDocRef, vSubcol);
-          for (const orderFieldName of ["verse_number", "number", "verse_num", "verse_no", "verseNo", "verse", "mantra_number", "sloka_number", "shloka_number", "richa_number"]) {
+          for (const orderFieldName of ["verse_number", "verses_number", "verses_numbers", "verse_numbers", "number", "verse_num", "verse_no", "verseNo", "verse", "mantra_number", "sloka_number", "shloka_number", "richa_number"]) {
             try {
               const q = query(versesColRef, orderBy(orderFieldName, "asc"));
               const testSnap = await safeGetDocs(q);
@@ -1122,14 +1508,17 @@ useEffect(() => {
         let versesFound: VerseData[] = [];
 
         if (snap && !snap.empty) {
+          const isPatala = selectedBook === "agamas" && isPatalaAgamaBook(selectedDivision?.chapter_title, selectedDivision?.id);
           versesFound = snap.docs.map((docSnap: any, idx: number) => {
             const d = docSnap.data();
-            const rawNum = d.verse_number ?? d.verseNumber ?? d.verse_num ?? d.verse_no ?? d.verseNo ?? d.number ?? d.verse ?? d.mantra_number ?? d.sloka_number ?? d.shloka_number ?? (docSnap.id.replace(/[^0-9]/g, "") || "0");
+            const rawNum = d.verse_number ?? d.verses_number ?? d.verses_numbers ?? d.verse_numbers ?? d.verseNumber ?? d.verse_num ?? d.verse_no ?? d.verseNo ?? d.number ?? d.verse ?? d.mantra_number ?? d.sloka_number ?? d.shloka_number ?? (docSnap.id.replace(/[^0-9]/g, "") || "0");
             const vNum = Number(rawNum) || (idx + 1);
             
             // Display reference field as the verse label
             const refVal = d.reference ? String(d.reference) : 
-              selectedBook === "upanishads" && selectedSarga
+              isPatala && selectedSarga
+                ? `Patala ${selectedSarga.sarga_number}, Verse ${vNum}`
+                : selectedBook === "upanishads" && selectedSarga
                 ? `${selectedSarga.sarga_number}.${vNum}`
                 : selectedSarga
                 ? `${selectedDivision.chapter_number}.${selectedSarga.sarga_number}.${vNum}`
@@ -1147,8 +1536,9 @@ useEffect(() => {
             };
           }).filter((v: VerseData) => v.verse_number > 0 || v.text !== "");
         } else {
-          // 2. Multi-tier probe: check nested subcollections (e.g. Shiva Purana: samhita -> khandas/chapters -> verses, Bhagavata/Devi Bhagavata: skandha -> chapters -> verses, Ramayana: kanda -> sargas -> verses, Rigveda: mandala -> suktas -> verses)
+          // 2. Multi-tier probe: check nested subcollections
           const nestedSubcolNames = [
+            "patalas", "Patalas", "patalas_numbers", "patala_numbers",
             "chapters", "Chapters", "khandas", "Khandas", "skandhas", "Skandhas", "samhitas", "Samhitas",
             "cantos", "Cantos", "sections", "Sections", "adhyayas", "Adhyayas", "sargas", "Sargas",
             "suktas", "Suktas", "hymns", "Hymns", "anuvakas", "Anuvakas", "vargas", "Vargas",
@@ -1159,7 +1549,7 @@ useEffect(() => {
             const subColRef = collection(parentDocRef, nestedSubcol);
             let subSnap: any = null;
             
-            for (const orderField of ["chapter_number", "sarga_number", "adhyaya_number", "sukta_number", "khanda_number", "skandha_number", "number"]) {
+            for (const orderField of ["patala_number", "patalas_number", "patala_numbers", "patalas_numbers", "chapter_number", "sarga_number", "adhyaya_number", "sukta_number", "khanda_number", "skandha_number", "number"]) {
               try {
                 const testSnap = await safeGetDocs(query(subColRef, orderBy(orderField, "asc")));
                 if (testSnap && !testSnap.empty) {
@@ -1418,6 +1808,14 @@ useEffect(() => {
                   ? "Principal Upanishads (उपनिषद्)"
                   : selectedBook === "upapuranas"
                   ? "Upapuranas (उपपुराण)"
+                  : selectedBook === "dharmashastras"
+                  ? "Dharmashastras (धर्मशास्त्र)"
+                  : selectedBook === "six_darshans"
+                  ? "The Six Darshans (Philosophy) - षड्दर्शन"
+                  : selectedBook === "hindu_sutras"
+                  ? "Hindu Sutras (सूत्र)"
+                  : selectedBook === "agamas"
+                  ? "Agamas & Tantras (आगम व तन्त्र)"
                   : "Mahapuranas (महापुराणाणि)"}
               </span>
             </h2>
@@ -1533,6 +1931,50 @@ useEffect(() => {
                 }`}
               >
                 Principal Upanishads (उपनिषद्)
+              </button>
+              <button
+                id="select-dharmashastras-btn"
+                onClick={() => setSelectedBook("dharmashastras")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer leading-[1.85] ${
+                  selectedBook === "dharmashastras"
+                    ? "bg-amber-500 text-stone-950 font-bold shadow-md"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Dharmashastras (धर्मशास्त्र)
+              </button>
+              <button
+                id="select-six-darshans-btn"
+                onClick={() => setSelectedBook("six_darshans")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer leading-[1.85] ${
+                  selectedBook === "six_darshans"
+                    ? "bg-amber-500 text-stone-950 font-bold shadow-md"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                The Six Darshans (षड्दर्शन)
+              </button>
+              <button
+                id="select-hindu-sutras-btn"
+                onClick={() => setSelectedBook("hindu_sutras")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer leading-[1.85] ${
+                  selectedBook === "hindu_sutras"
+                    ? "bg-amber-500 text-stone-950 font-bold shadow-md"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Hindu Sutras (सूत्र)
+              </button>
+              <button
+                id="select-agamas-btn"
+                onClick={() => setSelectedBook("agamas")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer leading-[1.85] ${
+                  selectedBook === "agamas"
+                    ? "bg-amber-500 text-stone-950 font-bold shadow-md"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Agamas & Tantras (आगम व तन्त्र)
               </button>
             </div>
           </div>

@@ -36,6 +36,49 @@ import {
 } from "firebase/firestore";
 import firebaseConfig from "../firebase-applet-config.json";
 import { UPANISHADS_108 } from "./data/upanishads";
+import { loadHinduDivision, HinduDivision } from "./hinduismLoader";
+
+function toHinduAppShape(hindu: HinduDivision) {
+  const verses = hindu.verses.map((v) => ({
+    number: v.number != null ? v.number : 1,
+    originalText: v.text || "",
+    transliteration: v.transliteration || "",
+    translation: v.text || "",
+    itx: v.transliteration || "",
+    section: v.section,
+    commentary: v.commentary,
+    reference: v.reference || (v.number != null ? `${hindu.chapterNumber}.${v.number}` : undefined),
+    verse_number: v.number
+  }));
+
+  const traditionInfo = hindu.tradition ? ` (${hindu.tradition})` : "";
+  const titleDevaInfo = hindu.titleDeva ? ` / ${hindu.titleDeva}` : "";
+
+  return {
+    introSummary: `Loaded ${hindu.title}${titleDevaInfo}${traditionInfo} — Chapter ${hindu.chapterNumber}: ${hindu.chapterTitle} from 'interfaith-108' in Firestore.`,
+    verses,
+    commentary: `### Scholarly Commentary\n\n**${hindu.title}**${titleDevaInfo}\n\nChapter ${hindu.chapterNumber}: ${hindu.chapterTitle}\n\nRetrieved directly from your custom uploaded repository inside Firestore ('interfaith-108').`,
+    interfaithParallels: [
+      {
+        religion: "Interfaith Insights",
+        source: "Academy Ledger",
+        similarity: "Matches with verified spiritual insights from world traditions.",
+        lesson: "Uphold dharma, moral rectitude, and sacred contemplation."
+      }
+    ],
+    chapters: hindu.chapters,
+    chapterNumber: hindu.chapterNumber,
+    chapterTitle: hindu.chapterTitle,
+    bookTitle: hindu.title,
+    titleDeva: hindu.titleDeva,
+    tradition: hindu.tradition,
+    hasMore: hindu.hasMore,
+    lastVerseNumber: hindu.lastVerseNumber,
+    bookKey: hindu.bookKey,
+    bookId: hindu.bookId,
+    docId: hindu.docId
+  };
+}
 
 // Initialize Firebase App
 const app = initializeApp(firebaseConfig);
@@ -1158,11 +1201,278 @@ function setCachedScripture(key: string, data: any): void {
  * into their Firestore database under 'scriptures/{bookKey}/verses' or 'verses'.
  * If found, displays them instead of calling the Gemini generator.
  */
-export async function fetchScriptureFromFirestore(
-  bookKey: string,
-  divisionNumber: number,
-  options?: any
+// Session and in-memory cache for Canon books metadata
+const canonBooksSessionCache = new Map<string, any[]>();
+
+/**
+ * Returns every book document of that canon (metadata only, no chapters) including its doc id,
+ * ordered by the numeric "order" field when present (it can be a decimal such as 153.5), otherwise by name.
+ * Cached in memory for the session. Does NOT use orderBy in the Firestore query so documents without
+ * an "order" field are not dropped.
+ */
+export async function fetchCanonBooks(canon: string): Promise<any[]> {
+  if (canonBooksSessionCache.has(canon)) {
+    return canonBooksSessionCache.get(canon)!;
+  }
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      const stored = window.sessionStorage.getItem(`canon_books_meta_${canon}`);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        canonBooksSessionCache.set(canon, parsed);
+        return parsed;
+      }
+    }
+  } catch (e) {
+    // sessionStorage optional
+  }
+
+  try {
+    const colRef = collection(db, "Holy Scripture Books", "Christianity", canon);
+    const snap = await safeGetDocs(colRef);
+    if (!snap || snap.empty) {
+      return [];
+    }
+
+    const books: any[] = snap.docs.map((d: any) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        docId: d.id,
+        ...data,
+        source: data.source || data.sourceNote || ""
+      };
+    });
+
+    // Sort by numeric 'order' field when present (can be decimal, e.g. 153.5), otherwise by name
+    books.sort((a, b) => {
+      const aOrderNum = (a.order !== undefined && a.order !== null && !isNaN(Number(a.order))) ? Number(a.order) : null;
+      const bOrderNum = (b.order !== undefined && b.order !== null && !isNaN(Number(b.order))) ? Number(b.order) : null;
+
+      if (aOrderNum !== null && bOrderNum !== null) {
+        if (aOrderNum !== bOrderNum) {
+          return aOrderNum - bOrderNum;
+        }
+      } else if (aOrderNum !== null && bOrderNum === null) {
+        return -1;
+      } else if (aOrderNum === null && bOrderNum !== null) {
+        return 1;
+      }
+
+      const nameA = String(a.name || a.canonicalBook || a.id || "").toLowerCase();
+      const nameB = String(b.name || b.canonicalBook || b.id || "").toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
+
+    canonBooksSessionCache.set(canon, books);
+    try {
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        window.sessionStorage.setItem(`canon_books_meta_${canon}`, JSON.stringify(books));
+      }
+    } catch (e) {
+      // sessionStorage optional
+    }
+
+    return books;
+  } catch (err) {
+    console.warn(`[Firestore] Failed to fetch canon books for '${canon}':`, err);
+    return [];
+  }
+}
+
+/**
+ * Dedicated loader for EasternOrthodox and OrientalOrthodox scriptures.
+ * Reads Holy Scripture Books / Christianity / {canon} / {docId} / chapters / {n}.
+ * Always uses the exact document id stored in Firestore (never rebuilds from slug).
+ * Sorts chapter ids numerically (1, 2, ... 10), sorts verses by Number(verse),
+ * and returns notes, isPartial, translationMethod, language, translation, source, and buildId to the caller.
+ */
+export async function fetchOrthodoxScripture(
+  canon: "EasternOrthodox" | "OrientalOrthodox" | string,
+  docId: string,
+  chapter?: number | string
 ): Promise<any | null> {
+  const cacheKey = `orthodox_${canon}_${docId}_${chapter ?? "all"}`;
+  const cached = getCachedScripture(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  try {
+    // 1. Fetch exact book document using the exact document id stored in Firestore
+    const bookRef = doc(db, "Holy Scripture Books", "Christianity", canon, docId);
+    let bookSnap = await safeGetDoc(bookRef);
+    let bookData: any = bookSnap.exists() ? bookSnap.data() : null;
+
+    if (!bookData) {
+      // If docId was passed as title/name, locate exact doc ID from canon books without slug transformation
+      const canonBooks = await fetchCanonBooks(canon);
+      const matched = canonBooks.find(b => b.id === docId || b.docId === docId || (b.name && b.name.toLowerCase() === docId.toLowerCase()));
+      if (matched) {
+        docId = matched.id;
+        bookData = matched;
+      } else {
+        return null;
+      }
+    }
+
+    // 2. Fetch chapters subcollection
+    const chColRef = collection(db, "Holy Scripture Books", "Christianity", canon, docId, "chapters");
+    const chSnap = await safeGetDocs(chColRef);
+    if (!chSnap || chSnap.empty) {
+      return null;
+    }
+
+    // Sort chapter ids numerically (1, 2, ... 10)
+    const sortedChapterDocs = [...chSnap.docs].sort((a, b) => {
+      const numA = Number(a.data().chapter ?? a.id);
+      const numB = Number(b.data().chapter ?? b.id);
+      return numA - numB;
+    });
+
+    const isChapterSpecified = chapter !== undefined && chapter !== null && String(chapter).trim() !== "";
+    const targetChNum = isChapterSpecified
+      ? Number(chapter)
+      : Number(sortedChapterDocs[0].data().chapter ?? sortedChapterDocs[0].id);
+
+    const matchedChDoc = isChapterSpecified
+      ? (sortedChapterDocs.find(d => Number(d.data().chapter ?? d.id) === targetChNum || d.id === String(chapter)) || sortedChapterDocs[0])
+      : sortedChapterDocs[0];
+
+    const chData = matchedChDoc ? matchedChDoc.data() : {};
+
+    // Sort verses by Number(verse)
+    const rawVerses = Array.isArray(chData.verses) ? chData.verses : [];
+    const sortedVerses = [...rawVerses].sort((a: any, b: any) => {
+      const vA = Number(a.verse !== undefined ? a.verse : (a.number !== undefined ? a.number : 0));
+      const vB = Number(b.verse !== undefined ? b.verse : (b.number !== undefined ? b.number : 0));
+      return vA - vB;
+    });
+
+    const formattedVerses = sortedVerses.map((v: any, idx: number) => {
+      const vNum = v.verse !== undefined ? v.verse : (v.number !== undefined ? v.number : idx + 1);
+      const numVal = Number(vNum);
+      return {
+        ...v,
+        verse: isNaN(numVal) ? vNum : numVal,
+        number: String(vNum),
+        text: v.text || v.translation || "",
+        translation: v.text || v.translation || "",
+        originalText: v.originalText || v.original || "",
+        transliteration: v.transliteration || "",
+        cross_refs: Array.isArray(v.cross_refs) ? v.cross_refs : (v.cross_refs ? [v.cross_refs] : []),
+        notes: Array.isArray(v.notes) ? v.notes : (v.notes ? [v.notes] : []),
+        has_annotation: Boolean(v.has_annotation || (v.notes && v.notes.length > 0) || (v.cross_refs && v.cross_refs.length > 0))
+      };
+    });
+
+    const notes = chData.notes ?? bookData.notes ?? bookData.sourceNote ?? bookData.translatorCaveat ?? bookData.mergeNotes ?? "";
+    const isPartial = Boolean(chData.isPartial ?? bookData.isPartial ?? false);
+    const translationMethod = chData.translationMethod ?? bookData.translationMethod ?? "";
+    const language = chData.language ?? bookData.language ?? "";
+    const translation = chData.translation ?? bookData.translation ?? "";
+    const source = chData.source ?? bookData.source ?? bookData.sourceNote ?? "";
+    const buildId = chData.buildId ?? bookData.buildId ?? "";
+
+    const sortedChaptersList = sortedChapterDocs.map(d => {
+      const cdData = d.data();
+      const cdVerses = Array.isArray(cdData.verses) ? cdData.verses : [];
+      const cdSortedVerses = [...cdVerses].sort((a: any, b: any) => {
+        const vA = Number(a.verse !== undefined ? a.verse : (a.number !== undefined ? a.number : 0));
+        const vB = Number(b.verse !== undefined ? b.verse : (b.number !== undefined ? b.number : 0));
+        return vA - vB;
+      });
+      return {
+        id: d.id,
+        chapter: Number(cdData.chapter ?? d.id),
+        verseCount: cdData.verseCount ?? cdSortedVerses.length,
+        notes: cdData.notes || "",
+        verses: cdSortedVerses
+      };
+    });
+
+    const result = {
+      docId,
+      id: docId,
+      name: bookData.name || docId,
+      canonicalBook: bookData.canonicalBook || "",
+      testament: bookData.testament,
+      group: bookData.group,
+      order: bookData.order,
+      chapterCount: bookData.chapterCount ?? sortedChapterDocs.length,
+      canon,
+      chapter: targetChNum,
+      chapterNumber: targetChNum,
+      notes,
+      isPartial,
+      translationMethod,
+      language,
+      translation,
+      source,
+      buildId,
+      chapters: sortedChaptersList,
+      chapterList: sortedChapterDocs.map(d => Number(d.data().chapter ?? d.id)),
+      verses: formattedVerses,
+      rawVerses: sortedVerses,
+      introSummary: chData.summary || bookData.sourceNote || `Sacred text of ${bookData.name || docId}, Chapter ${targetChNum} (${canon} canon, ${bookData.testament || ""} Testament).`,
+      summary: chData.summary || "",
+      summary_notes: chData.summary_notes || [],
+      commentary: `The Book of ${bookData.name || docId}, Chapter ${targetChNum} from the ${canon} canon (${bookData.group || "Scripture"}).`,
+      interfaithParallels: [
+        {
+          religion: "judaism",
+          source: "Tanakh & Psalms",
+          similarity: "Monotheistic devotion, moral righteousness, and steadfast adherence to divine guidance.",
+          lesson: "Walk in humility and lovingkindness before God."
+        },
+        {
+          religion: "hinduism",
+          source: "Bhagavad Gita",
+          similarity: "Sacrifice of self-interest, selfless love, and devotion to divine will.",
+          lesson: "Unconditional love and truth elevate the human spirit above earthly strife."
+        }
+      ]
+    };
+
+    setCachedScripture(cacheKey, result);
+    return result;
+  } catch (err) {
+    console.warn(`[Firestore] Error fetching Orthodox scripture for ${canon}/${docId}:`, err);
+    return null;
+  }
+}
+
+/**
+ * Dynamic Firestore Scripture Loader
+ * Supports both:
+ * 1. Direct call: fetchScriptureFromFirestore(canon, docId, chapter?) for EasternOrthodox & OrientalOrthodox
+ * 2. Legacy/App call: fetchScriptureFromFirestore(bookKey, divisionNumber, options?)
+ */
+export async function fetchScriptureFromFirestore(
+  canonOrBookKey: string,
+  docIdOrDiv?: string | number,
+  chapterOrOptions?: any
+): Promise<any | null> {
+  // Direct call for EasternOrthodox and OrientalOrthodox
+  if (canonOrBookKey === "EasternOrthodox" || canonOrBookKey === "OrientalOrthodox") {
+    const canon = canonOrBookKey;
+    const docId = String(docIdOrDiv || "");
+    const chapter = typeof chapterOrOptions === "object" ? chapterOrOptions?.chapter : chapterOrOptions;
+    return fetchOrthodoxScripture(canon, docId, chapter);
+  }
+
+  // Check if options explicitly requests EasternOrthodox or OrientalOrthodox
+  const options = typeof chapterOrOptions === "object" ? chapterOrOptions : undefined;
+  if (options?.canon === "EasternOrthodox" || options?.canon === "OrientalOrthodox") {
+    const canon = options.canon;
+    const exactDocId = options?.docId || options?.book?.docId || options?.book?.id || options?.bookName || options?.bookTitle || options?.book?.title || canonOrBookKey;
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : undefined);
+    return fetchOrthodoxScripture(canon, exactDocId, chapter);
+  }
+
+  // Protestant, Catholic, Hinduism, etc. follow the unchanged cache + loader path
+  const bookKey = canonOrBookKey;
+  const divisionNumber = typeof docIdOrDiv === "number" ? docIdOrDiv : Number(docIdOrDiv) || 1;
   const cacheKey = `scrip_${bookKey}_${divisionNumber}_${JSON.stringify(options || {})}`;
   const cached = getCachedScripture(cacheKey);
   if (cached) {
@@ -1177,6 +1487,28 @@ export async function fetchScriptureFromFirestore(
   return result;
 }
 
+// Cache for Christianity books collection snapshots
+const christianBooksByCanonCache: Record<string, any> = {};
+
+export async function fetchChristianBooksFromFirestore(
+  canon: "Protestant" | "Catholic" | "EasternOrthodox" | "OrientalOrthodox" | string
+): Promise<any[]> {
+  if (canon === "EasternOrthodox" || canon === "OrientalOrthodox") {
+    return fetchCanonBooks(canon);
+  }
+  try {
+    const colRef = collection(db, "Holy Scripture Books", "Christianity", canon);
+    const snap = await safeGetDocs(colRef);
+    if (!snap.empty) {
+      christianBooksByCanonCache[canon] = snap;
+      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    }
+  } catch (err) {
+    console.warn(`[Firestore] Failed to fetch Christian books for canon ${canon}:`, err);
+  }
+  return [];
+}
+
 async function _fetchScriptureFromFirestoreUncached(
   bookKey: string,
   divisionNumber: number,
@@ -1185,9 +1517,167 @@ async function _fetchScriptureFromFirestoreUncached(
   try {
     const k = bookKey.toLowerCase();
     const div = Number(divisionNumber);
+
+    // -------------------------------------------------------------
+    // HINDUISM DIVISION LOADER (Dharmashastras, Six Darshans, Hindu Sutras, Agamas & Tantras)
+    // -------------------------------------------------------------
+    const hinduResult = await loadHinduDivision(db, k, div, options);
+    if (hinduResult === null) {
+      return null;
+    }
+    if (hinduResult !== undefined) {
+      return toHinduAppShape(hinduResult);
+    }
     
     // Check custom "Holy Scripture Books" collection first
     console.log(`[Firestore Scripture Loader] Checking custom 'Holy Scripture Books' for bookKey: '${bookKey}'...`);
+
+    // -------------------------------------------------------------
+    // CHRISTIANITY CANON LOADER (Holy Scripture Books/Christianity/{canon}/{bookName}/chapters)
+    // -------------------------------------------------------------
+    const isChristianRequest =
+      k.startsWith("bible_") ||
+      k.startsWith("christianity_") ||
+      options?.canon ||
+      options?.religion === "christianity" ||
+      ["protestant", "catholic", "easternorthodox", "orthodox"].some(cn => k.includes(cn));
+
+    if (isChristianRequest) {
+      const effCanon = options?.canon || options?.book?.canon;
+      if (effCanon === "EasternOrthodox" || effCanon === "OrientalOrthodox") {
+        const docId = options?.docId || options?.book?.docId || options?.book?.id || options?.bookName || options?.bookTitle || options?.book?.title || bookKey;
+        return fetchOrthodoxScripture(effCanon, docId, div);
+      }
+
+      try {
+        let candidateCanons: ("Protestant" | "Catholic" | "EasternOrthodox")[] = [];
+        if (options?.canon) {
+          candidateCanons = [options.canon];
+        } else if (k.includes("catholic")) {
+          candidateCanons = ["Catholic", "Protestant", "EasternOrthodox"];
+        } else if (k.includes("easternorthodox") || k.includes("orthodox")) {
+          candidateCanons = ["EasternOrthodox", "Protestant", "Catholic"];
+        } else if (k.includes("protestant")) {
+          candidateCanons = ["Protestant", "Catholic", "EasternOrthodox"];
+        } else {
+          candidateCanons = ["Protestant", "Catholic", "EasternOrthodox"];
+        }
+
+        const cleanBookSlug = k
+          .replace(/^bible_/, "")
+          .replace(/^christianity_/, "")
+          .replace(/^(protestant|catholic|easternorthodox|orthodox)_/, "")
+          .replace(/[^a-z0-9]/g, "");
+
+        const explicitBookName = (options?.bookName || options?.bookTitle || options?.book?.title || "").trim();
+
+        for (const canon of candidateCanons) {
+          const canonColRef = collection(db, "Holy Scripture Books", "Christianity", canon);
+          let booksSnap = christianBooksByCanonCache[canon];
+          if (!booksSnap) {
+            booksSnap = await safeGetDocs(canonColRef);
+            if (booksSnap && !booksSnap.empty) {
+              christianBooksByCanonCache[canon] = booksSnap;
+            }
+          }
+
+          if (booksSnap && !booksSnap.empty) {
+            const matchedDoc = booksSnap.docs.find((bDoc: any) => {
+              const bData = bDoc.data();
+              const docIdClean = bDoc.id.toLowerCase().replace(/[^a-z0-9]/g, "");
+              const bNameClean = (bData.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+              const expClean = explicitBookName.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+              // Slug & parenthesized title matching logic
+              const expBaseClean = explicitBookName.replace(/\(.*?\)/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+              const docIdBaseClean = bDoc.id.replace(/\(.*?\)/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+              const bNameBaseClean = (bData.name || "").replace(/\(.*?\)/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+              if (docIdClean === cleanBookSlug || bNameClean === cleanBookSlug) return true;
+              if (expClean && (docIdClean === expClean || bNameClean === expClean)) return true;
+              if (expBaseClean && (docIdBaseClean === expBaseClean || bNameBaseClean === expBaseClean || docIdClean === expBaseClean || bNameClean === expBaseClean)) return true;
+              if (docIdBaseClean && cleanBookSlug && (docIdBaseClean === cleanBookSlug || cleanBookSlug.includes(docIdBaseClean) || docIdBaseClean.includes(cleanBookSlug))) return true;
+              if (docIdClean.includes(cleanBookSlug) || cleanBookSlug.includes(docIdClean)) return true;
+              return false;
+            });
+
+            if (matchedDoc) {
+              const bookDocId = matchedDoc.id;
+              const bData = matchedDoc.data();
+              const bookDisplayName = bData.name || bookDocId;
+
+              // 1. Direct fetch chapter: chapters/{div}
+              const chDocRef = doc(db, "Holy Scripture Books", "Christianity", canon, bookDocId, "chapters", String(div));
+              let chSnap = await safeGetDoc(chDocRef);
+
+              if (!chSnap.exists()) {
+                const chColRef = collection(db, "Holy Scripture Books", "Christianity", canon, bookDocId, "chapters");
+                const allChSnap = await safeGetDocs(chColRef);
+                const foundDoc = allChSnap.docs.find((d: any) => {
+                  const data = d.data();
+                  return Number(data.chapter ?? data.chapter_number ?? d.id) === div;
+                });
+                if (foundDoc) {
+                  chSnap = foundDoc;
+                }
+              }
+
+              if (chSnap.exists()) {
+                const chData = chSnap.data();
+                const rawVerses = Array.isArray(chData.verses) ? chData.verses : [];
+
+                if (rawVerses.length > 0) {
+                  console.log(`[Firestore Scripture Loader] Hit: Found ${rawVerses.length} verses for ${bookDisplayName} Ch ${div} (${canon})`);
+                  const formattedVerses = rawVerses.map((v: any, idx: number) => {
+                    const vNum = v.verse ?? v.verse_number ?? v.number ?? (idx + 1);
+                    return {
+                      number: String(vNum),
+                      originalText: v.originalText || v.original || "",
+                      transliteration: v.transliteration || "",
+                      translation: v.text || v.translation || "",
+                      cross_refs: Array.isArray(v.cross_refs) ? v.cross_refs : (v.cross_refs ? [v.cross_refs] : []),
+                      notes: Array.isArray(v.notes) ? v.notes : (v.notes ? [v.notes] : []),
+                      has_annotation: Boolean(v.has_annotation || (v.notes && v.notes.length > 0) || (v.cross_refs && v.cross_refs.length > 0))
+                    };
+                  });
+
+                  // Ensure verses are in strictly ascending numeric order
+                  formattedVerses.sort((a, b) => {
+                    const numA = parseInt(a.number, 10) || 0;
+                    const numB = parseInt(b.number, 10) || 0;
+                    return numA - numB;
+                  });
+
+                  return {
+                    introSummary: chData.summary || `Sacred text of ${bookDisplayName}, Chapter ${div} (${canon} Christian canon, ${bData.testament || ""} Testament).`,
+                    summary: chData.summary || "",
+                    summary_notes: chData.summary_notes || [],
+                    verses: formattedVerses,
+                    commentary: `The Book of ${bookDisplayName}, Chapter ${div} from the ${canon} Christian Bible canon (${bData.group || "Scripture"}).`,
+                    interfaithParallels: [
+                      {
+                        religion: "judaism",
+                        source: "Tanakh & Psalms",
+                        similarity: "Monotheistic devotion, moral righteousness, and steadfast adherence to divine guidance.",
+                        lesson: "Walk in humility and lovingkindness before God."
+                      },
+                      {
+                        religion: "hinduism",
+                        source: "Bhagavad Gita",
+                        similarity: "Sacrifice of self-interest, selfless love, and devotion to divine will.",
+                        lesson: "Unconditional love and truth elevate the human spirit above earthly strife."
+                      }
+                    ]
+                  };
+                }
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("[Firestore Scripture Loader] Error fetching Christianity canon path:", err);
+      }
+    }
     
     // Check if we are loading Bhagavad Gita and search the specific path:
     // Holy Scripture Books -> Hinduism -> Bhagavad Gita -> [chapterDoc] -> verses
@@ -2186,15 +2676,56 @@ async function _fetchScriptureFromFirestoreUncached(
             puranaOpt = bookKey.replace(/_/g, " ");
           }
 
+          // Canonical 18 Mahapuranas order mapping (Division 1 = Brahma Purana with 246 chapters)
+          const MAHAPURANAS_CANONICAL_LIST = [
+            "Brahma Purana",
+            "Padma Purana",
+            "Vishnu Purana",
+            "Shiva Purana",
+            "Bhagavata Purana",
+            "Narada Purana",
+            "Markandeya Purana",
+            "Agni Purana",
+            "Bhavishya Purana",
+            "Brahmavaivarta Purana",
+            "Linga Purana",
+            "Varaha Purana",
+            "Skanda Purana",
+            "Vamana Purana",
+            "Kurma Purana",
+            "Matsya Purana",
+            "Garuda Purana",
+            "Brahmanda Purana"
+          ];
+
+          if (!puranaOpt && (k === "mahapuranas" || k.includes("purana")) && div && div >= 1 && div <= MAHAPURANAS_CANONICAL_LIST.length) {
+            puranaOpt = MAHAPURANAS_CANONICAL_LIST[div - 1];
+          }
+
           let matchedPuranaDoc = null;
 
           if (puranaOpt) {
             const normOpt = String(puranaOpt).toLowerCase().trim().replace(/_/g, " ").replace(/^\d+\.\s*/, "").replace(/[^a-z0-9\s]/g, "");
+            const optSlug = normOpt.replace(/upanishad/g, "").replace(/[^a-z]/g, "").trim();
             matchedPuranaDoc = puranasSnap.docs.find((pDoc) => {
               const d = pDoc.data();
               const pTitle = String(d.book_title || d.upanishad_title || d.upanishad_name || d.title || d.name || pDoc.id).toLowerCase().trim().replace(/_/g, " ").replace(/^\d+\.\s*/, "").replace(/[^a-z0-9\s]/g, "");
               const pIdNorm = pDoc.id.toLowerCase().trim().replace(/_/g, " ").replace(/^\d+\.\s*/, "").replace(/[^a-z0-9\s]/g, "");
-              return pIdNorm === normOpt || pTitle === normOpt || pTitle.includes(normOpt) || normOpt.includes(pTitle) || pIdNorm.includes(normOpt) || normOpt.includes(pIdNorm);
+              if (pIdNorm === normOpt || pTitle === normOpt || pTitle.includes(normOpt) || normOpt.includes(pTitle) || pIdNorm.includes(normOpt) || normOpt.includes(pIdNorm)) {
+                return true;
+              }
+              const dSlug = (d.slug || "").toLowerCase().trim();
+              if (dSlug && optSlug && (dSlug === optSlug || optSlug.includes(dSlug) || dSlug.includes(optSlug))) {
+                return true;
+              }
+              const parenMatch = pDoc.id.match(/\(([^)]+)\)/);
+              if (parenMatch) {
+                const parenNorm = parenMatch[1].toLowerCase().replace(/upanishad|upnishad/g, "").replace(/[^a-z]/g, "").trim();
+                if (parenNorm && optSlug && (parenNorm === optSlug || optSlug.includes(parenNorm) || parenNorm.includes(optSlug))) {
+                  return true;
+                }
+              }
+              return false;
             });
           }
 
@@ -2206,13 +2737,59 @@ async function _fetchScriptureFromFirestoreUncached(
             });
 
             if (!matchedPuranaDoc && (k === "upanishads" || k.includes("upanishad"))) {
-              const canonical = UPANISHADS_108.find(u => u.number === div);
-              if (canonical) {
-                const canonClean = canonical.name.toLowerCase().replace(/[^a-z]/g, "");
+              const NUMBER_TO_SLUG: Record<number, string> = {
+                20: "brahmabindu",
+                73: "mantrika",
+                88: "bhavana",
+                89: "rudrahridaya",
+                90: "yogakundalini",
+                91: "bhasma",
+                92: "rudrakshajabala",
+                93: "ganapati",
+                94: "darshana",
+                95: "tarasara",
+                96: "mahavakya",
+                97: "panchabrahma",
+                98: "varaha",
+                99: "katharudra",
+                100: "naradaparivrajaka",
+                101: "sita",
+                102: "sarvasara",
+                103: "shukarahasya",
+                104: "yajnavalkya",
+                105: "atmabodha",
+                106: "niralamba",
+                107: "muktika",
+                108: "nadabindu"
+              };
+              const targetSlug = NUMBER_TO_SLUG[div];
+              if (targetSlug) {
                 matchedPuranaDoc = puranasSnap.docs.find((pDoc) => {
-                  const norm = pDoc.id.toLowerCase().replace(/upanishad|upnishad/g, "").replace(/[^a-z]/g, "").trim();
-                  return norm === canonClean || norm.startsWith(canonClean) || canonClean.startsWith(norm);
+                  const d = pDoc.data();
+                  const dSlug = (d.slug || "").toLowerCase().trim();
+                  if (dSlug === targetSlug) return true;
+                  const pIdNorm = pDoc.id.toLowerCase().replace(/[^a-z]/g, "");
+                  return pIdNorm.includes(targetSlug);
                 });
+              }
+
+              if (!matchedPuranaDoc) {
+                const canonical = UPANISHADS_108.find(u => u.number === div);
+                if (canonical) {
+                  const canonClean = canonical.name.toLowerCase().replace(/[^a-z]/g, "");
+                  matchedPuranaDoc = puranasSnap.docs.find((pDoc) => {
+                    const d = pDoc.data();
+                    const dSlug = (d.slug || "").toLowerCase().trim();
+                    if (dSlug && (dSlug === canonClean || canonClean.includes(dSlug))) return true;
+                    const parenMatch = pDoc.id.match(/\(([^)]+)\)/);
+                    if (parenMatch) {
+                      const parenClean = parenMatch[1].toLowerCase().replace(/upanishad|upnishad/g, "").replace(/[^a-z]/g, "").trim();
+                      if (parenClean && (parenClean === canonClean || parenClean.includes(canonClean) || canonClean.includes(parenClean))) return true;
+                    }
+                    const norm = pDoc.id.toLowerCase().replace(/upanishad|upnishad/g, "").replace(/[^a-z]/g, "").trim();
+                    return norm === canonClean || norm.startsWith(canonClean) || canonClean.startsWith(norm);
+                  });
+                }
               }
             }
           }
@@ -2314,7 +2891,9 @@ async function _fetchScriptureFromFirestoreUncached(
                 // Direct chapters/khandas/vallis -> verses
                 const targetChapNum = typeof options === "object" && options?.chapterNumber !== undefined 
                   ? Number(options.chapterNumber) 
-                  : div;
+                  : (typeof options === "object" && options?.chapter !== undefined 
+                    ? Number(options.chapter) 
+                    : (k === "mahapuranas" ? 1 : div));
 
                 let matchChap = tier2Snap.docs.find((cDoc) => {
                   const cd = cDoc.data();
@@ -2353,7 +2932,29 @@ async function _fetchScriptureFromFirestoreUncached(
 
                   if (versesSnap && !versesSnap.empty) {
                     console.log(`[Firestore Scripture Loader] Hit: Found ${versesSnap.size} verses for ${puranaTitle} sub-division ${targetChapNum} in custom database 'interfaith-108'.`);
-                    return formatFirestoreVerses(versesSnap.docs, targetChapNum, bookKey);
+                    const baseResult = formatFirestoreVerses(versesSnap.docs, targetChapNum, bookKey);
+
+                    // Compile chapters list for navigation dropdown in Reading Desk (e.g. 246 chapters for Brahma Purana)
+                    const chapterList = tier2Snap.docs.map((cDoc: any, idx: number) => {
+                      const cd = cDoc.data();
+                      const cNum = Number(
+                        (cd.chapter_number ?? cd.chapterNumber ?? cd.adhyaya_number ?? cd.khanda_number ?? cd.valli_number ?? cd.number ?? String(cDoc.id).replace(/[^0-9]/g, "")) || (idx + 1)
+                      );
+                      const cTitle = cd.chapter_title ?? cd.title ?? cd.name ?? `Chapter ${cNum}`;
+                      return {
+                        number: cNum,
+                        title: cTitle,
+                        verseCount: cd.verse_count || cd.verseCount || 0
+                      };
+                    }).sort((a: any, b: any) => a.number - b.number);
+
+                    return {
+                      ...baseResult,
+                      chapters: chapterList.length > 0 ? chapterList : undefined,
+                      chapterNumber: targetChapNum,
+                      chapterTitle: matchChap.data()?.chapter_title || `Chapter ${targetChapNum}`,
+                      bookTitle: puranaTitle
+                    };
                   }
                 }
               } else {
@@ -3161,6 +3762,7 @@ export interface MasterCanonBook {
   rawDocData?: any;
   docPath?: string;
   chapterCount?: number;
+  canon?: string;
 }
 
 export interface CanonsControllerResult {
@@ -3185,8 +3787,10 @@ export async function fetchMasterCanonsAndRoute(): Promise<CanonsControllerResul
   try {
     const sess = sessionStorage.getItem("master_canons_cache");
     if (sess) {
-      masterCanonsCache = JSON.parse(sess);
-      if (masterCanonsCache && masterCanonsCache.allCanons.length > 0) {
+      const parsed = JSON.parse(sess);
+      const hasNewSubs = parsed?.allCanons?.some((c: any) => c.key === "dharmashastras" || c.key === "six_darshans");
+      if (hasNewSubs && parsed.allCanons.length > 0) {
+        masterCanonsCache = parsed;
         return masterCanonsCache;
       }
     }
@@ -3212,7 +3816,15 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
     
     // Determine hierarchy_type from metadata or structure inference
     let hierarchyType: string = "chapters";
-    if (data.hierarchy_type) {
+    const isNewHinduSub = 
+      docId.toLowerCase().includes("dharmashastra") || title.toLowerCase().includes("dharmashastra") || title.includes("धर्मशास्त्र") || docId.includes("धर्मशास्त्र") ||
+      docId.toLowerCase().includes("darshan") || title.toLowerCase().includes("darshan") || title.includes("षड्दर्शन") || docId.includes("षड्दर्शन") ||
+      docId.toLowerCase().includes("hindu_sutra") || title.toLowerCase().includes("hindu sutra") || title.includes("सूत्र") || docId.includes("सूत्र") ||
+      docId.toLowerCase().includes("agama") || title.toLowerCase().includes("agama") || docId.toLowerCase().includes("tantra") || title.toLowerCase().includes("tantra") || title.includes("आगम") || docId.includes("आगम");
+
+    if (isNewHinduSub) {
+      hierarchyType = "chapters";
+    } else if (data.hierarchy_type) {
       hierarchyType = String(data.hierarchy_type).toLowerCase().trim();
     } else if (data.has_branches || data.branches || docId.toLowerCase().includes("yajurveda") || data.kandas || data.sargas || data.prashanas) {
       hierarchyType = "kandas_prashanas";
@@ -3221,26 +3833,71 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
     }
 
     const isYajurveda = docId.toLowerCase().includes("yajurveda") || title.toLowerCase().includes("yajurveda");
-    const branches = data.branches || (isYajurveda ? ["Shukla", "Krishna"] : undefined);
-    const subCollectionsSchema = data.subCollectionsSchema || (
+    const branches = isNewHinduSub ? undefined : (data.branches || (isYajurveda ? ["Shukla", "Krishna"] : undefined));
+    const subCollectionsSchema = isNewHinduSub ? ["chapters", "verses"] : (data.subCollectionsSchema || (
       hierarchyType === "kandas_prashanas" || hierarchyType === "multi_tier"
         ? ["kandas", "prashanas", "verses"]
         : ["chapters", "verses"]
+    ));
+
+    let canonKey = data.key || docId.toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+    if (docId.toLowerCase().includes("bhagavad") || docId.toLowerCase().includes("gita") || title.toLowerCase().includes("gita")) {
+      canonKey = "bhagavad_gita";
+    } else if (docId.toLowerCase().includes("rigveda") || title.toLowerCase().includes("rigveda")) {
+      canonKey = "rigveda";
+    } else if (docId.toLowerCase().includes("ramayana") || title.toLowerCase().includes("ramayana")) {
+      canonKey = "ramayana";
+    } else if (docId.toLowerCase().includes("mahabharata") || title.toLowerCase().includes("mahabharata")) {
+      canonKey = "mahabharata";
+    } else if (docId.toLowerCase().includes("yajurveda") || title.toLowerCase().includes("yajurveda")) {
+      canonKey = "yajurveda";
+    } else if (docId.toLowerCase().includes("samaveda") || title.toLowerCase().includes("samaveda")) {
+      canonKey = "samaveda";
+    } else if (docId.toLowerCase().includes("atharvaveda") || title.toLowerCase().includes("atharvaveda")) {
+      canonKey = "atharvaveda";
+    } else if (docId.toLowerCase().includes("upapurana") || title.toLowerCase().includes("upapurana")) {
+      canonKey = "upapuranas";
+    } else if (docId.toLowerCase().includes("mahapurana") || docId.toLowerCase().includes("purana") || title.toLowerCase().includes("purana")) {
+      canonKey = "mahapuranas";
+    } else if (docId.toLowerCase().includes("upanishad") || title.toLowerCase().includes("upanishad")) {
+      canonKey = "upanishads";
+    } else if (docId.toLowerCase().includes("dharmashastra") || title.toLowerCase().includes("dharmashastra") || title.includes("धर्मशास्त्र") || docId.includes("धर्मशास्त्र")) {
+      canonKey = "dharmashastras";
+    } else if (docId.toLowerCase().includes("darshan") || title.toLowerCase().includes("darshan") || title.includes("षड्दर्शन") || docId.includes("षड्दर्शन")) {
+      canonKey = "six_darshans";
+    } else if (docId.toLowerCase().includes("hindu_sutra") || title.toLowerCase().includes("hindu sutra") || title.includes("सूत्र") || docId.includes("सूत्र")) {
+      canonKey = "hindu_sutras";
+    } else if (docId.toLowerCase().includes("agama") || title.toLowerCase().includes("agama") || docId.toLowerCase().includes("tantra") || title.toLowerCase().includes("tantra") || title.includes("आगम") || docId.includes("आगम")) {
+      canonKey = "agamas";
+    } else if (docId.toLowerCase().includes("protestant") || title.toLowerCase().includes("protestant")) {
+      canonKey = "bible_protestant";
+    } else if (docId.toLowerCase().includes("catholic") || title.toLowerCase().includes("catholic")) {
+      canonKey = "bible_catholic";
+    } else if (docId.toLowerCase().includes("orthodox") || title.toLowerCase().includes("orthodox")) {
+      canonKey = "bible_orthodox";
+    }
+
+    const detectedCanon = data.canon || (
+      canonKey === "bible_protestant" ? "Protestant" :
+      canonKey === "bible_catholic" ? "Catholic" :
+      canonKey === "bible_orthodox" ? "EasternOrthodox" : undefined
     );
 
     const canonBook: MasterCanonBook = {
       id: docId,
-      key: docId.toLowerCase().replace(/[^a-z0-9]/g, "_"),
+      key: canonKey,
       title,
       book_title: title,
       religion: rawReligion,
       hierarchy_type: hierarchyType,
       description: data.description || data.summary || `Sacred text canon: ${title}`,
-      language: data.language || "Sanskrit / English",
+      language: data.language || (rawReligion === "christianity" ? "Hebrew / Greek / English" : "Sanskrit / English"),
       branches,
       subCollectionsSchema,
       rawDocData: data,
-      docPath: pathContext || `books/${docId}`
+      docPath: pathContext || `books/${docId}`,
+      canon: detectedCanon,
+      chapterCount: data.chapterCount || data.chaptersCount || (canonKey === "bible_protestant" ? 1189 : canonKey === "bible_catholic" ? 1334 : canonKey === "bible_orthodox" ? 1380 : undefined)
     };
 
     allCanonsMap.set(docId, canonBook);
@@ -3263,11 +3920,13 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
   }
 
   // 2. Fetch from 'Holy Scripture Books' top-level collection
+  const knownReligions = ["Hinduism", "Islam", "Christianity", "Buddhism", "Judaism", "Sikhism", "Jainism", "Taoism", "Zoroastrianism", "Shinto", "Baha'i"];
   try {
     const holyBooksColRef = collection(db, "Holy Scripture Books");
     const holyBooksSnap = await safeGetDocs(holyBooksColRef);
     holyBooksSnap.forEach((docSnap) => {
-      if (!allCanonsMap.has(docSnap.id)) {
+      const isReligionDoc = knownReligions.some(r => r.toLowerCase() === docSnap.id.toLowerCase());
+      if (!isReligionDoc && !allCanonsMap.has(docSnap.id)) {
         processDoc(docSnap.id, docSnap.data(), `Holy Scripture Books/${docSnap.id}`);
       }
     });
@@ -3276,7 +3935,6 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
   }
 
   // 3. Scan known religion sub-paths under 'Holy Scripture Books'
-  const knownReligions = ["Hinduism", "Islam", "Christianity", "Buddhism", "Judaism", "Sikhism", "Jainism", "Taoism", "Zoroastrianism", "Shinto", "Baha'i"];
   for (const relName of knownReligions) {
     try {
       const relColRef = collection(db, "Holy Scripture Books", relName, "books");
@@ -3291,7 +3949,154 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
     }
   }
 
-  // Ensure Yajurveda & Mahapuranas default master canon entries exist if missing from Firestore
+  // 4. Scan the 4 new Hinduism sub-collections under 'Holy Scripture Books/Hinduism' from Firestore (interfaith-108)
+  const HINDU_NEW_SUBCOLLECTIONS = [
+    {
+      name: "Dharmashastras (धर्मशास्त्र)",
+      key: "dharmashastras",
+      title: "Dharmashastras (धर्मशास्त्र)",
+      description: "Sacred treatises on dharma, duties, laws, and personal conduct composed by ancient sages including Manu, Yajnavalkya, and Parashara.",
+      hierarchyType: "chapters",
+      branches: [
+        "Manusmriti (मनुस्मृति)",
+        "Yajnavalkya Smriti (याज्ञवल्क्यस्मृति)",
+        "Narada Smriti (नारदस्मृति)",
+        "Parashara Smriti (पराशरस्मृति)",
+        "Vishnu Smriti (विष्णुस्मृति)",
+        "Brihaspati Smriti (बृहस्पतिस्मृति)",
+        "Katyayana Smriti (कात्यायनस्मृति)",
+        "Angirasa Smriti (अंगिरसस्मृति)",
+        "Yama Smriti (यमस्मृति)",
+        "Laghuyama Smriti (लघुयमस्मृति)"
+      ],
+      chapterCount: 10
+    },
+    {
+      name: "The Six Darshans (Philosophy) - षड्दर्शन",
+      key: "six_darshans",
+      title: "The Six Darshans (Philosophy) - षड्दर्शन",
+      description: "The six orthodox (astika) schools of classical Hindu philosophy: Nyaya, Vaisheshika, Samkhya, Yoga, Mimamsa, and Vedanta.",
+      hierarchyType: "chapters",
+      branches: [
+        "Nyaya Darshan (न्यायदर्शन)",
+        "Vaisheshika Darshan (वैशेषिकदर्शन)",
+        "Samkhya Darshan (सांख्यदर्शन)",
+        "Yoga Darshan (योगदर्शन)",
+        "Mimamsa Darshan (मीमांसादर्शन)",
+        "Vedanta Darshan (वेदान्तदर्शन)"
+      ],
+      chapterCount: 6
+    },
+    {
+      name: "Hindu Sutras (सूत्र)",
+      key: "hindu_sutras",
+      title: "Hindu Sutras (सूत्र)",
+      description: "Foundational Sanskrit aphoristic texts covering yoga, classical philosophy, logic, devotion, and ritual duties.",
+      hierarchyType: "chapters",
+      branches: [
+        "Narada Bhakti Sutra (नारदभक्तिसूत्र)",
+        "Shandilya Bhakti Sutra (शाण्डिल्यभक्तिसूत्र)",
+        "Shiva Sutra (शिवसूत्र)",
+        "Nitya Sutra (नित्यसूत्र)",
+        "Parashurama Kalpa Sutra (परशुरामकल्पसूत्र)",
+        "Apastamba Shulba Sutra (आपस्तम्बशुल्बसूत्र)",
+        "Pashupata Sutra (पाशुपतसूत्र)",
+        "Shakti Sutra (शक्तिसूत्र)",
+        "Shri Vidya Ratna Sutra (श्रीविद्यारत्नसूत्र)",
+        "Vatulanatha Sutra (वातूलनाथसूत्र)",
+        "Chanakya Sutra (चाणक्यसूत्र)",
+        "Bhrigu Sutra (भृगुसूत्र)"
+      ],
+      chapterCount: 12
+    },
+    {
+      name: "Agamas & Tantras",
+      key: "agamas",
+      title: "Agamas & Tantras",
+      description: "The primary manuals of temple architecture, public worship, deity installation, sacred cosmology, and advanced spiritual practice across Shaiva, Shakta, and Vaishnava traditions.",
+      hierarchyType: "chapters",
+      branches: [
+        "Kubjikamatatantra (कुब्जिकामततन्त्र)",
+        "Kiranatantra (Kiranagama) (किरणतन्त्र / किरणागम)",
+        "Prapancasara Tantra (प्रपञ्चसारतन्त्र)",
+        "Jnanasankalini Tantra (ज्ञानसङ्कलिनीतन्त्र)",
+        "Satvata Tantra (सात्वततन्त्र)",
+        "Jnanamrtasara Samhita (Narada Pancharatra) (ज्ञानामृतसारसंहिता)",
+        "Bhrgu Samhita (Vaikhanasa) (भृगुसंहिता)"
+      ],
+      chapterCount: 7
+    }
+  ];
+
+  for (const sub of HINDU_NEW_SUBCOLLECTIONS) {
+    let liveBookTitles: string[] = [];
+    try {
+      const subColRef = collection(db, "Holy Scripture Books", "Hinduism", sub.name);
+      const subSnap = await safeGetDocs(subColRef);
+      if (subSnap && !subSnap.empty) {
+        subSnap.forEach((docSnap) => {
+          const docData = docSnap.data();
+          const docTitle = docData.title || docData.book_title || docData.title_en || docSnap.id;
+          const displayTitle = docData.title_deva ? `${docTitle} (${docData.title_deva})` : docTitle;
+          liveBookTitles.push(displayTitle);
+        });
+      }
+    } catch (e) {
+      // Subcollection optional / fallback
+    }
+
+    const count = liveBookTitles.length > 0 ? liveBookTitles.length : sub.chapterCount;
+
+    processDoc(sub.title, {
+      title: sub.title,
+      book_title: sub.title,
+      religion: "hinduism",
+      key: sub.key,
+      hierarchy_type: "chapters",
+      description: sub.description,
+      divisions: liveBookTitles.length > 0 ? liveBookTitles : sub.branches,
+      chapterCount: count,
+      subCollectionsSchema: ["chapters", "verses"]
+    }, `Holy Scripture Books/Hinduism/${sub.name}`, "Hinduism");
+  }
+
+  // Ensure Bhagavad Gita, Rigveda, Ramayana, Mahabharata, Yajurveda, Atharvaveda, Samaveda, Upapuranas & Principal Upanishads exist
+  if (!allCanonsMap.has("Bhagavad Gita") && !allCanonsMap.has("Bhagavad Gita (श्रीमद्भगवद्गीता)") && !allCanonsMap.has("bhagavad_gita")) {
+    processDoc("Bhagavad Gita", {
+      title: "Bhagavad Gita (श्रीमद्भगवद्गीता)",
+      religion: "hinduism",
+      hierarchy_type: "chapters",
+      description: "A 700-verse Hindu scripture that is part of the epic Mahabharata, presenting a dialogue between Prince Arjuna and Lord Krishna across 18 chapters on duty, devotion, and yoga."
+    }, "Holy Scripture Books/Hinduism/Bhagavad Gita", "Hinduism");
+  }
+
+  if (!allCanonsMap.has("Rigveda (ऋग्वेद)") && !allCanonsMap.has("Rigveda") && !allCanonsMap.has("rigveda")) {
+    processDoc("Rigveda (ऋग्वेद)", {
+      title: "Rigveda (ऋग्वेद)",
+      religion: "hinduism",
+      hierarchy_type: "multi_tier",
+      description: "The most ancient foundational Sanskrit scripture consisting of 10 Mandalas and 1,028 Suktas dedicated to cosmic hymns, truth, and illumination."
+    }, "Holy Scripture Books/Hinduism/Rigveda (ऋग्वेद)", "Hinduism");
+  }
+
+  if (!allCanonsMap.has("Ramayana (रामायणम्)") && !allCanonsMap.has("Ramayana (रामायण)") && !allCanonsMap.has("Ramayana") && !allCanonsMap.has("ramayana")) {
+    processDoc("Ramayana (रामायणम्)", {
+      title: "Ramayana (रामायणम्)",
+      religion: "hinduism",
+      hierarchy_type: "kandas_prashanas",
+      description: "The venerable Adi Kavya epic composed by Sage Valmiki across 7 Kandas narrating the righteous life and adventures of Lord Rama."
+    }, "Holy Scripture Books/Hinduism/Ramayana (रामायणम्)", "Hinduism");
+  }
+
+  if (!allCanonsMap.has("Mahabharata (महाभारतम्)") && !allCanonsMap.has("Mahabharata") && !allCanonsMap.has("mahabharata")) {
+    processDoc("Mahabharata (महाभारतम्)", {
+      title: "Mahabharata (महाभारतम्)",
+      religion: "hinduism",
+      hierarchy_type: "multi_tier",
+      description: "The grand epic narrative composed by Sage Vyasa comprising 18 Parvas detailing cosmic struggle, duty, spiritual philosophy, and the triumph of Dharma."
+    }, "Holy Scripture Books/Hinduism/Mahabharata (महाभारतम्)", "Hinduism");
+  }
+
   if (!allCanonsMap.has("Yajurveda (यजुर्वेदः)") && !allCanonsMap.has("Yajurveda") && !allCanonsMap.has("yajurveda")) {
     processDoc("Yajurveda (यजुर्वेदः)", {
       title: "Yajurveda (यजुर्वेदः)",
@@ -3300,13 +4105,6 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
     }, "Holy Scripture Books/Hinduism/Yajurveda (यजुर्वेदः)", "Hinduism");
   }
 
-  if (!allCanonsMap.has("Mahapuranas (महापुराणाणि)") && !allCanonsMap.has("Mahapuranas") && !allCanonsMap.has("mahapuranas")) {
-    processDoc("Mahapuranas (महापुराणाणि)", {
-      title: "Mahapuranas (महापुराणाणि)",
-      religion: "hinduism",
-      description: "The eighteen sacred genre collections of Indian literature detailing cosmology, genealogies, and divine legends."
-    }, "Holy Scripture Books/Hinduism/Mahapuranas (महापुराणाणि)", "Hinduism");
-  }
 
   if (!allCanonsMap.has("Atharvaveda (अथर्ववेद)") && !allCanonsMap.has("Atharvaveda") && !allCanonsMap.has("atharvaveda")) {
     processDoc("Atharvaveda (अथर्ववेद)", {
@@ -3338,6 +4136,125 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
       religion: "hinduism",
       description: "The 108 traditional Upanishads of Hinduism containing the foundational philosophical treatises on Brahman, Atman, and supreme spiritual realization."
     }, "Holy Scripture Books/Hinduism/Principal Upanishads (उपनिषद्)", "Hinduism");
+  }
+
+  // Ensure Protestant, Catholic, and Eastern Orthodox Biblical Canons exist in Master Registry
+  if (!allCanonsMap.has("Protestant Bible") && !allCanonsMap.has("Protestant") && !allCanonsMap.has("bible_protestant")) {
+    processDoc("Protestant Bible", {
+      title: "Protestant Bible (66 Books)",
+      book_title: "Protestant Bible",
+      religion: "christianity",
+      hierarchy_type: "chapters",
+      canon: "Protestant",
+      description: "The 66-book biblical canon recognized by the Protestant tradition, comprising 39 books of the Old Testament and 27 books of the New Testament.",
+      language: "Hebrew / Aramaic / Greek / English",
+      chapterCount: 1189
+    }, "Holy Scripture Books/Christianity/Protestant", "Christianity");
+  }
+
+  if (!allCanonsMap.has("Catholic Bible") && !allCanonsMap.has("Catholic") && !allCanonsMap.has("bible_catholic")) {
+    processDoc("Catholic Bible", {
+      title: "Catholic Bible (73 Books)",
+      book_title: "Catholic Bible",
+      religion: "christianity",
+      hierarchy_type: "chapters",
+      canon: "Catholic",
+      description: "The 73-book biblical canon confirmed by the Council of Trent, including the 46 Old Testament books (with Deuterocanonical works) and 27 New Testament books.",
+      language: "Hebrew / Greek / Latin / English",
+      chapterCount: 1334
+    }, "Holy Scripture Books/Christianity/Catholic", "Christianity");
+  }
+
+  if (!allCanonsMap.has("Eastern Orthodox Bible") && !allCanonsMap.has("EasternOrthodox") && !allCanonsMap.has("bible_orthodox")) {
+    processDoc("Eastern Orthodox Bible", {
+      title: "Eastern Orthodox Bible (78 Books)",
+      book_title: "Eastern Orthodox Bible",
+      religion: "christianity",
+      hierarchy_type: "chapters",
+      canon: "EasternOrthodox",
+      description: "The historic 78-book biblical canon of the Eastern Orthodox Church based upon the Septuagint, containing the full Anagignoskomena and New Testament.",
+      language: "Greek / English",
+      chapterCount: 1380
+    }, "Holy Scripture Books/Christianity/EasternOrthodox", "Christianity");
+  }
+
+  if (!allCanonsMap.has("Oriental Orthodox Bible") && !allCanonsMap.has("OrientalOrthodox") && !allCanonsMap.has("bible_orientalorthodox")) {
+    processDoc("Oriental Orthodox Bible", {
+      title: "Oriental Orthodox Bible",
+      book_title: "Oriental Orthodox Bible",
+      religion: "christianity",
+      hierarchy_type: "chapters",
+      canon: "OrientalOrthodox",
+      description: "The historic biblical canon of the Oriental Orthodox tradition (including Ethiopian, Coptic, and Syriac traditions with 1 Enoch, Jubilees, and Meqabyan).",
+      language: "Ge'ez / Coptic / Syriac / English",
+      chapterCount: 1500
+    }, "Holy Scripture Books/Christianity/OrientalOrthodox", "Christianity");
+  }
+
+  // Ensure Dharmashastras, The Six Darshans, Hindu Sutras, and Agamas & Tantras exist in Master Registry
+  if (!allCanonsMap.has("Dharmashastras (धर्मशास्त्र)") && !allCanonsMap.has("Dharmashastras") && !allCanonsMap.has("dharmashastras")) {
+    processDoc("Dharmashastras (धर्मशास्त्र)", {
+      title: "Dharmashastras (धर्मशास्त्र)",
+      key: "dharmashastras",
+      religion: "hinduism",
+      hierarchy_type: "chapters",
+      description: "Sacred treatises on dharma, duties, laws, and personal conduct composed by ancient sages including Manu, Yajnavalkya, and Parashara.",
+      branches: [
+        "Manusmriti (मनुस्मृति)", "Yajnavalkya Smriti (याज्ञवल्क्यस्मृति)", "Narada Smriti (नारदस्मृति)",
+        "Parashara Smriti (पराशरस्मृति)", "Vishnu Smriti (विष्णुस्मृति)", "Brihaspati Smriti (बृहस्पतिस्मृति)",
+        "Katyayana Smriti (कात्यायनस्मृति)", "Angirasa Smriti (अंगिरसस्मृति)", "Yama Smriti (यमस्मृति)", "Laghuyama Smriti (लघुयमस्मृति)"
+      ],
+      chapterCount: 10
+    }, "Holy Scripture Books/Hinduism/Dharmashastras (धर्मशास्त्र)", "Hinduism");
+  }
+
+  if (!allCanonsMap.has("The Six Darshans (Philosophy) - षड्दर्शन") && !allCanonsMap.has("The Six Darshans") && !allCanonsMap.has("six_darshans")) {
+    processDoc("The Six Darshans (Philosophy) - षड्दर्शन", {
+      title: "The Six Darshans (Philosophy) - षड्दर्शन",
+      key: "six_darshans",
+      religion: "hinduism",
+      hierarchy_type: "chapters",
+      description: "The six orthodox (astika) schools of classical Hindu philosophy: Nyaya, Vaisheshika, Samkhya, Yoga, Mimamsa, and Vedanta.",
+      branches: [
+        "Nyaya Darshan (न्यायदर्शन)", "Vaisheshika Darshan (वैशेषिकदर्शन)", "Samkhya Darshan (सांख्यदर्शन)",
+        "Yoga Darshan (योगदर्शन)", "Mimamsa Darshan (मीमांसादर्शन)", "Vedanta Darshan (वेदान्तदर्शन)"
+      ],
+      chapterCount: 6
+    }, "Holy Scripture Books/Hinduism/The Six Darshans (Philosophy) - षड्दर्शन", "Hinduism");
+  }
+
+  if (!allCanonsMap.has("Hindu Sutras (सूत्र)") && !allCanonsMap.has("Hindu Sutras") && !allCanonsMap.has("hindu_sutras")) {
+    processDoc("Hindu Sutras (सूत्र)", {
+      title: "Hindu Sutras (सूत्र)",
+      key: "hindu_sutras",
+      religion: "hinduism",
+      hierarchy_type: "chapters",
+      description: "Foundational Sanskrit aphoristic texts covering yoga, classical philosophy, logic, devotion, and ritual duties.",
+      branches: [
+        "Narada Bhakti Sutra (नारदभक्तिसूत्र)", "Shandilya Bhakti Sutra (शाण्डिल्यभक्तिसूत्र)", "Shiva Sutra (शिवसूत्र)",
+        "Nitya Sutra (नित्यसूत्र)", "Parashurama Kalpa Sutra (परशुरामकल्पसूत्र)", "Apastamba Shulba Sutra (आपस्तम्बशुल्बसूत्र)",
+        "Pashupata Sutra (पाशुपतसूत्र)", "Shakti Sutra (शक्तिसूत्र)", "Shri Vidya Ratna Sutra (श्रीविद्यारत्नसूत्र)",
+        "Vatulanatha Sutra (वातूलनाथसूत्र)", "Chanakya Sutra (चाणक्यसूत्र)", "Bhrigu Sutra (भृगुसूत्र)"
+      ],
+      chapterCount: 12
+    }, "Holy Scripture Books/Hinduism/Hindu Sutras (सूत्र)", "Hinduism");
+  }
+
+  if (!allCanonsMap.has("Agamas & Tantras") && !allCanonsMap.has("Agamas") && !allCanonsMap.has("agamas")) {
+    processDoc("Agamas & Tantras", {
+      title: "Agamas & Tantras",
+      key: "agamas",
+      religion: "hinduism",
+      hierarchy_type: "chapters",
+      description: "The primary manuals of temple architecture, public worship, deity installation, sacred cosmology, and esoteric realization across Shaiva, Shakta, and Vaishnava traditions.",
+      branches: [
+        "Kubjikamatatantra (कुब्जिकामततन्त्र)", "Kiranatantra (Kiranagama) (किरणतन्त्र / किरणागम)",
+        "Prapancasara Tantra (प्रपञ्चसारतन्त्र)", "Jnanasankalini Tantra (ज्ञानसङ्कलिनीतन्त्र)",
+        "Satvata Tantra (सात्वततन्त्र)", "Jnanamrtasara Samhita (Narada Pancharatra) (ज्ञानामृतसारसंहिता)",
+        "Bhrgu Samhita (Vaikhanasa) (भृगुसंहिता)"
+      ],
+      chapterCount: 7
+    }, "Holy Scripture Books/Hinduism/Agamas & Tantras", "Hinduism");
   }
 
   const allCanons = Array.from(allCanonsMap.values());

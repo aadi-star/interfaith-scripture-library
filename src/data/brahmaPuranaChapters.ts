@@ -1,5 +1,5 @@
 /**
- * Authentic list of the 245 chapter titles of the Brahma Purana.
+ * Authentic list of the 246 chapter titles of the Brahma Purana.
  * Compiled from classical and traditional sources mapping Srishti (Creation),
  * Solar/Lunar Dynasties, Surya Mahatmya (Konark), Purushottama (Puri Kshetra),
  * Gautami Mahatmya (Godavari River), Krishna Charitra, and Yoga Philosophy.
@@ -258,7 +258,7 @@ export const BRAHMA_PURANA_CHAPTERS: string[] = [
   "Atyantika Pralaya (Absolute Dissolution)",
   "The Voidness of Samsara and Transcendence",
 
-  // 236-245: Yoga and Liberation Philosophy (Moksha Dharma)
+  // 236-246: Yoga, Liberation Philosophy, and Phalashruti
   "Yoga Shastra: The Path of Mental Control",
   "The Eightfold Path of Ashtanga Yoga",
   "Pranayama and Pratyahara (Breath Control)",
@@ -268,5 +268,6 @@ export const BRAHMA_PURANA_CHAPTERS: string[] = [
   "The Nature of Non-Dual Brahman",
   "Moksha Dharma: The Eternal Path to Liberation",
   "The Great Dialogue on Spiritual Wisdom",
-  "Concluding Glories and Benefits of Brahma Purana"
+  "Concluding Glories and Benefits of Brahma Purana",
+  "Phalashruti: The Merits and Glories of the Brahma Purana"
 ];

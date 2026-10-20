@@ -1,0 +1,2799 @@
+{
+ "parent_path": "Holy Scripture Books/Hinduism",
+ "subcollections": [
+  {
+   "subcollection_key": "dharmashastras",
+   "name": "Dharmashastras (धर्मशास्त्र)",
+   "books": [
+    {
+     "book_id": "manusmriti",
+     "firestore_doc_id": "Manusmriti (मनुस्मृति)",
+     "title_en": "Manusmriti",
+     "title_deva": "मनुस्मृति",
+     "tradition": null,
+     "total_chapters": 12,
+     "total_verses": 2684,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 119
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 249
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 286
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 (अध्याय ४)",
+       "verse_count": 260
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 (अध्याय ५)",
+       "verse_count": 169
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Adhyaya 6 (अध्याय ६)",
+       "verse_count": 97
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Adhyaya 7 (अध्याय ७)",
+       "verse_count": 226
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Adhyaya 8 (अध्याय ८)",
+       "verse_count": 420
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Adhyaya 9 (अध्याय ९)",
+       "verse_count": 336
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Adhyaya 10 (अध्याय १०)",
+       "verse_count": 131
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Adhyaya 11 (अध्याय ११)",
+       "verse_count": 265
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Adhyaya 12 (अध्याय १२)",
+       "verse_count": 126
+      }
+     ]
+    },
+    {
+     "book_id": "yajnavalkya_smriti",
+     "firestore_doc_id": "Yajnavalkya Smriti (याज्ञवल्क्यस्मृति)",
+     "title_en": "Yajnavalkya Smriti",
+     "title_deva": "याज्ञवल्क्यस्मृति",
+     "tradition": null,
+     "total_chapters": 3,
+     "total_verses": 1011,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Acaradhyaya (आचाराध्याय)",
+       "verse_count": 369
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Vyavaharadhyaya (व्यवहाराध्याय)",
+       "verse_count": 307
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Prayaschittadhyaya (प्रायश्चित्ताध्याय)",
+       "verse_count": 335
+      }
+     ]
+    },
+    {
+     "book_id": "narada_smriti",
+     "firestore_doc_id": "Narada Smriti (नारदस्मृति)",
+     "title_en": "Narada Smriti",
+     "title_deva": "नारदस्मृति",
+     "tradition": null,
+     "total_chapters": 22,
+     "total_verses": 929,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Matrka 1 (मातृका १)",
+       "verse_count": 65
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Matrka 2 (मातृका २)",
+       "verse_count": 44
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Matrka 3 (मातृका ३)",
+       "verse_count": 17
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Vyavaharapada 1 – Rinadanam (व्यवहारपद १ – ऋणादानम्)",
+       "verse_count": 224
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Vyavaharapada 2 – Nikshipah (व्यवहारपद २ – निक्षिपः)",
+       "verse_count": 8
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Vyavaharapada 3 – Sambhuyasamutthanam (व्यवहारपद ३ – संभूयसमुत्थानम्)",
+       "verse_count": 16
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Vyavaharapada 4 – Dattapradanikam (व्यवहारपद ४ – दत्ताप्रदानिकम्)",
+       "verse_count": 11
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Vyavaharapada 5 – Abhyupetyashushrusha (व्यवहारपद ५ – अभ्युपेत्याशुश्रूषा)",
+       "verse_count": 42
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Vyavaharapada 6 – Vetanasyanapakarma (व्यवहारपद ६ – वेतनस्यानपाकर्म)",
+       "verse_count": 23
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Vyavaharapada 7 – Asvamivikrayah (व्यवहारपद ७ – अस्वामिविक्रयः)",
+       "verse_count": 8
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Vyavaharapada 8 – Kritanushayah (व्यवहारपद ८ – क्रीतानुशयः)",
+       "verse_count": 12
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Vyavaharapada 9 – Vikriyasampradanam (व्यवहारपद ९ – विक्रीयासंप्रदानम्)",
+       "verse_count": 16
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Vyavaharapada 10 – Samayasyanapakarma (व्यवहारपद १० – समयस्यानपाकर्म)",
+       "verse_count": 7
+      },
+      {
+       "chapter_number": 14,
+       "chapter_title": "Vyavaharapada 11 – Kshetrajavivadah (व्यवहारपद ११ – क्षेत्रजविवादः)",
+       "verse_count": 38
+      },
+      {
+       "chapter_number": 15,
+       "chapter_title": "Vyavaharapada 12 – Stripumsayogah (व्यवहारपद १२ – स्त्रीपुंसयोगः)",
+       "verse_count": 117
+      },
+      {
+       "chapter_number": 16,
+       "chapter_title": "Vyavaharapada 13 – Dayabhagah (व्यवहारपद १३ – दायभागः)",
+       "verse_count": 49
+      },
+      {
+       "chapter_number": 17,
+       "chapter_title": "Vyavaharapada 14 – Sahasam (व्यवहारपद १४ – साहसम्)",
+       "verse_count": 26
+      },
+      {
+       "chapter_number": 18,
+       "chapter_title": "Vyavaharapada 15-16 – Vagdandaparushye (व्यवहारपद १५-१६ – वाग्दण्डपारुष्ये)",
+       "verse_count": 31
+      },
+      {
+       "chapter_number": 19,
+       "chapter_title": "Vyavaharapada 17 – Dyutasamahvayam (व्यवहारपद १७ – द्यूतसमाह्वयम्)",
+       "verse_count": 6
+      },
+      {
+       "chapter_number": 20,
+       "chapter_title": "Vyavaharapada 18 – Prakirnakam (व्यवहारपद १८ – प्रकीर्णकम्)",
+       "verse_count": 52
+      },
+      {
+       "chapter_number": 21,
+       "chapter_title": "Vyavaharapada 19 – Steyam (व्यवहारपद १९ – स्तेयम्)",
+       "verse_count": 69
+      },
+      {
+       "chapter_number": 22,
+       "chapter_title": "Vyavaharapada 20 – Divyani (व्यवहारपद २० – दिव्यानि)",
+       "verse_count": 48
+      }
+     ]
+    },
+    {
+     "book_id": "parashara_smriti",
+     "firestore_doc_id": "Parashara Smriti (पराशरस्मृति)",
+     "title_en": "Parashara Smriti",
+     "title_deva": "पराशरस्मृति",
+     "tradition": null,
+     "total_chapters": 12,
+     "total_verses": 583,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 67
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 15
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 48
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 (अध्याय ४)",
+       "verse_count": 33
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 (अध्याय ५)",
+       "verse_count": 25
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Adhyaya 6 (अध्याय ६)",
+       "verse_count": 75
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Adhyaya 7 (अध्याय ७)",
+       "verse_count": 38
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Adhyaya 8 (अध्याय ८)",
+       "verse_count": 42
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Adhyaya 9 (अध्याय ९)",
+       "verse_count": 61
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Adhyaya 10 (अध्याय १०)",
+       "verse_count": 41
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Adhyaya 11 (अध्याय ११)",
+       "verse_count": 56
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Adhyaya 12 (अध्याय १२)",
+       "verse_count": 82
+      }
+     ]
+    },
+    {
+     "book_id": "vishnu_smriti",
+     "firestore_doc_id": "Vishnu Smriti (विष्णुस्मृति)",
+     "title_en": "Vishnu Smriti",
+     "title_deva": "विष्णुस्मृति",
+     "tradition": null,
+     "total_chapters": 100,
+     "total_verses": 2854,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 65
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 17
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 98
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 (अध्याय ४)",
+       "verse_count": 14
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 (अध्याय ५)",
+       "verse_count": 197
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Adhyaya 6 (अध्याय ६)",
+       "verse_count": 43
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Adhyaya 7 (अध्याय ७)",
+       "verse_count": 13
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Adhyaya 8 (अध्याय ८)",
+       "verse_count": 41
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Adhyaya 9 (अध्याय ९)",
+       "verse_count": 33
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Adhyaya 10 (अध्याय १०)",
+       "verse_count": 13
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Adhyaya 11 (अध्याय ११)",
+       "verse_count": 12
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Adhyaya 12 (अध्याय १२)",
+       "verse_count": 8
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Adhyaya 13 (अध्याय १३)",
+       "verse_count": 7
+      },
+      {
+       "chapter_number": 14,
+       "chapter_title": "Adhyaya 14 (अध्याय १४)",
+       "verse_count": 5
+      },
+      {
+       "chapter_number": 15,
+       "chapter_title": "Adhyaya 15 (अध्याय १५)",
+       "verse_count": 47
+      },
+      {
+       "chapter_number": 16,
+       "chapter_title": "Adhyaya 16 (अध्याय १६)",
+       "verse_count": 18
+      },
+      {
+       "chapter_number": 17,
+       "chapter_title": "Adhyaya 17 (अध्याय १७)",
+       "verse_count": 23
+      },
+      {
+       "chapter_number": 18,
+       "chapter_title": "Adhyaya 18 (अध्याय १८)",
+       "verse_count": 44
+      },
+      {
+       "chapter_number": 19,
+       "chapter_title": "Adhyaya 19 (अध्याय १९)",
+       "verse_count": 24
+      },
+      {
+       "chapter_number": 20,
+       "chapter_title": "Adhyaya 20 (अध्याय २०)",
+       "verse_count": 53
+      },
+      {
+       "chapter_number": 21,
+       "chapter_title": "Adhyaya 21 (अध्याय २१)",
+       "verse_count": 23
+      },
+      {
+       "chapter_number": 22,
+       "chapter_title": "Adhyaya 22 (अध्याय २२)",
+       "verse_count": 93
+      },
+      {
+       "chapter_number": 23,
+       "chapter_title": "Adhyaya 23 (अध्याय २३)",
+       "verse_count": 61
+      },
+      {
+       "chapter_number": 24,
+       "chapter_title": "Adhyaya 24 (अध्याय २४)",
+       "verse_count": 41
+      },
+      {
+       "chapter_number": 25,
+       "chapter_title": "Adhyaya 25 (अध्याय २५)",
+       "verse_count": 17
+      },
+      {
+       "chapter_number": 26,
+       "chapter_title": "Adhyaya 26 (अध्याय २६)",
+       "verse_count": 7
+      },
+      {
+       "chapter_number": 27,
+       "chapter_title": "Adhyaya 27 (अध्याय २७)",
+       "verse_count": 29
+      },
+      {
+       "chapter_number": 28,
+       "chapter_title": "Adhyaya 28 (अध्याय २८)",
+       "verse_count": 53
+      },
+      {
+       "chapter_number": 29,
+       "chapter_title": "Adhyaya 29 (अध्याय २९)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 30,
+       "chapter_title": "Adhyaya 30 (अध्याय ३०)",
+       "verse_count": 47
+      },
+      {
+       "chapter_number": 31,
+       "chapter_title": "Adhyaya 31 (अध्याय ३१)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 32,
+       "chapter_title": "Adhyaya 32 (अध्याय ३२)",
+       "verse_count": 18
+      },
+      {
+       "chapter_number": 33,
+       "chapter_title": "Adhyaya 33 (अध्याय ३३)",
+       "verse_count": 6
+      },
+      {
+       "chapter_number": 34,
+       "chapter_title": "Adhyaya 34 (अध्याय ३४)",
+       "verse_count": 2
+      },
+      {
+       "chapter_number": 35,
+       "chapter_title": "Adhyaya 35 (अध्याय ३५)",
+       "verse_count": 6
+      },
+      {
+       "chapter_number": 36,
+       "chapter_title": "Adhyaya 36 (अध्याय ३६)",
+       "verse_count": 8
+      },
+      {
+       "chapter_number": 37,
+       "chapter_title": "Adhyaya 37 (अध्याय ३७)",
+       "verse_count": 35
+      },
+      {
+       "chapter_number": 38,
+       "chapter_title": "Adhyaya 38 (अध्याय ३८)",
+       "verse_count": 7
+      },
+      {
+       "chapter_number": 39,
+       "chapter_title": "Adhyaya 39 (अध्याय ३९)",
+       "verse_count": 2
+      },
+      {
+       "chapter_number": 40,
+       "chapter_title": "Adhyaya 40 (अध्याय ४०)",
+       "verse_count": 2
+      },
+      {
+       "chapter_number": 41,
+       "chapter_title": "Adhyaya 41 (अध्याय ४१)",
+       "verse_count": 5
+      },
+      {
+       "chapter_number": 42,
+       "chapter_title": "Adhyaya 42 (अध्याय ४२)",
+       "verse_count": 2
+      },
+      {
+       "chapter_number": 43,
+       "chapter_title": "Adhyaya 43 (अध्याय ४३)",
+       "verse_count": 45
+      },
+      {
+       "chapter_number": 44,
+       "chapter_title": "Adhyaya 44 (अध्याय ४४)",
+       "verse_count": 45
+      },
+      {
+       "chapter_number": 45,
+       "chapter_title": "Adhyaya 45 (अध्याय ४५)",
+       "verse_count": 33
+      },
+      {
+       "chapter_number": 46,
+       "chapter_title": "Adhyaya 46 (अध्याय ४६)",
+       "verse_count": 25
+      },
+      {
+       "chapter_number": 47,
+       "chapter_title": "Adhyaya 47 (अध्याय ४७)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 48,
+       "chapter_title": "Adhyaya 48 (अध्याय ४८)",
+       "verse_count": 23
+      },
+      {
+       "chapter_number": 49,
+       "chapter_title": "Adhyaya 49 (अध्याय ४९)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 50,
+       "chapter_title": "Adhyaya 50 (अध्याय ५०)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 51,
+       "chapter_title": "Adhyaya 51 (अध्याय ५१)",
+       "verse_count": 78
+      },
+      {
+       "chapter_number": 52,
+       "chapter_title": "Adhyaya 52 (अध्याय ५२)",
+       "verse_count": 17
+      },
+      {
+       "chapter_number": 53,
+       "chapter_title": "Adhyaya 53 (अध्याय ५३)",
+       "verse_count": 9
+      },
+      {
+       "chapter_number": 54,
+       "chapter_title": "Adhyaya 54 (अध्याय ५४)",
+       "verse_count": 34
+      },
+      {
+       "chapter_number": 55,
+       "chapter_title": "Adhyaya 55 (अध्याय ५५)",
+       "verse_count": 21
+      },
+      {
+       "chapter_number": 56,
+       "chapter_title": "Adhyaya 56 (अध्याय ५६)",
+       "verse_count": 27
+      },
+      {
+       "chapter_number": 57,
+       "chapter_title": "Adhyaya 57 (अध्याय ५७)",
+       "verse_count": 16
+      },
+      {
+       "chapter_number": 58,
+       "chapter_title": "Adhyaya 58 (अध्याय ५८)",
+       "verse_count": 12
+      },
+      {
+       "chapter_number": 59,
+       "chapter_title": "Adhyaya 59 (अध्याय ५९)",
+       "verse_count": 29
+      },
+      {
+       "chapter_number": 60,
+       "chapter_title": "Adhyaya 60 (अध्याय ६०)",
+       "verse_count": 26
+      },
+      {
+       "chapter_number": 61,
+       "chapter_title": "Adhyaya 61 (अध्याय ६१)",
+       "verse_count": 17
+      },
+      {
+       "chapter_number": 62,
+       "chapter_title": "Adhyaya 62 (अध्याय ६२)",
+       "verse_count": 9
+      },
+      {
+       "chapter_number": 63,
+       "chapter_title": "Adhyaya 63 (अध्याय ६३)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 64,
+       "chapter_title": "Adhyaya 64 (अध्याय ६४)",
+       "verse_count": 42
+      },
+      {
+       "chapter_number": 65,
+       "chapter_title": "Adhyaya 65 (अध्याय ६५)",
+       "verse_count": 15
+      },
+      {
+       "chapter_number": 66,
+       "chapter_title": "Adhyaya 66 (अध्याय ६६)",
+       "verse_count": 15
+      },
+      {
+       "chapter_number": 67,
+       "chapter_title": "Adhyaya 67 (अध्याय ६७)",
+       "verse_count": 46
+      },
+      {
+       "chapter_number": 68,
+       "chapter_title": "Adhyaya 68 (अध्याय ६८)",
+       "verse_count": 49
+      },
+      {
+       "chapter_number": 69,
+       "chapter_title": "Adhyaya 69 (अध्याय ६९)",
+       "verse_count": 17
+      },
+      {
+       "chapter_number": 70,
+       "chapter_title": "Adhyaya 70 (अध्याय ७०)",
+       "verse_count": 17
+      },
+      {
+       "chapter_number": 71,
+       "chapter_title": "Adhyaya 71 (अध्याय ७१)",
+       "verse_count": 92
+      },
+      {
+       "chapter_number": 72,
+       "chapter_title": "Adhyaya 72 (अध्याय ७२)",
+       "verse_count": 7
+      },
+      {
+       "chapter_number": 73,
+       "chapter_title": "Adhyaya 73 (अध्याय ७३)",
+       "verse_count": 32
+      },
+      {
+       "chapter_number": 74,
+       "chapter_title": "Adhyaya 74 (अध्याय ७४)",
+       "verse_count": 8
+      },
+      {
+       "chapter_number": 75,
+       "chapter_title": "Adhyaya 75 (अध्याय ७५)",
+       "verse_count": 7
+      },
+      {
+       "chapter_number": 76,
+       "chapter_title": "Adhyaya 76 (अध्याय ७६)",
+       "verse_count": 2
+      },
+      {
+       "chapter_number": 77,
+       "chapter_title": "Adhyaya 77 (अध्याय ७७)",
+       "verse_count": 9
+      },
+      {
+       "chapter_number": 78,
+       "chapter_title": "Adhyaya 78 (अध्याय ७८)",
+       "verse_count": 53
+      },
+      {
+       "chapter_number": 79,
+       "chapter_title": "Adhyaya 79 (अध्याय ७९)",
+       "verse_count": 24
+      },
+      {
+       "chapter_number": 80,
+       "chapter_title": "Adhyaya 80 (अध्याय ८०)",
+       "verse_count": 14
+      },
+      {
+       "chapter_number": 81,
+       "chapter_title": "Adhyaya 81 (अध्याय ८१)",
+       "verse_count": 24
+      },
+      {
+       "chapter_number": 82,
+       "chapter_title": "Adhyaya 82 (अध्याय ८२)",
+       "verse_count": 30
+      },
+      {
+       "chapter_number": 83,
+       "chapter_title": "Adhyaya 83 (अध्याय ८३)",
+       "verse_count": 21
+      },
+      {
+       "chapter_number": 84,
+       "chapter_title": "Adhyaya 84 (अध्याय ८४)",
+       "verse_count": 4
+      },
+      {
+       "chapter_number": 85,
+       "chapter_title": "Adhyaya 85 (अध्याय ८५)",
+       "verse_count": 71
+      },
+      {
+       "chapter_number": 86,
+       "chapter_title": "Adhyaya 86 (अध्याय ८६)",
+       "verse_count": 20
+      },
+      {
+       "chapter_number": 87,
+       "chapter_title": "Adhyaya 87 (अध्याय ८७)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 88,
+       "chapter_title": "Adhyaya 88 (अध्याय ८८)",
+       "verse_count": 4
+      },
+      {
+       "chapter_number": 89,
+       "chapter_title": "Adhyaya 89 (अध्याय ८९)",
+       "verse_count": 4
+      },
+      {
+       "chapter_number": 90,
+       "chapter_title": "Adhyaya 90 (अध्याय ९०)",
+       "verse_count": 29
+      },
+      {
+       "chapter_number": 91,
+       "chapter_title": "Adhyaya 91 (अध्याय ९१)",
+       "verse_count": 19
+      },
+      {
+       "chapter_number": 92,
+       "chapter_title": "Adhyaya 92 (अध्याय ९२)",
+       "verse_count": 32
+      },
+      {
+       "chapter_number": 93,
+       "chapter_title": "Adhyaya 93 (अध्याय ९३)",
+       "verse_count": 14
+      },
+      {
+       "chapter_number": 94,
+       "chapter_title": "Adhyaya 94 (अध्याय ९४)",
+       "verse_count": 13
+      },
+      {
+       "chapter_number": 95,
+       "chapter_title": "Adhyaya 95 (अध्याय ९५)",
+       "verse_count": 16
+      },
+      {
+       "chapter_number": 96,
+       "chapter_title": "Adhyaya 96 (अध्याय ९६)",
+       "verse_count": 98
+      },
+      {
+       "chapter_number": 97,
+       "chapter_title": "Adhyaya 97 (अध्याय ९७)",
+       "verse_count": 21
+      },
+      {
+       "chapter_number": 98,
+       "chapter_title": "Adhyaya 98 (अध्याय ९८)",
+       "verse_count": 102
+      },
+      {
+       "chapter_number": 99,
+       "chapter_title": "Adhyaya 99 (अध्याय ९९)",
+       "verse_count": 23
+      },
+      {
+       "chapter_number": 100,
+       "chapter_title": "Adhyaya 100 (अध्याय १००)",
+       "verse_count": 5
+      }
+     ]
+    },
+    {
+     "book_id": "brhaspati_smriti",
+     "firestore_doc_id": "Brihaspati Smriti (Vyavaharakanda) (बृहस्पतिस्मृति (व्यवहारकाण्ड))",
+     "title_en": "Brihaspati Smriti (Vyavaharakanda)",
+     "title_deva": "बृहस्पतिस्मृति (व्यवहारकाण्ड)",
+     "tradition": null,
+     "total_chapters": 29,
+     "total_verses": 1229,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 175
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 45
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 49
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 (अध्याय ४)",
+       "verse_count": 21
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 (अध्याय ५)",
+       "verse_count": 54
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Adhyaya 6 (अध्याय ६)",
+       "verse_count": 58
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Adhyaya 7 (अध्याय ७)",
+       "verse_count": 70
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Adhyaya 8 (अध्याय ८)",
+       "verse_count": 92
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Adhyaya 9 (अध्याय ९)",
+       "verse_count": 34
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Adhyaya 10 (अध्याय १०)",
+       "verse_count": 130
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Adhyaya 11 (अध्याय ११)",
+       "verse_count": 20
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Adhyaya 12 (अध्याय १२)",
+       "verse_count": 16
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Adhyaya 13 (अध्याय १३)",
+       "verse_count": 36
+      },
+      {
+       "chapter_number": 14,
+       "chapter_title": "Adhyaya 14 (अध्याय १४)",
+       "verse_count": 16
+      },
+      {
+       "chapter_number": 15,
+       "chapter_title": "Adhyaya 15 (अध्याय १५)",
+       "verse_count": 24
+      },
+      {
+       "chapter_number": 16,
+       "chapter_title": "Adhyaya 16 (अध्याय १६)",
+       "verse_count": 14
+      },
+      {
+       "chapter_number": 17,
+       "chapter_title": "Adhyaya 17 (अध्याय १७)",
+       "verse_count": 23
+      },
+      {
+       "chapter_number": 18,
+       "chapter_title": "Adhyaya 18 (अध्याय १८)",
+       "verse_count": 20
+      },
+      {
+       "chapter_number": 19,
+       "chapter_title": "Adhyaya 19 (अध्याय १९)",
+       "verse_count": 48
+      },
+      {
+       "chapter_number": 20,
+       "chapter_title": "Adhyaya 20 (अध्याय २०)",
+       "verse_count": 18
+      },
+      {
+       "chapter_number": 21,
+       "chapter_title": "Adhyaya 21 (अध्याय २१)",
+       "verse_count": 21
+      },
+      {
+       "chapter_number": 22,
+       "chapter_title": "Adhyaya 22 (अध्याय २२)",
+       "verse_count": 23
+      },
+      {
+       "chapter_number": 23,
+       "chapter_title": "Adhyaya 23 (अध्याय २३)",
+       "verse_count": 26
+      },
+      {
+       "chapter_number": 24,
+       "chapter_title": "Adhyaya 24 (अध्याय २४)",
+       "verse_count": 19
+      },
+      {
+       "chapter_number": 25,
+       "chapter_title": "Adhyaya 25 (अध्याय २५)",
+       "verse_count": 16
+      },
+      {
+       "chapter_number": 26,
+       "chapter_title": "Adhyaya 26 (अध्याय २६)",
+       "verse_count": 133
+      },
+      {
+       "chapter_number": 27,
+       "chapter_title": "Adhyaya 27 (अध्याय २७)",
+       "verse_count": 9
+      },
+      {
+       "chapter_number": 28,
+       "chapter_title": "Adhyaya 28 (अध्याय २८)",
+       "verse_count": 2
+      },
+      {
+       "chapter_number": 29,
+       "chapter_title": "Adhyaya 29 (अध्याय २९)",
+       "verse_count": 17
+      }
+     ]
+    },
+    {
+     "book_id": "katyayana_smriti",
+     "firestore_doc_id": "Katyayana Smriti (Katyayanasmritisaroddhara) (कात्यायनस्मृति)",
+     "title_en": "Katyayana Smriti (Katyayanasmritisaroddhara)",
+     "title_deva": "कात्यायनस्मृति",
+     "tradition": null,
+     "total_chapters": 20,
+     "total_verses": 970,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Part 1 (verses 1–50) (भाग १)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Part 2 (verses 51–100) (भाग २)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Part 3 (verses 101–150) (भाग ३)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Part 4 (verses 151–200) (भाग ४)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Part 5 (verses 201–250) (भाग ५)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Part 6 (verses 251–300) (भाग ६)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Part 7 (verses 301–350) (भाग ७)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Part 8 (verses 351–400) (भाग ८)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Part 9 (verses 401–450) (भाग ९)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Part 10 (verses 451–500) (भाग १०)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Part 11 (verses 501–550) (भाग ११)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Part 12 (verses 551–600) (भाग १२)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Part 13 (verses 601–650) (भाग १३)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 14,
+       "chapter_title": "Part 14 (verses 651–700) (भाग १४)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 15,
+       "chapter_title": "Part 15 (verses 701–750) (भाग १५)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 16,
+       "chapter_title": "Part 16 (verses 751–800) (भाग १६)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 17,
+       "chapter_title": "Part 17 (verses 801–852) (भाग १७)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 18,
+       "chapter_title": "Part 18 (verses 853–903) (भाग १८)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 19,
+       "chapter_title": "Part 19 (verses 904–953) (भाग १९)",
+       "verse_count": 50
+      },
+      {
+       "chapter_number": 20,
+       "chapter_title": "Part 20 (verses 954–973) (भाग २०)",
+       "verse_count": 20
+      }
+     ]
+    },
+    {
+     "book_id": "angirasa_smriti",
+     "firestore_doc_id": "Angirasa Smriti (आङ्गिरसस्मृति)",
+     "title_en": "Angirasa Smriti",
+     "title_deva": "आङ्गिरसस्मृति",
+     "tradition": null,
+     "total_chapters": 13,
+     "total_verses": 1277,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Purvangirasa (पूर्वाङ्गिरस)",
+       "verse_count": 1113
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Uttarangirasa Adhyaya 1 – Upoddhato (उत्तराङ्गिरस अध्याय १ – उपोद्धातो)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Uttarangirasa Adhyaya 2 – Parishadupasthanam (उत्तराङ्गिरस अध्याय २ – परिषदुपस्थानं)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Uttarangirasa Adhyaya 3 – Prayashcittavidhanam (उत्तराङ्गिरस अध्याय ३ – प्रायश्चित्तविधानं)",
+       "verse_count": 11
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Uttarangirasa Adhyaya 4 – Parishallakshanam (उत्तराङ्गिरस अध्याय ४ – परिषल्लक्षणं)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Uttarangirasa Adhyaya 5 – Prayashcittaniyantukathanam (उत्तराङ्गिरस अध्याय ५ – प्रायश्चित्तनियन्तुकथनं)",
+       "verse_count": 14
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Uttarangirasa Adhyaya 6 – Prayashcittacarakathanam (उत्तराङ्गिरस अध्याय ६ – प्रायश्चित्ताचारकथनं)",
+       "verse_count": 16
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Uttarangirasa Adhyaya 7 – Papaparigananam (उत्तराङ्गिरस अध्याय ७ – पापपरिगणनं)",
+       "verse_count": 9
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Uttarangirasa Adhyaya 8 – Himsayayashcittakathanam (उत्तराङ्गिरस अध्याय ८ – हिंसायायश्चित्तकथनं)",
+       "verse_count": 20
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Uttarangirasa Adhyaya 9 – Govadhaprayashcittam (उत्तराङ्गिरस अध्याय ९ – गोवधप्रायश्चित्तं)",
+       "verse_count": 16
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Uttarangirasa Adhyaya 10 – Kricchradisvarupakathanam (उत्तराङ्गिरस अध्याय १० – कृच्छ्रादिस्वरूपकथनं)",
+       "verse_count": 21
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Uttarangirasa Adhyaya 11 (उत्तराङ्गिरस अध्याय ११)",
+       "verse_count": 11
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Uttarangirasa Adhyaya 12 (उत्तराङ्गिरस अध्याय १२)",
+       "verse_count": 16
+      }
+     ]
+    },
+    {
+     "book_id": "yama_smriti_78",
+     "firestore_doc_id": "Yama Smriti (78-verse version) (यमस्मृति)",
+     "title_en": "Yama Smriti (78-verse version)",
+     "title_deva": "यमस्मृति",
+     "tradition": null,
+     "total_chapters": 1,
+     "total_verses": 78,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Yamasmriti – 78-verse version (यमस्मृतिः)",
+       "verse_count": 78
+      }
+     ]
+    },
+    {
+     "book_id": "laghuyama_smriti_99",
+     "firestore_doc_id": "Laghuyama Smriti (Yama Smriti, 99-verse version) (लघुयमस्मृति)",
+     "title_en": "Laghuyama Smriti (Yama Smriti, 99-verse version)",
+     "title_deva": "लघुयमस्मृति",
+     "tradition": null,
+     "total_chapters": 1,
+     "total_verses": 99,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Laghuyamasmriti – 99-verse version (लघुयमस्मृतिः)",
+       "verse_count": 99
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "subcollection_key": "six_darshans",
+   "name": "The Six Darshans (Philosophy) - षड्दर्शन",
+   "books": [
+    {
+     "book_id": "nyaya_darshan",
+     "firestore_doc_id": "Nyaya Darshan (Nyaya Sutra of Gautama) (न्यायदर्शन)",
+     "title_en": "Nyaya Darshan (Nyaya Sutra of Gautama)",
+     "title_deva": "न्यायदर्शन",
+     "tradition": null,
+     "total_chapters": 5,
+     "total_verses": 528,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 61
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 137
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 145
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 (अध्याय ४)",
+       "verse_count": 118
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 (अध्याय ५)",
+       "verse_count": 67
+      }
+     ]
+    },
+    {
+     "book_id": "mimamsa_darshan",
+     "firestore_doc_id": "Mimamsa Darshan (Mimamsa Sutra of Jaimini) (मीमांसादर्शन)",
+     "title_en": "Mimamsa Darshan (Mimamsa Sutra of Jaimini)",
+     "title_deva": "मीमांसादर्शन",
+     "tradition": null,
+     "total_chapters": 12,
+     "total_verses": 2727,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 150
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 139
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 362
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 (अध्याय ४)",
+       "verse_count": 160
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 (अध्याय ५)",
+       "verse_count": 128
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Adhyaya 6 (अध्याय ६)",
+       "verse_count": 348
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Adhyaya 7 (अध्याय ७)",
+       "verse_count": 100
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Adhyaya 8 (अध्याय ८)",
+       "verse_count": 139
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Adhyaya 9 (अध्याय ९)",
+       "verse_count": 221
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Adhyaya 10 (अध्याय १०)",
+       "verse_count": 576
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Adhyaya 11 (अध्याय ११)",
+       "verse_count": 249
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Adhyaya 12 (अध्याय १२)",
+       "verse_count": 155
+      }
+     ]
+    },
+    {
+     "book_id": "vedanta_darshan",
+     "firestore_doc_id": "Vedanta Darshan (Brahma Sutra) (वेदान्तदर्शन (ब्रह्मसूत्र))",
+     "title_en": "Vedanta Darshan (Brahma Sutra)",
+     "title_deva": "वेदान्तदर्शन (ब्रह्मसूत्र)",
+     "tradition": null,
+     "total_chapters": 4,
+     "total_verses": 564,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 135
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 159
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 190
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 (अध्याय ४)",
+       "verse_count": 80
+      }
+     ]
+    },
+    {
+     "book_id": "yoga_darshan",
+     "firestore_doc_id": "Yoga Darshan (Patanjali Yoga Sutra) (योगदर्शन)",
+     "title_en": "Yoga Darshan (Patanjali Yoga Sutra)",
+     "title_deva": "योगदर्शन",
+     "tradition": null,
+     "total_chapters": 4,
+     "total_verses": 195,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Samadhi Pada (समाधिपाद)",
+       "verse_count": 51
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Sadhana Pada (साधनपाद)",
+       "verse_count": 55
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Vibhuti Pada (विभूतिपाद)",
+       "verse_count": 55
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Kaivalya Pada (कैवल्यपाद)",
+       "verse_count": 34
+      }
+     ]
+    },
+    {
+     "book_id": "samkhya_darshan",
+     "firestore_doc_id": "Samkhya Darshan (सांख्यदर्शन)",
+     "title_en": "Samkhya Darshan",
+     "title_deva": "सांख्यदर्शन",
+     "tradition": "Samkhya",
+     "total_chapters": 8,
+     "total_verses": 623,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Samkhya Sutra, Adhyaya 1 – Vishayadhyaya (सांख्यसूत्र अध्याय १ – विषयाध्यायः)",
+       "verse_count": 164
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Samkhya Sutra, Adhyaya 2 – Pradhanakaryadhyaya (सांख्यसूत्र अध्याय २ – प्रधानकार्याध्यायः)",
+       "verse_count": 47
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Samkhya Sutra, Adhyaya 3 – Vairagyadhyaya (सांख्यसूत्र अध्याय ३ – वैराग्याध्यायः)",
+       "verse_count": 85
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Samkhya Sutra, Adhyaya 4 – Akhyayikadhyaya (सांख्यसूत्र अध्याय ४ – आख्यायिकाध्यायः)",
+       "verse_count": 32
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Samkhya Sutra, Adhyaya 5 – Paramatanirjayadhyaya (सांख्यसूत्र अध्याय ५ – परमतनिर्जयाध्यायः)",
+       "verse_count": 129
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Samkhya Sutra, Adhyaya 6 – Tantradhyaya (सांख्यसूत्र अध्याय ६ – तन्त्राध्यायः)",
+       "verse_count": 69
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Samkhya Karika of Ishvarakrishna (सांख्यकारिका)",
+       "verse_count": 72
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Tattvasamasa Sutra with Bhavaganesha's commentary (तत्त्वसमासाख्यसांख्यसूत्राणि)",
+       "verse_count": 25
+      }
+     ]
+    },
+    {
+     "book_id": "vaisheshika_darshan",
+     "firestore_doc_id": "Vaisheshika Darshan (वैशेषिकदर्शन)",
+     "title_en": "Vaisheshika Darshan",
+     "title_deva": "वैशेषिकदर्शन",
+     "tradition": "Vaisheshika",
+     "total_chapters": 21,
+     "total_verses": 579,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Vaisheshika Sutra, Adhyaya 1 (वैशेषिकसूत्र अध्याय १)",
+       "verse_count": 48
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Vaisheshika Sutra, Adhyaya 2 (वैशेषिकसूत्र अध्याय २)",
+       "verse_count": 68
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Vaisheshika Sutra, Adhyaya 3 (वैशेषिकसूत्र अध्याय ३)",
+       "verse_count": 40
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Vaisheshika Sutra, Adhyaya 4 (वैशेषिकसूत्र अध्याय ४)",
+       "verse_count": 24
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Vaisheshika Sutra, Adhyaya 5 (वैशेषिकसूत्र अध्याय ५)",
+       "verse_count": 44
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Vaisheshika Sutra, Adhyaya 6 (वैशेषिकसूत्र अध्याय ६)",
+       "verse_count": 32
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Vaisheshika Sutra, Adhyaya 7 (वैशेषिकसूत्र अध्याय ७)",
+       "verse_count": 52
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Vaisheshika Sutra, Adhyaya 8 (वैशेषिकसूत्र अध्याय ८)",
+       "verse_count": 17
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Vaisheshika Sutra, Adhyaya 9 (वैशेषिकसूत्र अध्याय ९)",
+       "verse_count": 28
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Vaisheshika Sutra, Adhyaya 10 (वैशेषिकसूत्र अध्याय १०)",
+       "verse_count": 16
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Manamanohara – Invocation (मानमनोहर – मङ्गलाचरणम्)",
+       "verse_count": 2
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Manamanohara – Siddhiprakaranam (मानमनोहर – सिद्धिप्रकरणम्)",
+       "verse_count": 21
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Manamanohara – Dravyaprakaranam (मानमनोहर – द्रव्यप्रकरणम्)",
+       "verse_count": 49
+      },
+      {
+       "chapter_number": 14,
+       "chapter_title": "Manamanohara – Gunaprakaranam (मानमनोहर – गुणप्रकरणम्)",
+       "verse_count": 85
+      },
+      {
+       "chapter_number": 15,
+       "chapter_title": "Manamanohara – Karmapadarthaprakaranam (मानमनोहर – कर्मपदार्थप्रकरणम्)",
+       "verse_count": 2
+      },
+      {
+       "chapter_number": 16,
+       "chapter_title": "Manamanohara – Samanyapadarthaprakaranam (मानमनोहर – सामान्यपदार्थप्रकरणम्)",
+       "verse_count": 30
+      },
+      {
+       "chapter_number": 17,
+       "chapter_title": "Manamanohara – Visheshapadarthaprakaranam (मानमनोहर – विशेषपदार्थप्रकरणम्)",
+       "verse_count": 1
+      },
+      {
+       "chapter_number": 18,
+       "chapter_title": "Manamanohara – Samavayasya nirupanam (मानमनोहर – समवायस्य निरूपणम्)",
+       "verse_count": 3
+      },
+      {
+       "chapter_number": 19,
+       "chapter_title": "Manamanohara – Abhavapadarthaprakaranam (मानमनोहर – अभावपदार्थप्रकरणम्)",
+       "verse_count": 3
+      },
+      {
+       "chapter_number": 20,
+       "chapter_title": "Manamanohara – Padarthantaranirakaranam (मानमनोहर – पदार्थान्तरनिराकरणम्)",
+       "verse_count": 7
+      },
+      {
+       "chapter_number": 21,
+       "chapter_title": "Manamanohara – Mokshaprakaranam (मानमनोहर – मोक्षप्रकरणम्)",
+       "verse_count": 7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "subcollection_key": "hindu_sutras",
+   "name": "Hindu Sutras (सूत्र)",
+   "books": [
+    {
+     "book_id": "narada_bhakti_sutra",
+     "firestore_doc_id": "Narada Bhakti Sutra (नारदभक्तिसूत्र)",
+     "title_en": "Narada Bhakti Sutra",
+     "title_deva": "नारदभक्तिसूत्र",
+     "tradition": null,
+     "total_chapters": 5,
+     "total_verses": 84,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 – Parabhakti-svarupam (Nature of Supreme Devotion) (अध्याय १ – परभक्तिस्वरूपम्)",
+       "verse_count": 24
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 – Parabhakti-mahattvam (Greatness of Supreme Devotion) (अध्याय २ – परभक्तिमहत्त्वम्)",
+       "verse_count": 9
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 – Bhakti-sadhanani (Means of Devotion) (अध्याय ३ – भक्तिसाधनानि)",
+       "verse_count": 17
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 – Prema-nirvachanam (Definition of Love) (अध्याय ४ – प्रेमनिर्वचनम्)",
+       "verse_count": 16
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 – Mukhya-bhakti-mahima (Glory of Chief Devotion) (अध्याय ५ – मुख्यभक्तिमहिमा)",
+       "verse_count": 18
+      }
+     ]
+    },
+    {
+     "book_id": "shandilya_bhakti_sutra",
+     "firestore_doc_id": "Shandilya Bhakti Sutra (शाण्डिल्यभक्तिसूत्र)",
+     "title_en": "Shandilya Bhakti Sutra",
+     "title_deva": "शाण्डिल्यभक्तिसूत्र",
+     "tradition": null,
+     "total_chapters": 3,
+     "total_verses": 100,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 26
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 58
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 16
+      }
+     ]
+    },
+    {
+     "book_id": "shiva_sutra",
+     "firestore_doc_id": "Shiva Sutra (शिवसूत्र)",
+     "title_en": "Shiva Sutra",
+     "title_deva": "शिवसूत्र",
+     "tradition": null,
+     "total_chapters": 3,
+     "total_verses": 77,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Unmesha 1 – Shambhavopaya (उन्मेष १ – शाम्भवोपाय)",
+       "verse_count": 22
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Unmesha 2 – Shaktopaya (उन्मेष २ – शाक्तोपाय)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Unmesha 3 – Anavopaya (उन्मेष ३ – आणवोपाय)",
+       "verse_count": 45
+      }
+     ]
+    },
+    {
+     "book_id": "nitya_sutra",
+     "firestore_doc_id": "Nitya Sutra (नित्यसूत्राणि)",
+     "title_en": "Nitya Sutra",
+     "title_deva": "नित्यसूत्राणि",
+     "tradition": null,
+     "total_chapters": 12,
+     "total_verses": 149,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 – Inquiry into Knowledge (अध्याय १)",
+       "verse_count": 20
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 – Body - Its Discernment (अध्याय २)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 – Qualifications of the Aspirant (अध्याय ३)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 – Control of the Mind (अध्याय ४)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 – Guru - The Guide (अध्याय ५)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Adhyaya 6 – Characteristics of Avidya (अध्याय ६)",
+       "verse_count": 11
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Adhyaya 7 – Nature of Omkara (अध्याय ७)",
+       "verse_count": 11
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Adhyaya 8 – Greatness of Devotion (अध्याय ८)",
+       "verse_count": 9
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Adhyaya 9 – The Law of Karma (अध्याय ९)",
+       "verse_count": 6
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Adhyaya 10 – Nature of Yoga (अध्याय १०)",
+       "verse_count": 22
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Adhyaya 11 – Characteristics of the Liberated (अध्याय ११)",
+       "verse_count": 15
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Adhyaya 12 – Comprehension of the Atman (अध्याय १२)",
+       "verse_count": 15
+      }
+     ]
+    },
+    {
+     "book_id": "parashurama_kalpa_sutra",
+     "firestore_doc_id": "Parashurama Kalpa Sutra (परशुरामकल्पसूत्र)",
+     "title_en": "Parashurama Kalpa Sutra",
+     "title_deva": "परशुरामकल्पसूत्र",
+     "tradition": null,
+     "total_chapters": 18,
+     "total_verses": 459,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Khanda 1 – Dikshavidhih (खण्ड १ – दीक्षाविधिः)",
+       "verse_count": 43
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Khanda 2 – Shrigananayakapaddhatih (खण्ड २ – श्रीगणनायकपद्धतिः)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Khanda 3 – Shrikramah lalita'dhikarah (खण्ड ३ – श्रीक्रमः ललिताऽधिकारः)",
+       "verse_count": 32
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Khanda 4 – Lalitakramah shricakre paracityavahanam (खण्ड ४ – ललिताक्रमः श्रीचक्रे परचित्यावाहनम्)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Khanda 5 – Lalitanavavaranapuja (खण्ड ५ – ललितानवावरणपूजा)",
+       "verse_count": 23
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Khanda 6 – Shyamakramah (खण्ड ६ – श्यामाक्रमः)",
+       "verse_count": 39
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Khanda 7 – Varahikramah (खण्ड ७ – वाराहीक्रमः)",
+       "verse_count": 38
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Khanda 8 – Parakramah (खण्ड ८ – पराक्रमः)",
+       "verse_count": 28
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Khanda 9 – Homavidhih (खण्ड ९ – होमविधिः)",
+       "verse_count": 29
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Khanda 10 – Sarvasadharanakramah (खण्ड १० – सर्वसाधारणक्रमः)",
+       "verse_count": 84
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Khanda 11 – Yantravidhanam (खण्ड ११ – यन्त्रविधानम्)",
+       "verse_count": 8
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Khanda 12 – Mantravidhanam (खण्ड १२ – मन्त्रविधानम्)",
+       "verse_count": 20
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Khanda 13 – Prastarakramah (खण्ड १३ – प्रस्तारक्रमः)",
+       "verse_count": 24
+      },
+      {
+       "chapter_number": 14,
+       "chapter_title": "Khanda 14 – Nashtoddishtakathanam (खण्ड १४ – नष्टोद्दिष्टकथनम्)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 15,
+       "chapter_title": "Khanda 15 – Kritanashtanirupanam (खण्ड १५ – कृतनष्टनिरूपणम्)",
+       "verse_count": 7
+      },
+      {
+       "chapter_number": 16,
+       "chapter_title": "Khanda 16 – Yonilingayantraracanavidhanam (खण्ड १६ – योनिलिङ्गयन्त्ररचनाविधानम्)",
+       "verse_count": 4
+      },
+      {
+       "chapter_number": 17,
+       "chapter_title": "Khanda 17 – Angavidya (खण्ड १७ – अङ्गविद्या)",
+       "verse_count": 29
+      },
+      {
+       "chapter_number": 18,
+       "chapter_title": "Khanda 18 – Vasanadhyayah (खण्ड १८ – वासनाध्यायः)",
+       "verse_count": 21
+      }
+     ]
+    },
+    {
+     "book_id": "apastamba_shulba_sutra",
+     "firestore_doc_id": "Apastamba Shulba Sutra (आपस्तम्बशुल्बसूत्र)",
+     "title_en": "Apastamba Shulba Sutra",
+     "title_deva": "आपस्तम्बशुल्बसूत्र",
+     "tradition": null,
+     "total_chapters": 21,
+     "total_verses": 221,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Khanda 1 (खण्ड १)",
+       "verse_count": 7
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Khanda 2 (खण्ड २)",
+       "verse_count": 7
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Khanda 3 (खण्ड ३)",
+       "verse_count": 9
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Khanda 4 (खण्ड ४)",
+       "verse_count": 6
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Khanda 5 (खण्ड ५)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Khanda 6 (खण्ड ६)",
+       "verse_count": 11
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Khanda 7 (खण्ड ७)",
+       "verse_count": 15
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Khanda 8 (खण्ड ८)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Khanda 9 (खण्ड ९)",
+       "verse_count": 8
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Khanda 10 (खण्ड १०)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Khanda 11 (खण्ड ११)",
+       "verse_count": 11
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Khanda 12 (खण्ड १२)",
+       "verse_count": 12
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Khanda 13 (खण्ड १३)",
+       "verse_count": 18
+      },
+      {
+       "chapter_number": 14,
+       "chapter_title": "Khanda 14 (खण्ड १४)",
+       "verse_count": 14
+      },
+      {
+       "chapter_number": 15,
+       "chapter_title": "Khanda 15 (खण्ड १५)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 16,
+       "chapter_title": "Khanda 16 (खण्ड १६)",
+       "verse_count": 12
+      },
+      {
+       "chapter_number": 17,
+       "chapter_title": "Khanda 17 (खण्ड १७)",
+       "verse_count": 10
+      },
+      {
+       "chapter_number": 18,
+       "chapter_title": "Khanda 18 (खण्ड १८)",
+       "verse_count": 8
+      },
+      {
+       "chapter_number": 19,
+       "chapter_title": "Khanda 19 (खण्ड १९)",
+       "verse_count": 9
+      },
+      {
+       "chapter_number": 20,
+       "chapter_title": "Khanda 20 (खण्ड २०)",
+       "verse_count": 14
+      },
+      {
+       "chapter_number": 21,
+       "chapter_title": "Khanda 21 (खण्ड २१)",
+       "verse_count": 10
+      }
+     ]
+    },
+    {
+     "book_id": "pashupata_sutra",
+     "firestore_doc_id": "Pashupata Sutra (Lakulisha) (पाशुपतसूत्र)",
+     "title_en": "Pashupata Sutra (Lakulisha)",
+     "title_deva": "पाशुपतसूत्र",
+     "tradition": "Shaiva (Pashupata)",
+     "total_chapters": 5,
+     "total_verses": 167,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 44
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 27
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 26
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 (अध्याय ४)",
+       "verse_count": 24
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 (अध्याय ५)",
+       "verse_count": 46
+      }
+     ]
+    },
+    {
+     "book_id": "shakti_sutra",
+     "firestore_doc_id": "Shakti Sutra (Agastya) (शक्तिसूत्र)",
+     "title_en": "Shakti Sutra (Agastya)",
+     "title_deva": "शक्तिसूत्र",
+     "tradition": "Shakta",
+     "total_chapters": 1,
+     "total_verses": 113,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Shakti Sutra (शक्तिसूत्राणि)",
+       "verse_count": 113
+      }
+     ]
+    },
+    {
+     "book_id": "shrividya_ratna_sutra",
+     "firestore_doc_id": "Shri Vidya Ratna Sutra (श्रीविद्यारत्नसूत्र)",
+     "title_en": "Shri Vidya Ratna Sutra",
+     "title_deva": "श्रीविद्यारत्नसूत्र",
+     "tradition": "Shakta (Shrividya)",
+     "total_chapters": 1,
+     "total_verses": 103,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Shri Vidya Ratna Sutra (श्रीविद्यारत्नसूत्राणि)",
+       "verse_count": 103
+      }
+     ]
+    },
+    {
+     "book_id": "vatulanatha_sutra",
+     "firestore_doc_id": "Vatulanatha Sutra (वातूलनाथसूत्र)",
+     "title_en": "Vatulanatha Sutra",
+     "title_deva": "वातूलनाथसूत्र",
+     "tradition": "Shaiva (Kashmir)",
+     "total_chapters": 1,
+     "total_verses": 13,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Vatulanatha Sutra (वातूलनाथसूत्राणि)",
+       "verse_count": 13
+      }
+     ]
+    },
+    {
+     "book_id": "chanakya_sutra",
+     "firestore_doc_id": "Chanakya (Kautilya) Niti Sutra (चाणक्यसूत्र (कौटिलीयनीतिसूत्र))",
+     "title_en": "Chanakya (Kautilya) Niti Sutra",
+     "title_deva": "चाणक्यसूत्र (कौटिलीयनीतिसूत्र)",
+     "tradition": "Niti",
+     "total_chapters": 8,
+     "total_verses": 576,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 103
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 72
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 66
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 (अध्याय ४)",
+       "verse_count": 61
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 (अध्याय ५)",
+       "verse_count": 74
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Adhyaya 6 (अध्याय ६)",
+       "verse_count": 104
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Adhyaya 7 (अध्याय ७)",
+       "verse_count": 42
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Adhyaya 8 (अध्याय ८)",
+       "verse_count": 54
+      }
+     ]
+    },
+    {
+     "book_id": "bhrigu_sutra",
+     "firestore_doc_id": "Bhrigu Sutra (astrological aphorisms) (भृगुसूत्र)",
+     "title_en": "Bhrigu Sutra (astrological aphorisms)",
+     "title_deva": "भृगुसूत्र",
+     "tradition": "Jyotisha",
+     "total_chapters": 6,
+     "total_verses": 568,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Section 1 (खण्ड १ – अथ तन्वादिद्वादश भावस्थित रवि फलमाह)",
+       "verse_count": 110
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Section 2 (खण्ड २ – अथ तन्वादिद्वादशभावस्थितचन्द्रफलमाह)",
+       "verse_count": 166
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Section 3 (खण्ड ३ – अथ तन्वादि द्वादश भावस्थित बुधफलमाह)",
+       "verse_count": 139
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Section 4 (खण्ड ४ – अथ तन्वादिद्वादश भावस्थित भृगुफलमाह)",
+       "verse_count": 68
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Section 5 (खण्ड ५ – अथ तन्वादिद्वादश भावस्थित शनिफलमाह)",
+       "verse_count": 53
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Section 6 (खण्ड ६ – अथ तन्वादिद्वादश भावस्थित राहुकेत्वोः फलमाह)",
+       "verse_count": 32
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "subcollection_key": "agamas_tantras",
+   "name": "Agamas & Tantras",
+   "books": [
+    {
+     "book_id": "kubjikamatatantra",
+     "firestore_doc_id": "Kubjikamatatantra (कुब्जिकामततन्त्र)",
+     "title_en": "Kubjikamatatantra",
+     "title_deva": "कुब्जिकामततन्त्र",
+     "tradition": "Shakta – Kaula (Kubjika)",
+     "total_chapters": 25,
+     "total_verses": 2980,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Patala 1 (पटल १)",
+       "verse_count": 59
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Patala 2 (पटल २)",
+       "verse_count": 123
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Patala 3 (पटल ३)",
+       "verse_count": 133
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Patala 4 (पटल ४)",
+       "verse_count": 111
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Patala 5 (पटल ५)",
+       "verse_count": 146
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Patala 6 (पटल ६)",
+       "verse_count": 113
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Patala 7 (पटल ७)",
+       "verse_count": 112
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Patala 8 (पटल ८)",
+       "verse_count": 105
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Patala 9 (पटल ९)",
+       "verse_count": 88
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Patala 10 (पटल १०)",
+       "verse_count": 155
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Patala 11 (पटल ११)",
+       "verse_count": 116
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Patala 12 (पटल १२)",
+       "verse_count": 88
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Patala 13 (पटल १३)",
+       "verse_count": 97
+      },
+      {
+       "chapter_number": 14,
+       "chapter_title": "Patala 14 (पटल १४)",
+       "verse_count": 94
+      },
+      {
+       "chapter_number": 15,
+       "chapter_title": "Patala 15 (पटल १५)",
+       "verse_count": 83
+      },
+      {
+       "chapter_number": 16,
+       "chapter_title": "Patala 16 (पटल १६)",
+       "verse_count": 109
+      },
+      {
+       "chapter_number": 17,
+       "chapter_title": "Patala 17 (पटल १७)",
+       "verse_count": 112
+      },
+      {
+       "chapter_number": 18,
+       "chapter_title": "Patala 18 (पटल १८)",
+       "verse_count": 152
+      },
+      {
+       "chapter_number": 19,
+       "chapter_title": "Patala 19 (पटल १९)",
+       "verse_count": 129
+      },
+      {
+       "chapter_number": 20,
+       "chapter_title": "Patala 20 (पटल २०)",
+       "verse_count": 81
+      },
+      {
+       "chapter_number": 21,
+       "chapter_title": "Patala 21 (पटल २१)",
+       "verse_count": 114
+      },
+      {
+       "chapter_number": 22,
+       "chapter_title": "Patala 22 (पटल २२)",
+       "verse_count": 85
+      },
+      {
+       "chapter_number": 23,
+       "chapter_title": "Patala 23 (पटल २३)",
+       "verse_count": 173
+      },
+      {
+       "chapter_number": 24,
+       "chapter_title": "Patala 24 (पटल २४)",
+       "verse_count": 170
+      },
+      {
+       "chapter_number": 25,
+       "chapter_title": "Patala 25 (पटल २५)",
+       "verse_count": 232
+      }
+     ]
+    },
+    {
+     "book_id": "kiranatantra",
+     "firestore_doc_id": "Kiranatantra (Kiranagama) (किरणतन्त्र)",
+     "title_en": "Kiranatantra (Kiranagama)",
+     "title_deva": "किरणतन्त्र",
+     "tradition": "Shaiva Siddhanta (Rudrabheda)",
+     "total_chapters": 6,
+     "total_verses": 169,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Patala 1 (पटल १)",
+       "verse_count": 23
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Patala 2 (पटल २)",
+       "verse_count": 33
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Patala 3 (पटल ३)",
+       "verse_count": 27
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Patala 4 (पटल ४)",
+       "verse_count": 29
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Patala 5 (पटल ५)",
+       "verse_count": 31
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Patala 6 (पटल ६)",
+       "verse_count": 26
+      }
+     ]
+    },
+    {
+     "book_id": "prapancasara_tantra",
+     "firestore_doc_id": "Prapancasara Tantra (प्रपञ्चसारतन्त्र)",
+     "title_en": "Prapancasara Tantra",
+     "title_deva": "प्रपञ्चसारतन्त्र",
+     "tradition": "Shakta / Tantra (attributed to Shankaracharya)",
+     "total_chapters": 33,
+     "total_verses": 2386,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Patala 1 (पटल १)",
+       "verse_count": 103
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Patala 2 (पटल २)",
+       "verse_count": 66
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Patala 3 (पटल ३)",
+       "verse_count": 74
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Patala 4 (पटल ४)",
+       "verse_count": 77
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Patala 5 (पटल ५)",
+       "verse_count": 71
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Patala 6 (पटल ६)",
+       "verse_count": 123
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Patala 7 (पटल ७)",
+       "verse_count": 93
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Patala 8 (पटल ८)",
+       "verse_count": 76
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Patala 9 (पटल ९)",
+       "verse_count": 67
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Patala 10 (पटल १०)",
+       "verse_count": 69
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Patala 11 (पटल ११)",
+       "verse_count": 66
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Patala 12 (पटल १२)",
+       "verse_count": 85
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Patala 13 (पटल १३)",
+       "verse_count": 88
+      },
+      {
+       "chapter_number": 14,
+       "chapter_title": "Patala 14 (पटल १४)",
+       "verse_count": 65
+      },
+      {
+       "chapter_number": 15,
+       "chapter_title": "Patala 15 (पटल १५)",
+       "verse_count": 65
+      },
+      {
+       "chapter_number": 16,
+       "chapter_title": "Patala 16 (पटल १६)",
+       "verse_count": 78
+      },
+      {
+       "chapter_number": 17,
+       "chapter_title": "Patala 17 (पटल १७)",
+       "verse_count": 54
+      },
+      {
+       "chapter_number": 18,
+       "chapter_title": "Patala 18 (पटल १८)",
+       "verse_count": 64
+      },
+      {
+       "chapter_number": 19,
+       "chapter_title": "Patala 19 (पटल १९)",
+       "verse_count": 60
+      },
+      {
+       "chapter_number": 20,
+       "chapter_title": "Patala 20 (पटल २०)",
+       "verse_count": 70
+      },
+      {
+       "chapter_number": 21,
+       "chapter_title": "Patala 21 (पटल २१)",
+       "verse_count": 57
+      },
+      {
+       "chapter_number": 22,
+       "chapter_title": "Patala 22 (पटल २२)",
+       "verse_count": 48
+      },
+      {
+       "chapter_number": 23,
+       "chapter_title": "Patala 23 (पटल २३)",
+       "verse_count": 56
+      },
+      {
+       "chapter_number": 24,
+       "chapter_title": "Patala 24 (पटल २४)",
+       "verse_count": 66
+      },
+      {
+       "chapter_number": 25,
+       "chapter_title": "Patala 25 (पटल २५)",
+       "verse_count": 73
+      },
+      {
+       "chapter_number": 26,
+       "chapter_title": "Patala 26 (पटल २६)",
+       "verse_count": 54
+      },
+      {
+       "chapter_number": 27,
+       "chapter_title": "Patala 27 (पटल २७)",
+       "verse_count": 46
+      },
+      {
+       "chapter_number": 28,
+       "chapter_title": "Patala 28 (पटल २८)",
+       "verse_count": 72
+      },
+      {
+       "chapter_number": 29,
+       "chapter_title": "Patala 29 (पटल २९)",
+       "verse_count": 99
+      },
+      {
+       "chapter_number": 30,
+       "chapter_title": "Patala 30 (पटल ३०)",
+       "verse_count": 141
+      },
+      {
+       "chapter_number": 31,
+       "chapter_title": "Patala 31 (पटल ३१)",
+       "verse_count": 21
+      },
+      {
+       "chapter_number": 32,
+       "chapter_title": "Patala 32 (पटल ३२)",
+       "verse_count": 76
+      },
+      {
+       "chapter_number": 33,
+       "chapter_title": "Patala 33 (पटल ३३)",
+       "verse_count": 63
+      }
+     ]
+    },
+    {
+     "book_id": "jnanasankalini_tantra",
+     "firestore_doc_id": "Jnanasankalini Tantra (ज्ञानसङ्कलिनीतन्त्र)",
+     "title_en": "Jnanasankalini Tantra",
+     "title_deva": "ज्ञानसङ्कलिनीतन्त्र",
+     "tradition": "Shakta / Yoga Tantra",
+     "total_chapters": 1,
+     "total_verses": 111,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Jnanasankalini Tantra (ज्ञानसङ्कलिनीतन्त्र)",
+       "verse_count": 111
+      }
+     ]
+    },
+    {
+     "book_id": "satvata_tantra",
+     "firestore_doc_id": "Satvata Tantra (सात्वततन्त्र)",
+     "title_en": "Satvata Tantra",
+     "title_deva": "सात्वततन्त्र",
+     "tradition": "Vaishnava (Pancharatra)",
+     "total_chapters": 9,
+     "total_verses": 701,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Patala 1 (पटल १)",
+       "verse_count": 52
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Patala 2 (पटल २)",
+       "verse_count": 74
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Patala 3 (पटल ३)",
+       "verse_count": 55
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Patala 4 (पटल ४)",
+       "verse_count": 90
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Patala 5 (पटल ५)",
+       "verse_count": 53
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Patala 6 (पटल ६)",
+       "verse_count": 225
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Patala 7 (पटल ७)",
+       "verse_count": 57
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Patala 8 (पटल ८)",
+       "verse_count": 38
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Patala 9 (पटल ९)",
+       "verse_count": 57
+      }
+     ]
+    },
+    {
+     "book_id": "jnanamrtasara_samhita",
+     "firestore_doc_id": "Jnanamrtasara Samhita (Narada Pancharatra) (ज्ञानामृतसारसंहिता (नारदपञ्चरात्र))",
+     "title_en": "Jnanamrtasara Samhita (Narada Pancharatra)",
+     "title_deva": "ज्ञानामृतसारसंहिता (नारदपञ्चरात्र)",
+     "tradition": "Vaishnava (Pancharatra)",
+     "total_chapters": 15,
+     "total_verses": 995,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 83
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 77
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 87
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 (अध्याय ४)",
+       "verse_count": 87
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 (अध्याय ५)",
+       "verse_count": 33
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Adhyaya 6 (अध्याय ६)",
+       "verse_count": 72
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Adhyaya 7 (अध्याय ७)",
+       "verse_count": 93
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Adhyaya 8 (अध्याय ८)",
+       "verse_count": 35
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Adhyaya 9 (अध्याय ९)",
+       "verse_count": 39
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Adhyaya 10 (अध्याय १०)",
+       "verse_count": 93
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Adhyaya 11 (अध्याय ११)",
+       "verse_count": 38
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Adhyaya 12 (अध्याय १२)",
+       "verse_count": 76
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Adhyaya 13 (अध्याय १३)",
+       "verse_count": 35
+      },
+      {
+       "chapter_number": 14,
+       "chapter_title": "Adhyaya 14 (अध्याय १४)",
+       "verse_count": 116
+      },
+      {
+       "chapter_number": 15,
+       "chapter_title": "Adhyaya 15 (अध्याय १५)",
+       "verse_count": 31
+      }
+     ]
+    },
+    {
+     "book_id": "bhrgu_samhita",
+     "firestore_doc_id": "Bhrgu Samhita (Vaikhanasa) (भृगुसंहिता (वैखानस))",
+     "title_en": "Bhrgu Samhita (Vaikhanasa)",
+     "title_deva": "भृगुसंहिता (वैखानस)",
+     "tradition": "Vaishnava (Vaikhanasa)",
+     "total_chapters": 37,
+     "total_verses": 5615,
+     "chapters": [
+      {
+       "chapter_number": 1,
+       "chapter_title": "Adhyaya 1 (अध्याय १)",
+       "verse_count": 49
+      },
+      {
+       "chapter_number": 2,
+       "chapter_title": "Adhyaya 2 (अध्याय २)",
+       "verse_count": 29
+      },
+      {
+       "chapter_number": 3,
+       "chapter_title": "Adhyaya 3 (अध्याय ३)",
+       "verse_count": 33
+      },
+      {
+       "chapter_number": 4,
+       "chapter_title": "Adhyaya 4 (अध्याय ४)",
+       "verse_count": 26
+      },
+      {
+       "chapter_number": 5,
+       "chapter_title": "Adhyaya 5 (अध्याय ५)",
+       "verse_count": 81
+      },
+      {
+       "chapter_number": 6,
+       "chapter_title": "Adhyaya 6 (अध्याय ६)",
+       "verse_count": 49
+      },
+      {
+       "chapter_number": 7,
+       "chapter_title": "Adhyaya 7 (अध्याय ७)",
+       "verse_count": 69
+      },
+      {
+       "chapter_number": 8,
+       "chapter_title": "Adhyaya 8 (अध्याय ८)",
+       "verse_count": 123
+      },
+      {
+       "chapter_number": 9,
+       "chapter_title": "Adhyaya 9 (अध्याय ९)",
+       "verse_count": 56
+      },
+      {
+       "chapter_number": 10,
+       "chapter_title": "Adhyaya 10 (अध्याय १०)",
+       "verse_count": 77
+      },
+      {
+       "chapter_number": 11,
+       "chapter_title": "Adhyaya 11 (अध्याय ११)",
+       "verse_count": 87
+      },
+      {
+       "chapter_number": 12,
+       "chapter_title": "Adhyaya 12 (अध्याय १२)",
+       "verse_count": 137
+      },
+      {
+       "chapter_number": 13,
+       "chapter_title": "Adhyaya 13 (अध्याय १३)",
+       "verse_count": 73
+      },
+      {
+       "chapter_number": 14,
+       "chapter_title": "Adhyaya 14 (अध्याय १४)",
+       "verse_count": 49
+      },
+      {
+       "chapter_number": 15,
+       "chapter_title": "Adhyaya 15 (अध्याय १५)",
+       "verse_count": 72
+      },
+      {
+       "chapter_number": 16,
+       "chapter_title": "Adhyaya 16 (अध्याय १६)",
+       "verse_count": 119
+      },
+      {
+       "chapter_number": 17,
+       "chapter_title": "Adhyaya 17 (अध्याय १७)",
+       "verse_count": 86
+      },
+      {
+       "chapter_number": 18,
+       "chapter_title": "Adhyaya 18 (अध्याय १८)",
+       "verse_count": 283
+      },
+      {
+       "chapter_number": 19,
+       "chapter_title": "Adhyaya 19 (अध्याय १९)",
+       "verse_count": 105
+      },
+      {
+       "chapter_number": 20,
+       "chapter_title": "Adhyaya 20 (अध्याय २०)",
+       "verse_count": 78
+      },
+      {
+       "chapter_number": 21,
+       "chapter_title": "Adhyaya 21 (अध्याय २१)",
+       "verse_count": 133
+      },
+      {
+       "chapter_number": 22,
+       "chapter_title": "Adhyaya 22 (अध्याय २२)",
+       "verse_count": 167
+      },
+      {
+       "chapter_number": 23,
+       "chapter_title": "Adhyaya 23 (अध्याय २३)",
+       "verse_count": 59
+      },
+      {
+       "chapter_number": 24,
+       "chapter_title": "Adhyaya 24 (अध्याय २४)",
+       "verse_count": 180
+      },
+      {
+       "chapter_number": 25,
+       "chapter_title": "Adhyaya 25 (अध्याय २५)",
+       "verse_count": 306
+      },
+      {
+       "chapter_number": 26,
+       "chapter_title": "Adhyaya 26 (अध्याय २६)",
+       "verse_count": 168
+      },
+      {
+       "chapter_number": 27,
+       "chapter_title": "Adhyaya 27 (अध्याय २७)",
+       "verse_count": 436
+      },
+      {
+       "chapter_number": 28,
+       "chapter_title": "Adhyaya 28 (अध्याय २८)",
+       "verse_count": 197
+      },
+      {
+       "chapter_number": 29,
+       "chapter_title": "Adhyaya 29 (अध्याय २९)",
+       "verse_count": 214
+      },
+      {
+       "chapter_number": 30,
+       "chapter_title": "Adhyaya 30 (अध्याय ३०)",
+       "verse_count": 161
+      },
+      {
+       "chapter_number": 31,
+       "chapter_title": "Adhyaya 31 (अध्याय ३१)",
+       "verse_count": 127
+      },
+      {
+       "chapter_number": 32,
+       "chapter_title": "Adhyaya 32 (अध्याय ३२)",
+       "verse_count": 155
+      },
+      {
+       "chapter_number": 33,
+       "chapter_title": "Adhyaya 33 (अध्याय ३३)",
+       "verse_count": 46
+      },
+      {
+       "chapter_number": 34,
+       "chapter_title": "Adhyaya 34 (अध्याय ३४)",
+       "verse_count": 105
+      },
+      {
+       "chapter_number": 35,
+       "chapter_title": "Adhyaya 35 (अध्याय ३५)",
+       "verse_count": 604
+      },
+      {
+       "chapter_number": 36,
+       "chapter_title": "Adhyaya 36 (अध्याय ३६)",
+       "verse_count": 657
+      },
+      {
+       "chapter_number": 37,
+       "chapter_title": "Adhyaya 37 (अध्याय ३७)",
+       "verse_count": 219
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

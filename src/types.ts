@@ -27,6 +27,10 @@ export interface ScriptureBook {
   divisionsCount: number;
   hierarchy_type?: string;
   branches?: string[];
+  canon?: string;
+  testament?: string;
+  group?: string;
+  order?: number;
   featuredPortions: {
     name: string;
     reference: string;
@@ -35,6 +39,23 @@ export interface ScriptureBook {
   imageUrl?: string;
   imageCaption?: string;
   iconName?: string;
+  docId?: string;
+  canonicalBook?: string;
+  subtitle?: string;
+  editions?: {
+    docId: string;
+    editionName: string;
+    order?: number;
+    group?: string;
+    testament?: string;
+    chapterCount: number;
+    language?: string;
+    translation?: string;
+    source?: string;
+    translationMethod?: string;
+    buildId?: string;
+    isPartial?: boolean;
+  }[];
 }
 
 export interface VerseItem {
@@ -43,6 +64,14 @@ export interface VerseItem {
   original?: string;
   transliteration?: string;
   translation: string;
+  cross_refs?: { text?: string; [key: string]: any }[];
+  notes?: { label?: string; marker?: string | number; text?: string; [key: string]: any }[];
+  has_annotation?: boolean;
+  section?: string;
+  commentary?: string;
+  itx?: string;
+  verse_number?: number;
+  reference?: string;
 }
 
 export interface ScriptureReading {
@@ -52,6 +81,8 @@ export interface ScriptureReading {
   referenceLabel: string; // e.g. "Chapter 1" or "Surah 1"
   divisionNumber: string | number;
   introSummary: string;
+  summary?: string;
+  summary_notes?: any[];
   verses: VerseItem[];
   commentary: string;
   interfaithParallels: {
@@ -60,8 +91,26 @@ export interface ScriptureReading {
     similarity: string;
     lesson: string;
   }[];
+  chapters?: { number: number; title: string; verseCount: number }[];
+  chapterNumber?: number;
+  chapterTitle?: string;
+  hasMore?: boolean;
+  lastVerseNumber?: number;
+  bookId?: string;
+  titleDeva?: string;
+  tradition?: string;
   synchronizedAt?: string;
-  syncSource?: "api" | "cache" | "demo";
+  syncSource?: "api" | "cache" | "demo" | "firestore";
+  notes?: string;
+  isPartial?: boolean;
+  translationMethod?: string;
+  language?: string;
+  translation?: string;
+  source?: string;
+  buildId?: string;
+  canonicalBook?: string;
+  docId?: string;
+  canon?: string;
 }
 
 export interface SearchResultItem {
