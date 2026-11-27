@@ -19,12 +19,15 @@ export type ReligionType =
 
 export interface ScriptureBook {
   key: string;
+  id?: string;
+  slug?: string;
   title: string;
   originalTitle?: string;
   religion: ReligionType;
   description: string;
   divisionsName: string; // "Chapter", "Surah", "Kanda", etc.
   divisionsCount: number;
+  hasCommentary?: boolean;
   hierarchy_type?: string;
   branches?: string[];
   canon?: string;
@@ -42,6 +45,37 @@ export interface ScriptureBook {
   docId?: string;
   canonicalBook?: string;
   subtitle?: string;
+  faith?: string;
+  hebrewSource?: {
+    basePath: string[];
+    docId: string;
+  };
+  paliSource?: {
+    basePath?: string[];
+    docId: string;
+  };
+  mahayanaSource?: {
+    basePath?: string[];
+    docId: string;
+  };
+  jainSource?: {
+    basePath?: string[];
+    group: string;
+    docId: string;
+  };
+  collection?: string;
+  divisionLabels?: string[];
+  textDirection?: string;
+  credit?: string;
+  license?: string;
+  chapterCount?: number;
+  tradition?: string;
+  agama_class?: string;
+  text_quality?: string;
+  notes?: string;
+  language?: string;
+  sourceVersion?: string;
+  sourceUrl?: string;
   editions?: {
     docId: string;
     editionName: string;
@@ -68,10 +102,23 @@ export interface VerseItem {
   notes?: { label?: string; marker?: string | number; text?: string; [key: string]: any }[];
   has_annotation?: boolean;
   section?: string;
+  section_title?: string;
   commentary?: string;
   itx?: string;
   verse_number?: number;
   reference?: string;
+  text?: string;
+  html?: string;
+  textNoCantillation?: string;
+  textConsonantal?: string;
+  markers?: string[];
+  ketivQere?: { ketiv: string; reading: string }[];
+  editorialVariants?: any[];
+  title?: string;
+  ref?: string;
+  kind?: "verse" | "prose" | string;
+  page?: number | string;
+  footnotes?: (string | { n?: string | number; page?: string | number; text: string })[];
 }
 
 export interface ScriptureReading {
@@ -94,6 +141,7 @@ export interface ScriptureReading {
   chapters?: { number: number; title: string; verseCount: number }[];
   chapterNumber?: number;
   chapterTitle?: string;
+  chapterTitles?: string[];
   hasMore?: boolean;
   lastVerseNumber?: number;
   bookId?: string;
@@ -111,6 +159,45 @@ export interface ScriptureReading {
   canonicalBook?: string;
   docId?: string;
   canon?: string;
+  hebrewOnly?: boolean;
+  isRtl?: boolean;
+  bookTitleHebrew?: string;
+  chapterTitleHebrew?: string;
+  group?: string;
+  credit?: string;
+  license?: string;
+  sourceVersion?: string;
+  sourceUrl?: string;
+  chapterCount?: number;
+  paliCanon?: boolean;
+  hasTranslation?: boolean;
+  translationAuthor?: string;
+  translationLicense?: string;
+  mahayanaSutra?: boolean;
+  translator?: string;
+  jainText?: boolean;
+  intro?: string;
+  intro_footnotes?: (string | { n?: string | number; page?: string | number; text: string })[];
+  epilogue?: string;
+  title_page?: string;
+  chapterNotes?: string[];
+  colophon?: string[];
+  part?: string | number;
+  parts?: string | number;
+  lecture?: string | number;
+  appendix?: string | number;
+  adhyayana?: string | number;
+  akhyana?: string | number;
+  sandhi?: string | number;
+  kanda?: string | number;
+  stabaka?: string | number;
+  agama_class?: string;
+  text_quality?: string;
+  script?: string;
+  title_sanskrit?: string;
+  ocr?: boolean;
+  proofread?: boolean;
+  bookNotes?: string;
 }
 
 export interface SearchResultItem {

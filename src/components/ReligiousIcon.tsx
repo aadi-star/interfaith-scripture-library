@@ -65,7 +65,7 @@ export const ReligiousIcon: React.FC<ReligiousIconProps> = ({
   ) {
     return <Compass className={`${className} text-rose-400 animate-spin-slow`} />;
   }
-  if (lowerKey.includes("jain") || lowerKey === "tattvartha_sutra") {
+  if (lowerKey.includes("jain")) {
     return <Heart className={`${className} text-pink-400 fill-pink-400/10`} />;
   }
   if (lowerKey === "somnium") {

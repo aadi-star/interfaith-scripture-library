@@ -14,6 +14,19 @@ import {
   ORIENTAL_ORTHODOX_CANON_BOOKS,
   registerOrthodoxRegistryListener
 } from "./data/christianityRegistry";
+import {
+  JUDAISM_BOOKS,
+  JUDAISM_PRAYER_BOOKS,
+  registerJudaismRegistryListener
+} from "./data/judaismRegistry";
+import {
+  BUDDHISM_BOOKS,
+  registerBuddhismRegistryListener
+} from "./data/buddhismRegistry";
+import {
+  JAINISM_BOOKS,
+  registerJainismRegistryListener
+} from "./data/jainismRegistry";
 import { HINDU_SUTRAS_PORTIONS, AGAMAS_PORTIONS, DHARMASHASTRAS_PORTIONS, SIX_DARSHANS_PORTIONS } from "./hinduismLoader";
 
 export {
@@ -23,7 +36,11 @@ export {
   PROTESTANT_CANON_BOOKS,
   CATHOLIC_CANON_BOOKS,
   EASTERN_ORTHODOX_CANON_BOOKS,
-  ORIENTAL_ORTHODOX_CANON_BOOKS
+  ORIENTAL_ORTHODOX_CANON_BOOKS,
+  JUDAISM_BOOKS,
+  JUDAISM_PRAYER_BOOKS,
+  BUDDHISM_BOOKS,
+  JAINISM_BOOKS
 };
 
 export const RELIGION_LABELS: Record<string, string> = {
@@ -38,7 +55,7 @@ export const RELIGION_LABELS: Record<string, string> = {
   history: "Historical Epics & Lore",
   space: "Cosmic & Space Chronicles",
   other: "Other Sacred Texts",
-  prayers: "Prayers, Slokas & Aartis",
+  prayers: "Prayers & Hymns",
 };
 
 export const RELIGION_COLORS: Record<string, { bg: string; text: string; border: string; accent: string }> = {
@@ -1313,73 +1330,10 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
   ...ALL_CHRISTIAN_BOOKS,
 
   // --- JUDAISM ---
-  {
-    key: "torah",
-    title: "The Torah",
-    originalTitle: "תּוֹרָה",
-    religion: "judaism",
-    description: "The core foundational text of the Jewish people, consisting of the Five Books of Moses: Genesis (Bereshit), Exodus (Shemot), Leviticus (Vayikra), Numbers (Bamidbar), and Deuteronomy (Devarim). Tells the covenant story of Abraham, liberation from Egypt, law-giving, and moral duties.",
-    divisionsName: "Book (1 to 5)",
-    divisionsCount: 5,
-    featuredPortions: [
-      { name: "Genesis (Bereshit)", reference: "1", topicMessage: "The creation of the universe, the early history of humanity, and the life stories of the patriarchs and matriarchs." },
-      { name: "Exodus (Shemot)", reference: "2", topicMessage: "The enslavement in Egypt, the leadership of Moses, the miraculous plagues, the splitting of the sea, the assembly at Sinai, and the Ten Commandments." },
-      { name: "Leviticus (Vayikra)", reference: "3", topicMessage: "Instructions on temple sacrifices, holiness, dietary purity (Kashrut), ritual cleanliness, and the famous 'Love thy neighbor' commandment." },
-      { name: "Numbers (Bamidbar)", reference: "4", topicMessage: "The forty-year wandering of the Israelites in the wilderness, census counts, rebellions, and journeys toward the Promised Land." },
-      { name: "Deuteronomy (Devarim)", reference: "5", topicMessage: "Moses' final discourses reviewing the law, the central declaration of oneness (Shema Yisrael), and the transition of leadership to Joshua." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1543728770-9d485141012f?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Ancient Hebrew scriptura rolls written in deep ink, representing the foundational ethical law and the covenant history of Jewish people."
-  },
-  {
-    key: "tanakh",
-    title: "The Tanakh",
-    originalTitle: "תַּנַּ״ךְ",
-    religion: "judaism",
-    description: "The complete Hebrew Bible, traditionally organized into three divisions: Torah (Law of Moses), Nevi'im (Prophets), and Ketuvim (Writings). It contains 24 canonical books outlining 929 chapters that govern Jewish covenantal faith, history, poetry, and divine prophecies.",
-    divisionsName: "Book (1 to 24)",
-    divisionsCount: 24,
-    featuredPortions: [
-      { name: "Genesis (Bereshit)", reference: "1", topicMessage: "The creation of the world, early covenants, and the stories of Abraham, Sarah, Isaac, Jacob, and Joseph." },
-      { name: "Psalms (Tehillim)", reference: "14", topicMessage: "The timeless book of sacred poetry, songs, and prayers expressing gratitude, sorrow, and ultimate trust in God." },
-      { name: "Isaiah (Yeshayahu)", reference: "10", topicMessage: "Prophetic calls for social justice, moral transformation, peace among nations, and the ultimate restoration of Zion." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "An open sacred Tanakh Bible scroll showing clean Hebrew calligraphy under warm scholarly lighting."
-  },
-  {
-    key: "talmud",
-    title: "The Talmud",
-    originalTitle: "תַּלְמוּד",
-    religion: "judaism",
-    description: "The monumental compendium of Rabbinic Judaism, consisting of the Mishnah (oral law) and the Gemara (comprehensive analytical discussions). Spanning 63 distinct tractates, it represents centuries of dialectic debates, ethics, folklore, and practical guidance for a holy life.",
-    divisionsName: "Tractate (1 to 63)",
-    divisionsCount: 63,
-    featuredPortions: [
-      { name: "Berakhot (Tractate 1)", reference: "1", topicMessage: "First tractate of Zeraim (Seeds), focusing on the Shema, daily prayers, and blessing formulas of gratitude." },
-      { name: "Shabbat (Tractate 12)", reference: "12", topicMessage: "Central tractate of Moed (Festivals), defining the 39 creative melachot (prohibited activities) to fully sanctify Shabbat." },
-      { name: "Pirkei Avot (Tractate 39)", reference: "39", topicMessage: "Cherished tractate of Nezikin (Damages), containing historical ethical maxims, moral principles, and rabbinic wisdom." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A scholarly study desk filled with stacked volumes and active analysis, representing centuries of Rabbinic dialogical debates and moral guidance."
-  },
+  ...JUDAISM_BOOKS,
 
   // --- BUDDHISM ---
-  {
-    key: "dhammapada",
-    title: "The Dhammapada",
-    originalTitle: "धम्मपद",
-    religion: "buddhism",
-    description: "A treasured scripture of Theravada Buddhism, compiling 423 verses spoken by Gautama Buddha. Organized into 26 chapters, it outlines paths in mindfulness, mental mastery, non-violence, and the road to nirvana.",
-    divisionsName: "Chapter",
-    divisionsCount: 26,
-    featuredPortions: [
-      { name: "Chapter 1: The Twin Verses", reference: "1", topicMessage: "Buddha explains how our life is shaped by our mind, focusing on pure thoughts versus hostile ones." },
-      { name: "Chapter 10: Violence (Danda)", reference: "10", topicMessage: "Exhortation to absolute non-injury, recognizing that all beings dread pain and love life." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A serene hand-carved golden Buddha statue meditating deeply in the woodland, representing mindfulness and the path to ending sorrow."
-  },
+  ...BUDDHISM_BOOKS,
   {
     key: "heart_sutra",
     title: "The Heart Sutra",
@@ -1394,81 +1348,9 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     imageUrl: "https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80",
     imageCaption: "Still stones resting calmly in perfectly raked concentric sand ripples, representing Zen meditation on absolute emptiness (Shunyata)."
   },
-  {
-    key: "tripitaka_sutta",
-    title: "Sutta Pitaka (Buddha's Discourses)",
-    originalTitle: "सुत्तपिटक",
-    religion: "buddhism",
-    description: "The main basket of the Pali Canon, containing thousands of discourses (Suttas) delivered by Gautama Buddha and his chief disciples outlining the Four Noble Truths and the Eightfold Path.",
-    divisionsName: "Nikaya (Collection)",
-    divisionsCount: 5,
-    featuredPortions: [
-      { name: "Digha Nikaya (Long Discourses)", reference: "1", topicMessage: "Features detailed long suttas discussing statecraft, cosmology, and the Buddha's final days (Mahaparinibbana Sutta)." },
-      { name: "Majjhima Nikaya (Middle-Length Discourses)", reference: "2", topicMessage: "Profound, descriptive discourses covering mindfulness, karma, and rebirth." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A calm woodland path framed by ancient trees, illustrating the walking meditation of the Suttas."
-  },
-  {
-    key: "abhidhamma_pitaka",
-    title: "Abhidhamma Pitaka",
-    originalTitle: "अभिधम्मपिटक",
-    religion: "buddhism",
-    description: "The philosophical, scholastic, and psychological analysis of the Buddha's teachings, systematizing the nature of mind, matter, and mental factors.",
-    divisionsName: "Book",
-    divisionsCount: 7,
-    featuredPortions: [
-      { name: "Dhammasangani (Enumeration of Phenomena)", reference: "1", topicMessage: "A meticulous handbook defining and classifying various states of consciousness and ethical qualities." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Symmetrical geometric patterns reflecting absolute mathematical balance and precision."
-  },
 
   // --- JAINISM ---
-  {
-    key: "tattvartha_sutra",
-    title: "Tattvartha Sutra",
-    originalTitle: "तत्त्वार्थसूत्र",
-    religion: "jainism",
-    description: "The 'Book of Reality' composed by Acharya Umaswami. Highly respected by all Jain sects, it lays out the cosmology of Jiva (soul) and Ajiva (non-soul), karma, right belief, right knowledge, and the paramount principle of non-injury (Ahimsa Paramo Dharmah).",
-    divisionsName: "Chapter",
-    divisionsCount: 10,
-    featuredPortions: [
-      { name: "Chapter 1: Paths to Soul Liberation", reference: "1", topicMessage: "Lays out the three jewels: Right Faith, Right Knowledge, and Right Conduct." },
-      { name: "Chapter 5: Nature of the Living and Non-Living", reference: "5", topicMessage: "Explains how souls and matter serve each other's evolutionary journey ('Parasparopagraho Jivanama')." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Pure, untouched mountain valleys with flowing waterfalls, symbolizing Jain reverence for Jiva (all plant and forest soul life) and Ahimsa."
-  },
-  {
-    key: "jain_agamas",
-    title: "Jain Agamas (Canonical)",
-    originalTitle: "जैन आगम",
-    religion: "jainism",
-    description: "The primary canonical texts of Svetambara Jainism, containing the direct spiritual sermons, codes of conduct, and teachings of Lord Mahavira.",
-    divisionsName: "Anga (Chapter)",
-    divisionsCount: 11,
-    featuredPortions: [
-      { name: "Acharanga Sutra (Rules of Conduct)", reference: "1", topicMessage: "Prescribes rigorous ascetic rules, daily discipline, and the absolute practice of non-injury (Ahimsa)." },
-      { name: "Sutrakritanga (Philosophical Doctrines)", reference: "2", topicMessage: "Detailed discourses refuting rival philosophical systems and asserting Jain paths." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1604881991720-f91add269bed?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "An ancient stone carving of a tranquil Tirthankara in deep meditation, embodying complete detachment (Vairagya)."
-  },
-  {
-    key: "bhagavati_sutra",
-    title: "Bhagavati Sutra",
-    originalTitle: "भगवती सूत्र",
-    religion: "jainism",
-    description: "The largest of the Jain Agamas, presenting a vast, deep array of questions and answers covering cosmology, history, science, and spiritual paths.",
-    divisionsName: "Chapter",
-    divisionsCount: 41,
-    featuredPortions: [
-      { name: "Chapter 1: Salutations and Cosmos", reference: "1", topicMessage: "Opens with the sacred Navkar Mantra and moves into deep cosmological queries." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Sacred manuscripts preserved on handmade palm leaves, representing the preservation of wisdom."
-  },
+  ...JAINISM_BOOKS,
 
   // --- SIKHISM ---
   {
@@ -2219,3 +2101,105 @@ export function syncScriptureBooksWithChristianCanons(christianBooks: ScriptureB
 registerOrthodoxRegistryListener((updatedChristianBooks) => {
   syncScriptureBooksWithChristianCanons(updatedChristianBooks);
 });
+
+export function syncScriptureBooksWithJudaism() {
+  const filtered = SCRIPTURE_BOOKS.filter(b => b.religion !== "judaism" && b.faith !== "Judaism");
+  let buddhismIdx = filtered.findIndex(b => b.religion === "buddhism");
+  if (buddhismIdx === -1) {
+    buddhismIdx = filtered.length;
+  }
+  const preJudaism = filtered.slice(0, buddhismIdx);
+  const postJudaism = filtered.slice(buddhismIdx);
+  const combined = [...preJudaism, ...JUDAISM_BOOKS, ...postJudaism];
+
+  const jewishPrayersIdx = combined.findIndex(b => b.key === "jewish_prayers");
+  if (jewishPrayersIdx !== -1) {
+    combined.splice(jewishPrayersIdx + 1, 0, ...JUDAISM_PRAYER_BOOKS);
+  } else {
+    combined.push(...JUDAISM_PRAYER_BOOKS);
+  }
+
+  SCRIPTURE_BOOKS.length = 0;
+  SCRIPTURE_BOOKS.push(...combined);
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("scriptures-registry-updated"));
+  }
+}
+
+// Register listener to keep SCRIPTURE_BOOKS in sync with dynamic Judaism registry
+registerJudaismRegistryListener(() => {
+  syncScriptureBooksWithJudaism();
+});
+
+export function syncScriptureBooksWithBuddhism() {
+  const hasDynamicMahayana = BUDDHISM_BOOKS.some(
+    b => b.group === "Mahayana Sutras" || b.key.includes("mahayana") || Boolean(b.mahayanaSource)
+  );
+
+  // Filter out any existing dynamic Buddhism books
+  // Remove old static Lotus Sutra, Heart Sutra and Lalitavistara entries ONLY after the new ones load from Firestore
+  const filtered = SCRIPTURE_BOOKS.filter(b => {
+    if (b.paliSource || b.mahayanaSource || b.key.startsWith("buddhism_pali_") || b.key.startsWith("buddhism_mahayana_")) {
+      return false;
+    }
+    if (hasDynamicMahayana && (b.key === "lotus_sutra" || b.key === "heart_sutra" || b.key === "lalitavistara")) {
+      return false;
+    }
+    return true;
+  });
+
+  let buddhismIdx = filtered.findIndex(b => b.religion === "buddhism");
+  if (buddhismIdx === -1) {
+    buddhismIdx = filtered.length;
+  }
+  const preBuddhism = filtered.slice(0, buddhismIdx);
+  const postBuddhism = filtered.slice(buddhismIdx);
+  const combined = [...preBuddhism, ...BUDDHISM_BOOKS, ...postBuddhism];
+
+  SCRIPTURE_BOOKS.length = 0;
+  SCRIPTURE_BOOKS.push(...combined);
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("scriptures-registry-updated"));
+  }
+}
+
+// Register listener to keep SCRIPTURE_BOOKS in sync with dynamic Buddhism registry
+registerBuddhismRegistryListener(() => {
+  syncScriptureBooksWithBuddhism();
+});
+
+export function syncScriptureBooksWithJainism() {
+  const filtered = SCRIPTURE_BOOKS.filter(b => {
+    if (b.jainSource || b.key.startsWith("jainism_")) {
+      return false;
+    }
+    return true;
+  });
+
+  let jainismIdx = filtered.findIndex(b => b.religion === "jainism");
+  if (jainismIdx === -1) {
+    jainismIdx = filtered.findIndex(b => b.religion === "sikhism");
+  }
+  if (jainismIdx === -1) {
+    jainismIdx = filtered.length;
+  }
+  const preJainism = filtered.slice(0, jainismIdx);
+  const postJainism = filtered.slice(jainismIdx);
+  const combined = [...preJainism, ...JAINISM_BOOKS, ...postJainism];
+
+  SCRIPTURE_BOOKS.length = 0;
+  SCRIPTURE_BOOKS.push(...combined);
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("scriptures-registry-updated"));
+  }
+}
+
+// Register listener to keep SCRIPTURE_BOOKS in sync with dynamic Jainism registry
+registerJainismRegistryListener(() => {
+  syncScriptureBooksWithJainism();
+});
+
+

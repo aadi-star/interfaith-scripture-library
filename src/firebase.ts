@@ -1442,6 +1442,1102 @@ export async function fetchOrthodoxScripture(
   }
 }
 
+// Session and in-memory cache for Hebrew books metadata
+const hebrewBooksCache = new Map<string, any[]>();
+
+/**
+ * Reads collection(db, ...basePath) with safeGetDocs, sorts by Number(order) then name,
+ * and caches in a module-level Map and in sessionStorage under `heb_books_v1_${basePath.join("/")}`.
+ */
+export async function fetchHebrewBooks(basePath: string[]): Promise<any[]> {
+  const pathStr = basePath.join("/");
+  const cacheKey = `heb_books_v1_${pathStr}`;
+  if (hebrewBooksCache.has(cacheKey)) {
+    return hebrewBooksCache.get(cacheKey)!;
+  }
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      const stored = window.sessionStorage.getItem(cacheKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        hebrewBooksCache.set(cacheKey, parsed);
+        return parsed;
+      }
+    }
+  } catch (e) {
+    // sessionStorage optional
+  }
+
+  try {
+    const colRef = (collection as any)(db, ...basePath);
+    const snap = await safeGetDocs(colRef);
+    if (!snap || snap.empty) {
+      return [];
+    }
+
+    const books: any[] = snap.docs.map((d: any) => ({
+      id: d.id,
+      docId: d.id,
+      ...d.data()
+    }));
+
+    // Sort by Number(order), then by name
+    books.sort((a, b) => {
+      const aOrder = (a.order !== undefined && a.order !== null && !isNaN(Number(a.order))) ? Number(a.order) : null;
+      const bOrder = (b.order !== undefined && b.order !== null && !isNaN(Number(b.order))) ? Number(b.order) : null;
+
+      if (aOrder !== null && bOrder !== null) {
+        if (aOrder !== bOrder) {
+          return aOrder - bOrder;
+        }
+      } else if (aOrder !== null && bOrder === null) {
+        return -1;
+      } else if (aOrder === null && bOrder !== null) {
+        return 1;
+      }
+
+      const nameA = String(a.name || a.book_title || a.title || a.id || "").toLowerCase();
+      const nameB = String(b.name || b.book_title || b.title || b.id || "").toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
+
+    hebrewBooksCache.set(cacheKey, books);
+    try {
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        window.sessionStorage.setItem(cacheKey, JSON.stringify(books));
+      }
+    } catch (e) {
+      // sessionStorage optional
+    }
+
+    return books;
+  } catch (err) {
+    console.warn(`[Firestore] Failed to fetch Hebrew books for '${pathStr}':`, err);
+    return [];
+  }
+}
+
+/**
+ * Dedicated loader for Hebrew-only Jewish scriptures (Tanakh, Mishnah, Talmud, Prayers).
+ * Reads the book doc (using the cached list when present) and ONLY the single requested chapter doc:
+ * doc(db, ...basePath, docId, "chapters", String(chapter)). If that single get returns nothing, returns null.
+ */
+export async function fetchHebrewChapter(
+  basePath: string[],
+  docId: string,
+  chapter: number
+): Promise<any | null> {
+  try {
+    const pathStr = basePath.join("/");
+    const booksCacheKey = `heb_books_v1_${pathStr}`;
+    let bookData: any = null;
+
+    // Use cached list when present
+    if (hebrewBooksCache.has(booksCacheKey)) {
+      const list = hebrewBooksCache.get(booksCacheKey)!;
+      bookData = list.find((b: any) => b.id === docId || b.docId === docId);
+    }
+    if (!bookData && typeof window !== "undefined" && window.sessionStorage) {
+      try {
+        const stored = window.sessionStorage.getItem(booksCacheKey);
+        if (stored) {
+          const list = JSON.parse(stored);
+          bookData = list.find((b: any) => b.id === docId || b.docId === docId);
+        }
+      } catch (e) {
+        // sessionStorage optional
+      }
+    }
+    if (!bookData) {
+      const bookRef = (doc as any)(db, ...basePath, docId);
+      const bookSnap = await safeGetDoc(bookRef);
+      if (bookSnap && bookSnap.exists()) {
+        bookData = { id: bookSnap.id, docId: bookSnap.id, ...bookSnap.data() };
+      } else {
+        bookData = { id: docId, docId };
+      }
+    }
+
+    // Read ONLY the chapter doc doc(db, ...basePath, docId, "chapters", String(chapter))
+    const chRef = (doc as any)(db, ...basePath, docId, "chapters", String(chapter));
+    const chSnap = await safeGetDoc(chRef);
+    if (!chSnap || !chSnap.exists()) {
+      return null;
+    }
+    const chData = chSnap.data() || {};
+
+    const rawVerses = Array.isArray(chData.verses) ? chData.verses : [];
+    const sortedVerses = [...rawVerses].sort((a: any, b: any) => {
+      const vA = Number(a.verse !== undefined ? a.verse : 0);
+      const vB = Number(b.verse !== undefined ? b.verse : 0);
+      return vA - vB;
+    });
+
+    const formattedVerses = sortedVerses.map((v: any, idx: number) => {
+      const vNum = v.verse !== undefined ? v.verse : idx + 1;
+      return {
+        number: String(vNum),
+        text: v.text,
+        originalText: v.text,
+        translation: v.text,
+        transliteration: "",
+        cross_refs: [],
+        notes: [],
+        has_annotation: false,
+        html: v.html,
+        textNoCantillation: v.textNoCantillation,
+        textConsonantal: v.textConsonantal,
+        markers: v.markers,
+        ketivQere: v.ketivQere,
+        editorialVariants: v.editorialVariants
+      };
+    });
+
+    const targetChNum = Number(chapter);
+    const totalChapters = Number(bookData.chapterCount || chData.chapterCount || chapter || 1);
+    const chapterList = Array.from({ length: totalChapters }, (_, i) => i + 1);
+
+    const bTitle = bookData.book_title || bookData.name || docId;
+    const bTitleHebrew = bookData.hebrew_title || bookData.title_ar || "";
+    const chTitle = chData.title !== undefined ? chData.title : (chData.dafLabel || "");
+    const chTitleHebrew = chData.titleHebrew !== undefined ? chData.titleHebrew : "";
+    const groupVal = bookData.group || chData.group || "";
+    const langVal = chData.language || bookData.language || "Hebrew";
+    const isArabic = String(langVal).toLowerCase() === "arabic";
+    const creditVal = bookData.credit || chData.credit || "";
+    const licenseVal = bookData.license || chData.license || "";
+    const srcVerVal = bookData.sourceVersion || chData.sourceVersion || "";
+    const srcUrlVal = bookData.sourceUrl || chData.sourceUrl || "";
+
+    const notes = chData.notes ?? bookData.notes ?? "";
+    const isPartial = Boolean(chData.isPartial ?? bookData.isPartial ?? false);
+    const translationMethod = srcVerVal || `Traditional ${langVal} Text`;
+    const translation = srcVerVal || `${langVal} Text`;
+    const source = srcUrlVal || srcVerVal;
+    const buildId = chData.buildId ?? bookData.buildId ?? "";
+
+    const chapters = [
+      {
+        id: String(chapter),
+        chapter: targetChNum,
+        verseCount: chData.verseCount ?? formattedVerses.length,
+        notes: chData.notes || "",
+        verses: sortedVerses
+      }
+    ];
+
+    return {
+      docId,
+      id: docId,
+      name: bTitle,
+      canonicalBook: bookData.traditionalBook || bookData.canonicalBook || bTitle,
+      testament: bookData.testament,
+      group: groupVal,
+      order: bookData.order,
+      chapterCount: totalChapters,
+      chapter: targetChNum,
+      chapterNumber: targetChNum,
+      notes,
+      isPartial,
+      translationMethod,
+      language: langVal,
+      translation,
+      source,
+      buildId,
+      chapters,
+      chapterList,
+      verses: formattedVerses,
+      rawVerses: sortedVerses,
+      introSummary: chData.summary || bookData.description || `Sacred ${langVal} text of ${bTitle}${bTitleHebrew ? ` (${bTitleHebrew})` : ""}, Chapter ${targetChNum}.`,
+      summary: chData.summary || "",
+      summary_notes: chData.summary_notes || [],
+      commentary: `${bTitle}${bTitleHebrew ? ` (${bTitleHebrew})` : ""} — ${chTitle ? `${chTitle} ` : ""}Chapter ${targetChNum}`,
+        interfaithParallels: isArabic
+  ? [{
+      religion: "islam",
+      source: "Hadith literature",
+      similarity: "Prophetic guidance on faith, worship, ethics and daily conduct, preserved through chains of narrators.",
+      lesson: "Sincere intention and consistent good conduct are central to a life of faith."
+    }]
+  : [{
+      religion: "judaism",
+      source: "Torah & Tanakh",
+      similarity: "Covenantal faithfulness, ethical monotheism, and sacred study of the Divine word.",
+      lesson: "Torah study brings wisdom, peace, and righteous action to everyday life."
+    }],
+      hebrewOnly: true,
+      isRtl: true,
+      bookTitle: bTitle,
+      bookTitleHebrew: bTitleHebrew,
+      chapterTitle: chTitle,
+      chapterTitleHebrew: chTitleHebrew,
+      credit: creditVal,
+      license: licenseVal,
+      sourceVersion: srcVerVal,
+      sourceUrl: srcUrlVal
+    };
+  } catch (err) {
+    console.warn(`[Firestore] Failed to fetch Hebrew chapter '${chapter}' for '${docId}':`, err);
+    return null;
+  }
+}
+
+// Session and in-memory cache for Pali Canon books metadata
+const paliBooksCache = new Map<string, any[]>();
+
+/**
+ * Reads collection Holy Scripture Books / Buddhism / Pali Canon with safeGetDocs,
+ * sorts by Number(order) ascending then name, and caches in a module-level Map and in sessionStorage.
+ */
+export async function fetchPaliBooks(): Promise<any[]> {
+  const cacheKey = "pali_books_v2";
+  if (paliBooksCache.has(cacheKey)) {
+    return paliBooksCache.get(cacheKey)!;
+  }
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      const stored = window.sessionStorage.getItem(cacheKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        paliBooksCache.set(cacheKey, parsed);
+        return parsed;
+      }
+    }
+  } catch (e) {
+    // sessionStorage optional
+  }
+
+  try {
+    const colRef = (collection as any)(db, "Holy Scripture Books", "Buddhism", "Pali Canon");
+    const snap = await safeGetDocs(colRef);
+    if (!snap || snap.empty) {
+      return [];
+    }
+
+    const books: any[] = snap.docs.map((d: any) => ({
+      id: d.id,
+      docId: d.id,
+      ...d.data()
+    }));
+
+    // Sort by Number(order), then by name
+    books.sort((a, b) => {
+      const aOrder = (a.order !== undefined && a.order !== null && !isNaN(Number(a.order))) ? Number(a.order) : null;
+      const bOrder = (b.order !== undefined && b.order !== null && !isNaN(Number(b.order))) ? Number(b.order) : null;
+
+      if (aOrder !== null && bOrder !== null) {
+        if (aOrder !== bOrder) {
+          return aOrder - bOrder;
+        }
+      } else if (aOrder !== null && bOrder === null) {
+        return -1;
+      } else if (aOrder === null && bOrder !== null) {
+        return 1;
+      }
+
+      const nameA = String(a.name || a.book_title || a.title || a.id || "").toLowerCase();
+      const nameB = String(b.name || b.book_title || b.title || b.id || "").toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
+
+    paliBooksCache.set(cacheKey, books);
+    try {
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        window.sessionStorage.setItem(cacheKey, JSON.stringify(books));
+      }
+    } catch (e) {
+      // sessionStorage optional
+    }
+
+    return books;
+  } catch (err) {
+    console.warn("[Firestore] Failed to fetch Pali Canon books:", err);
+    return [];
+  }
+}
+
+// Cache for Mahayana Sutras
+const mahayanaBooksCache = new Map<string, any[]>();
+
+/**
+ * Dedicated loader for Mahayana Buddhist Sutras.
+ * Reads collection Holy Scripture Books / Buddhism / Mahayana Sutras,
+ * sorts by Number(order) ascending then name, and caches in a module-level Map and in sessionStorage.
+ */
+export async function fetchMahayanaBooks(): Promise<any[]> {
+  const cacheKey = "mahayana_books_v2";
+  if (mahayanaBooksCache.has(cacheKey)) {
+    return mahayanaBooksCache.get(cacheKey)!;
+  }
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      const stored = window.sessionStorage.getItem(cacheKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        mahayanaBooksCache.set(cacheKey, parsed);
+        return parsed;
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const colRef = (collection as any)(db, "Holy Scripture Books", "Buddhism", "Mahayana Sutras");
+    const snap = await safeGetDocs(colRef);
+    if (!snap || snap.empty) {
+      return [];
+    }
+
+    const books: any[] = snap.docs.map((d: any) => ({
+      id: d.id,
+      docId: d.id,
+      ...d.data()
+    }));
+
+    // Sort by Number(order), then by name
+    books.sort((a, b) => {
+      const aOrder = (a.order !== undefined && a.order !== null && !isNaN(Number(a.order))) ? Number(a.order) : null;
+      const bOrder = (b.order !== undefined && b.order !== null && !isNaN(Number(b.order))) ? Number(b.order) : null;
+
+      if (aOrder !== null && bOrder !== null) {
+        if (aOrder !== bOrder) {
+          return aOrder - bOrder;
+        }
+      } else if (aOrder !== null && bOrder === null) {
+        return -1;
+      } else if (aOrder === null && bOrder !== null) {
+        return 1;
+      }
+
+      const nameA = String(a.name || a.book_title || a.title || a.id || "").toLowerCase();
+      const nameB = String(b.name || b.book_title || b.title || b.id || "").toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
+
+    mahayanaBooksCache.set(cacheKey, books);
+    try {
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        window.sessionStorage.setItem(cacheKey, JSON.stringify(books));
+      }
+    } catch (e) {}
+
+    return books;
+  } catch (err) {
+    console.warn("[Firestore] Failed to fetch Mahayana Sutras books:", err);
+    return [];
+  }
+}
+
+/**
+ * Dedicated loader for Mahayana Buddhist Sutras chapters.
+ * Reads Holy Scripture Books / Buddhism / Mahayana Sutras / {docId} / chapters / {chapter}.
+ * These books store English as the main chapter text with no translations subcollection.
+ */
+export async function fetchMahayanaChapter(
+  docId: string,
+  chapter: number
+): Promise<any | null> {
+  try {
+    let bookData: any = null;
+    if (mahayanaBooksCache.has("mahayana_books_v2")) {
+      const list = mahayanaBooksCache.get("mahayana_books_v2")!;
+      bookData = list.find((b: any) => b.id === docId || b.docId === docId || b.title === docId || b.book_title === docId);
+    }
+    if (!bookData && typeof window !== "undefined" && window.sessionStorage) {
+      try {
+        const stored = window.sessionStorage.getItem("mahayana_books_v2");
+        if (stored) {
+          const list = JSON.parse(stored);
+          bookData = list.find((b: any) => b.id === docId || b.docId === docId || b.title === docId || b.book_title === docId);
+        }
+      } catch (e) {}
+    }
+
+    if (!bookData) {
+      const bookRef = (doc as any)(db, "Holy Scripture Books", "Buddhism", "Mahayana Sutras", docId);
+      const bookSnap = await safeGetDoc(bookRef);
+      if (bookSnap && bookSnap.exists()) {
+        bookData = { id: bookSnap.id, docId: bookSnap.id, ...bookSnap.data() };
+      } else {
+        bookData = { id: docId, docId };
+      }
+    }
+
+    // Read chapter doc
+    const chRef = (doc as any)(db, "Holy Scripture Books", "Buddhism", "Mahayana Sutras", docId, "chapters", String(chapter));
+    const chSnap = await safeGetDoc(chRef);
+    if (!chSnap || !chSnap.exists()) {
+      return null;
+    }
+    const chData = chSnap.data() || {};
+
+    const rawVerses = Array.isArray(chData.verses) ? chData.verses : [];
+    const sortedVerses = [...rawVerses].sort((a: any, b: any) => {
+      const vA = Number(a.verse !== undefined ? a.verse : 0);
+      const vB = Number(b.verse !== undefined ? b.verse : 0);
+      return vA - vB;
+    });
+
+    const formattedVerses = sortedVerses.map((pv: any, idx: number) => {
+      const vNum = pv.verse !== undefined ? pv.verse : idx + 1;
+      const vText = pv.text || "";
+      return {
+        number: String(vNum),
+        verse_number: Number(vNum),
+        page: pv.page !== undefined && pv.page !== null ? pv.page : undefined,
+        text: vText,
+        originalText: vText,
+        translation: vText,
+        transliteration: "",
+        ref: pv.ref || "",
+        title: pv.title || "",
+        cross_refs: [],
+        notes: [],
+        has_annotation: false
+      };
+    });
+
+    const targetChNum = Number(chapter);
+    const totalChapters = Number(bookData.chapterCount || chData.chapterCount || (Array.isArray(bookData.chapterTitles) ? bookData.chapterTitles.length : targetChNum) || 1);
+    const chapterList = Array.from({ length: totalChapters }, (_, i) => i + 1);
+
+    const chapterTitles: string[] = Array.isArray(bookData.chapterTitles)
+      ? bookData.chapterTitles.map((t: any) => (typeof t === "string" ? t : (t.title || t.name || t.chapter_title || JSON.stringify(t))))
+      : Array.from({ length: totalChapters }, (_, i) => `Chapter ${i + 1}`);
+
+    const bTitle = bookData.book_title || bookData.title || bookData.name || docId;
+    const bTitleOrig = bookData.title_original || "";
+    const chTitle = chData.title || (chapterTitles && chapterTitles[targetChNum - 1]) || `Chapter ${targetChNum}`;
+    const groupVal = bookData.group || "Mahayana Sutras";
+
+    const language = chData.language || bookData.language || "English";
+    const isSanskrit =
+      language.toLowerCase() === "sanskrit" ||
+      String(chData.script || bookData.script || "").toLowerCase() === "devanagari" ||
+      String(chData.text_language || bookData.text_language || "").toLowerCase() === "san";
+
+    // Translator, credit, quality and license from chapter fields (fallback to book)
+    const translator = chData.translator || bookData.translator || (isSanskrit ? "" : (bookData.attribution || "English Translation"));
+    const license = chData.license || bookData.license || "Public domain";
+    const source = chData.source || bookData.source || (isSanskrit ? "Sanskrit Mahayana Edition" : "Sacred Books of the East");
+    const sourceUrl = chData.source_url || bookData.source_url || bookData.sourceUrl || "";
+    const textQuality = chData.text_quality || bookData.text_quality || "";
+    const credit = bookData.credit || chData.attribution || bookData.attribution || (translator ? `English translation by ${translator}` : source);
+
+    const chapters = [
+      {
+        id: String(chapter),
+        chapter: targetChNum,
+        verseCount: chData.verseCount ?? formattedVerses.length,
+        notes: chData.notes || "",
+        verses: sortedVerses
+      }
+    ];
+
+    console.log(`[Buddhism] Book opened: ${bTitle}, loaded chapter ${chapter} (${formattedVerses.length} verses)`);
+
+    return {
+      docId,
+      id: docId,
+      name: bTitle,
+      bookTitle: bTitle,
+      canonicalBook: bTitle,
+      group: groupVal,
+      order: bookData.order,
+      chapterCount: totalChapters,
+      chapter: targetChNum,
+      chapterNumber: targetChNum,
+      chapterTitle: chTitle,
+      chapterTitles,
+      title_sanskrit: chData.title_sanskrit || undefined,
+      notes: chData.notes || "",
+      isPartial: false,
+      translationMethod: isSanskrit ? `${language} Text (${chData.script || "Devanagari"})` : `English Translation by ${translator}`,
+      language,
+      script: chData.script || bookData.script || (isSanskrit ? "Devanagari" : undefined),
+      text_quality: textQuality || undefined,
+      ocr: chData.ocr ?? bookData.ocr,
+      proofread: chData.proofread ?? bookData.proofread,
+      translation: source,
+      translator: translator || undefined,
+      translationAuthor: translator || undefined,
+      license,
+      translationLicense: license,
+      source,
+      sourceUrl,
+      sourceVersion: bookData.sourceVersion || source,
+      buildId: "",
+      chapters,
+      chapterList,
+      verses: formattedVerses,
+      rawVerses: sortedVerses,
+      introSummary: chData.summary || bookData.description || `Mahayana Buddhist scripture from ${bTitle}, ${chTitle}.`,
+      summary: chData.summary || "",
+      summary_notes: chData.summary_notes || [],
+      commentary: `${bTitle}${bTitleOrig ? ` (${bTitleOrig})` : ""} — ${chTitle}`,
+      interfaithParallels: [
+        {
+          religion: "buddhism",
+          source: "Prajñāpāramitā & Lotus Sutra",
+          similarity: "Universal compassion, non-dual emptiness (Śūnyatā), and the Bodhisattva ideal of liberating all living beings.",
+          lesson: "True wisdom sees beyond superficial duality and embraces unconditional compassion for all beings."
+        }
+      ],
+      paliCanon: false,
+      mahayanaSutra: true,
+      hasTranslation: !isSanskrit,
+      credit
+    };
+  } catch (err) {
+    console.warn(`[Firestore] Failed to fetch Mahayana chapter '${chapter}' for '${docId}':`, err);
+    return null;
+  }
+}
+
+/**
+ * Dedicated loader for Pali Canon Buddhist scriptures.
+ * Reads Holy Scripture Books / Buddhism / Pali Canon / {docId} / chapters / {chapter}
+ * and translations / en-sujato subcollection doc.
+ */
+export async function fetchPaliChapter(
+  docId: string,
+  chapter: number
+): Promise<any | null> {
+  try {
+    let bookData: any = null;
+
+    // Use cached list when present
+    if (paliBooksCache.has("pali_books_v2")) {
+      const list = paliBooksCache.get("pali_books_v2")!;
+      bookData = list.find((b: any) => b.id === docId || b.docId === docId);
+    }
+    if (!bookData && typeof window !== "undefined" && window.sessionStorage) {
+      try {
+        const stored = window.sessionStorage.getItem("pali_books_v2");
+        if (stored) {
+          const list = JSON.parse(stored);
+          bookData = list.find((b: any) => b.id === docId || b.docId === docId);
+        }
+      } catch (e) {}
+    }
+
+    if (!bookData) {
+      const bookRef = (doc as any)(db, "Holy Scripture Books", "Buddhism", "Pali Canon", docId);
+      const bookSnap = await safeGetDoc(bookRef);
+      if (bookSnap && bookSnap.exists()) {
+        bookData = { id: bookSnap.id, docId: bookSnap.id, ...bookSnap.data() };
+      } else {
+        bookData = { id: docId, docId };
+      }
+    }
+
+    // Read chapter doc doc(db, "Holy Scripture Books", "Buddhism", "Pali Canon", docId, "chapters", String(chapter))
+    const chRef = (doc as any)(db, "Holy Scripture Books", "Buddhism", "Pali Canon", docId, "chapters", String(chapter));
+    const chSnap = await safeGetDoc(chRef);
+    if (!chSnap || !chSnap.exists()) {
+      return null;
+    }
+    const chData = chSnap.data() || {};
+
+    // Read English translation doc (translations/en-sujato)
+    let transData: any = null;
+    try {
+      const transRef = (doc as any)(db, "Holy Scripture Books", "Buddhism", "Pali Canon", docId, "chapters", String(chapter), "translations", "en-sujato");
+      const transSnap = await safeGetDoc(transRef);
+      if (transSnap && transSnap.exists()) {
+        transData = transSnap.data();
+      }
+    } catch (tErr) {
+      // Translation doc optional
+    }
+
+    const rawVerses = Array.isArray(chData.verses) ? chData.verses : [];
+    const sortedVerses = [...rawVerses].sort((a: any, b: any) => {
+      const vA = Number(a.verse !== undefined ? a.verse : 0);
+      const vB = Number(b.verse !== undefined ? b.verse : 0);
+      return vA - vB;
+    });
+
+    const transVerses = Array.isArray(transData?.verses) ? transData.verses : [];
+    const transMap = new Map<number, any>();
+    for (const tv of transVerses) {
+      if (tv.verse !== undefined) {
+        transMap.set(Number(tv.verse), tv);
+      }
+    }
+
+    const formattedVerses = sortedVerses.map((pv: any, idx: number) => {
+      const vNum = pv.verse !== undefined ? pv.verse : idx + 1;
+      const tv = transMap.get(Number(vNum));
+      return {
+        number: String(vNum),
+        verse_number: Number(vNum),
+        text: pv.text || "",
+        originalText: pv.text || "",
+        translation: tv?.text || "",
+        transliteration: "",
+        ref: pv.ref || "",
+        title: pv.title || tv?.title || "",
+        cross_refs: [],
+        notes: [],
+        has_annotation: false
+      };
+    });
+
+    const targetChNum = Number(chapter);
+    const totalChapters = Number(bookData.chapterCount || chData.chapterCount || (Array.isArray(bookData.chapterTitles) ? bookData.chapterTitles.length : targetChNum) || 1);
+    const chapterList = Array.from({ length: totalChapters }, (_, i) => i + 1);
+
+    const chapterTitles: string[] = Array.isArray(bookData.chapterTitles)
+      ? bookData.chapterTitles.map((t: any) => (typeof t === "string" ? t : (t.title || t.name || JSON.stringify(t))))
+      : Array.from({ length: totalChapters }, (_, i) => `Chapter ${i + 1}`);
+
+    const bTitle = bookData.book_title || bookData.title || bookData.name || docId;
+    const bTitlePali = bookData.pali_title || bookData.title_pali || "";
+    const chTitle = chData.title || (chapterTitles && chapterTitles[targetChNum - 1]) || `Chapter ${targetChNum}`;
+    const groupVal = bookData.group || "Pali Canon";
+    const hasTranslation = Boolean(transData && formattedVerses.some(v => v.translation && v.translation.trim().length > 0));
+    const translationAuthor = transData?.translator || transData?.author || "Bhikkhu Sujato";
+    const translationLicense = transData?.license || "CC0 1.0 (public domain dedication)";
+
+    const chapters = [
+      {
+        id: String(chapter),
+        chapter: targetChNum,
+        verseCount: chData.verseCount ?? formattedVerses.length,
+        notes: chData.notes || "",
+        verses: sortedVerses
+      }
+    ];
+
+    return {
+      docId,
+      id: docId,
+      name: bTitle,
+      bookTitle: bTitle,
+      canonicalBook: bTitle,
+      group: groupVal,
+      order: bookData.order,
+      chapterCount: totalChapters,
+      chapter: targetChNum,
+      chapterNumber: targetChNum,
+      chapterTitle: chTitle,
+      chapterTitles,
+      notes: chData.notes || "",
+      isPartial: false,
+      translationMethod: hasTranslation ? `English Translation by ${translationAuthor}` : "Pali Traditional Text",
+      language: hasTranslation ? "Pali / English" : "Pali",
+      translation: hasTranslation ? "English Translation" : "Pali Text",
+      source: transData?.source || bookData.source || bookData.sourceUrl || "SuttaCentral (Pali Text Society)",
+      buildId: "",
+      chapters,
+      chapterList,
+      verses: formattedVerses,
+      rawVerses: sortedVerses,
+      introSummary: chData.summary || bookData.description || `Pali Canon Buddhist scripture from ${bTitle}, ${chTitle}.`,
+      summary: chData.summary || "",
+      summary_notes: chData.summary_notes || [],
+      commentary: `${bTitle}${bTitlePali ? ` (${bTitlePali})` : ""} — ${chTitle}`,
+      interfaithParallels: [
+        {
+          religion: "buddhism",
+          source: "Dhammapada & Nikayas",
+          similarity: "Mindfulness, ethical discipline, loving-kindness (Metta), and releasing craving to achieve liberation.",
+          lesson: "Right mindfulness and compassionate conduct dissolve sorrow and lead to inner peace."
+        }
+      ],
+      paliCanon: true,
+      hasTranslation,
+      translationAuthor,
+      translationLicense,
+      credit: bookData.credit || "SuttaCentral (Pali Text Society)",
+      license: bookData.license || translationLicense,
+      sourceVersion: bookData.sourceVersion || "Pali Text Society",
+      sourceUrl: bookData.sourceUrl || "https://suttacentral.net"
+    };
+  } catch (err) {
+    console.warn(`[Firestore] Failed to fetch Pali chapter '${chapter}' for '${docId}':`, err);
+    return null;
+  }
+}
+
+export const JAINISM_GROUP_SUBCOLLECTIONS = [
+  "Svetambara Agamas",
+  "Jain Narrative and Poetry",
+  "Jain Philosophy",
+  "Pan-Jain Texts",
+  "Pre-Jain Texts"
+] as const;
+
+// Cache for Jainism Books
+const jainismBooksCache = new Map<string, any[]>();
+
+/**
+ * Dedicated loader for Jainism sacred texts.
+ * Reads all group subcollections under Holy Scripture Books / Jainism / {group},
+ * preserves exact document IDs, sorts by Number(order) ascending then name,
+ * and caches in a module-level Map and sessionStorage.
+ */
+export async function fetchJainismBooks(): Promise<any[]> {
+  const cacheKey = "jainism_books_v2";
+  if (jainismBooksCache.has(cacheKey)) {
+    return jainismBooksCache.get(cacheKey)!;
+  }
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      const stored = window.sessionStorage.getItem(cacheKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        jainismBooksCache.set(cacheKey, parsed);
+        return parsed;
+      }
+    }
+  } catch (e) {
+    // sessionStorage optional
+  }
+
+  try {
+    const groupResults = await Promise.all(
+      JAINISM_GROUP_SUBCOLLECTIONS.map(async (groupName) => {
+        try {
+          const colRef = (collection as any)(db, "Holy Scripture Books", "Jainism", groupName);
+          const snap = await safeGetDocs(colRef);
+          if (!snap || snap.empty) return [];
+          return snap.docs.map((d: any) => {
+            const data = d.data() || {};
+            return {
+              id: d.id,
+              docId: d.id,
+              ...data,
+              group: data.group || groupName,
+              _collectionGroup: groupName
+            };
+          });
+        } catch (err) {
+          console.warn(`[Firestore] Failed to fetch Jainism group '${groupName}':`, err);
+          return [];
+        }
+      })
+    );
+
+    const books: any[] = groupResults.flat().filter((b: any) => {
+      const idLower = String(b.id || b.docId || "").toLowerCase();
+      const titleLower = String(b.title || b.name || b.book_title || "").toLowerCase();
+      if (
+        idLower.includes("abhidhamma") ||
+        titleLower.includes("abhidhamma") ||
+        idLower === "bhagavati sutra" ||
+        titleLower === "bhagavati sutra" ||
+        idLower === "jain agamas (canonical)" ||
+        titleLower === "jain agamas (canonical)"
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    // Sort by group minOrder / Number(order), then by name
+    books.sort((a, b) => {
+      const aOrder = (a.order !== undefined && a.order !== null && !isNaN(Number(a.order))) ? Number(a.order) : null;
+      const bOrder = (b.order !== undefined && b.order !== null && !isNaN(Number(b.order))) ? Number(b.order) : null;
+
+      if (aOrder !== null && bOrder !== null) {
+        if (aOrder !== bOrder) {
+          return aOrder - bOrder;
+        }
+      } else if (aOrder !== null && bOrder === null) {
+        return -1;
+      } else if (aOrder === null && bOrder !== null) {
+        return 1;
+      }
+
+      const nameA = String(a.name || a.book_title || a.title || a.id || "").toLowerCase();
+      const nameB = String(b.name || b.book_title || b.title || b.id || "").toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
+
+    jainismBooksCache.set(cacheKey, books);
+    try {
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        window.sessionStorage.setItem(cacheKey, JSON.stringify(books));
+      }
+    } catch (e) {
+      // sessionStorage optional
+    }
+
+    return books;
+  } catch (err) {
+    console.warn("[Firestore] Failed to fetch Jainism books:", err);
+    return [];
+  }
+}
+
+/**
+ * Dedicated loader for Jainism chapter documents.
+ * Reads Holy Scripture Books / Jainism / {group} / {docId} / chapters / {chapter}.
+ * Preserves exact docId (with parentheses/spaces), sorts verses numerically by Number(v.verse),
+ * and surfaces optional verse & chapter metadata fields.
+ */
+export async function fetchJainismChapter(
+  group: string,
+  docId: string,
+  chapter: number
+): Promise<any | null> {
+  try {
+    let bookData: any = null;
+    let resolvedGroup = group;
+
+    const normStr = (s: string) =>
+      String(s || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+
+    const matchJainDoc = (list: any[], target: string, grpFilter?: string) => {
+      const exact = list.find(
+        (b: any) =>
+          (b.id === target || b.docId === target || b.title === target || b.book_title === target) &&
+          (!grpFilter || b.group === grpFilter || b._collectionGroup === grpFilter)
+      ) || list.find((b: any) => b.id === target || b.docId === target || b.title === target || b.book_title === target);
+      if (exact) return exact;
+
+      const normTarget = normStr(target).replace(/^jainism/, "");
+      return list.find((b: any) => {
+        if (grpFilter && b.group !== grpFilter && b._collectionGroup !== grpFilter) return false;
+        const bId = String(b.id || b.docId || "");
+        const bTitle = String(b.title || b.book_title || b.name || bId);
+        if (normStr(bId) === normTarget || normStr(bTitle) === normTarget) return true;
+        const parenMatch = bTitle.match(/^(.*?)\s*\((.*?)\)$/);
+        if (parenMatch) {
+          if (normStr(parenMatch[1]) === normTarget || normStr(parenMatch[2]) === normTarget) return true;
+          const subParts = parenMatch[2].split(",").map(p => normStr(p)).filter(Boolean);
+          if (subParts.includes(normTarget)) return true;
+        }
+        return false;
+      });
+    };
+
+    if (jainismBooksCache.has("jainism_books_v2")) {
+      const list = jainismBooksCache.get("jainism_books_v2")!;
+      bookData = matchJainDoc(list, docId, resolvedGroup) || matchJainDoc(list, docId);
+    }
+
+    if (!bookData && typeof window !== "undefined" && window.sessionStorage) {
+      try {
+        const stored = window.sessionStorage.getItem("jainism_books_v2");
+        if (stored) {
+          const list = JSON.parse(stored);
+          bookData = matchJainDoc(list, docId, resolvedGroup) || matchJainDoc(list, docId);
+        }
+      } catch (e) {}
+    }
+
+    if (bookData && bookData._collectionGroup) {
+      resolvedGroup = bookData._collectionGroup;
+    } else if (bookData && !resolvedGroup) {
+      resolvedGroup = bookData.group || "";
+    }
+
+    if (!bookData || !resolvedGroup) {
+      const allBooks = await fetchJainismBooks();
+      const matched = matchJainDoc(allBooks, docId, resolvedGroup) || matchJainDoc(allBooks, docId);
+      if (matched) {
+        bookData = matched;
+        resolvedGroup = bookData._collectionGroup || bookData.group || resolvedGroup;
+      }
+    }
+
+    if (!resolvedGroup) {
+      resolvedGroup = "Svetambara Agamas";
+    }
+
+    const exactDocId = bookData?.docId || bookData?.id || docId;
+
+    if (!bookData) {
+      const bookRef = (doc as any)(db, "Holy Scripture Books", "Jainism", resolvedGroup, exactDocId);
+      const bookSnap = await safeGetDoc(bookRef);
+      if (bookSnap && bookSnap.exists()) {
+        bookData = { id: bookSnap.id, docId: bookSnap.id, ...bookSnap.data() };
+      } else {
+        bookData = { id: exactDocId, docId: exactDocId, group: resolvedGroup };
+      }
+    }
+
+    let chRef = (doc as any)(db, "Holy Scripture Books", "Jainism", resolvedGroup, exactDocId, "chapters", String(chapter));
+    let chSnap = await safeGetDoc(chRef);
+    if (!chSnap || !chSnap.exists()) {
+      // Fallback across candidate group subcollections if Firestore stores this book under another group name (e.g. Pre-Jain Texts vs Pan-Jain Texts)
+      for (const candidateGroup of JAINISM_GROUP_SUBCOLLECTIONS) {
+        if (candidateGroup === resolvedGroup) continue;
+        const altChRef = (doc as any)(db, "Holy Scripture Books", "Jainism", candidateGroup, exactDocId, "chapters", String(chapter));
+        const altChSnap = await safeGetDoc(altChRef);
+        if (altChSnap && altChSnap.exists()) {
+          resolvedGroup = candidateGroup;
+          chSnap = altChSnap;
+          const altBookRef = (doc as any)(db, "Holy Scripture Books", "Jainism", candidateGroup, exactDocId);
+          const altBookSnap = await safeGetDoc(altBookRef);
+          if (altBookSnap && altBookSnap.exists()) {
+            bookData = { id: altBookSnap.id, docId: altBookSnap.id, _collectionGroup: candidateGroup, ...altBookSnap.data() };
+          }
+          break;
+        }
+      }
+    }
+    if (!chSnap || !chSnap.exists()) {
+      return null;
+    }
+    const chData = chSnap.data() || {};
+
+    const rawVerses = Array.isArray(chData.verses) ? chData.verses : [];
+    const sortedVerses = [...rawVerses].sort((a: any, b: any) => {
+      const vA = Number(a.verse !== undefined ? a.verse : 0);
+      const vB = Number(b.verse !== undefined ? b.verse : 0);
+      return vA - vB;
+    });
+
+    const formattedVerses = sortedVerses.map((jv: any, idx: number) => {
+      const vNum = jv.verse !== undefined ? jv.verse : idx + 1;
+      const vText = typeof jv.text === "string" ? jv.text : String(jv.text || "");
+      return {
+        number: String(vNum),
+        verse_number: Number(vNum),
+        text: vText,
+        originalText: vText,
+        translation: vText,
+        transliteration: "",
+        ref: jv.ref || "",
+        kind: jv.kind || undefined,
+        section: jv.section || "",
+        section_title: jv.section_title || "",
+        commentary: jv.commentary || "",
+        footnotes: Array.isArray(jv.footnotes) ? jv.footnotes : (jv.footnotes ? [jv.footnotes] : undefined),
+        title: jv.title || "",
+        cross_refs: [],
+        notes: [],
+        has_annotation: Boolean(jv.commentary || (Array.isArray(jv.footnotes) && jv.footnotes.length > 0))
+      };
+    });
+
+    const targetChNum = Number(chapter);
+    const totalChapters = Number(
+      bookData.chapterCount ||
+      chData.chapterCount ||
+      (Array.isArray(bookData.chapterTitles) ? bookData.chapterTitles.length : targetChNum) ||
+      1
+    );
+    const chapterList = Array.from({ length: totalChapters }, (_, i) => i + 1);
+
+    const chapterTitles: string[] = Array.isArray(bookData.chapterTitles)
+      ? bookData.chapterTitles.map((t: any) => (typeof t === "string" ? t : (t.title || t.name || t.chapter_title || JSON.stringify(t))))
+      : Array.from({ length: totalChapters }, (_, i) => `Chapter ${i + 1}`);
+
+    const bTitle = bookData.book_title || bookData.title || bookData.name || exactDocId;
+    const bTitleOrig = bookData.title_original || "";
+    const chTitle = chData.title || (chapterTitles && chapterTitles[targetChNum - 1]) || `Chapter ${targetChNum}`;
+    const groupVal = bookData.group || resolvedGroup;
+
+    const language = chData.language || bookData.language || "English";
+    const license = chData.license || bookData.license || "Public domain";
+    const source = chData.source || bookData.sourceVersion || bookData.source || "Sacred Jain Texts";
+    const sourceUrl = chData.source_url || bookData.sourceUrl || bookData.source_url || "";
+    const translator = chData.translator || bookData.translator || "";
+    const textQuality = chData.text_quality || bookData.text_quality || "";
+
+    const chapters = [
+      {
+        id: String(chapter),
+        chapter: targetChNum,
+        verseCount: chData.verseCount ?? formattedVerses.length,
+        notes: Array.isArray(chData.notes) ? chData.notes.join("\n") : (chData.notes || ""),
+        verses: sortedVerses
+      }
+    ];
+
+    const chapterNotes: string[] | undefined = Array.isArray(chData.notes)
+      ? chData.notes
+      : (typeof chData.notes === "string" && chData.notes.trim() ? [chData.notes] : undefined);
+
+    const colophon: string[] | undefined = Array.isArray(chData.colophon)
+      ? chData.colophon
+      : (typeof chData.colophon === "string" && chData.colophon.trim() ? [chData.colophon] : undefined);
+
+    const introFootnotes = Array.isArray(chData.intro_footnotes)
+      ? chData.intro_footnotes
+      : (chData.intro_footnotes ? [chData.intro_footnotes] : undefined);
+
+    console.log(`[Jainism] Book opened: ${bTitle} (${groupVal}), loaded chapter ${chapter} (${formattedVerses.length} verses)`);
+
+    return {
+      docId: exactDocId,
+      id: exactDocId,
+      name: bTitle,
+      bookTitle: bTitle,
+      canonicalBook: bTitle,
+      group: groupVal,
+      order: bookData.order,
+      chapterCount: totalChapters,
+      chapter: targetChNum,
+      chapterNumber: targetChNum,
+      chapterTitle: chTitle,
+      chapterTitles,
+      notes: Array.isArray(chData.notes) ? chData.notes.join("\n") : (chData.notes || bookData.notes || ""),
+      chapterNotes,
+      bookNotes: bookData.notes || "",
+      isPartial: false,
+      translationMethod: translator ? `Translation by ${translator}` : `${language} Text`,
+      language,
+      translation: source,
+      translator: translator || undefined,
+      translationAuthor: translator || undefined,
+      license,
+      translationLicense: license,
+      source,
+      sourceUrl,
+      sourceVersion: bookData.sourceVersion || source,
+      buildId: "",
+      chapters,
+      chapterList,
+      verses: formattedVerses,
+      rawVerses: sortedVerses,
+      introSummary: chData.summary || bookData.description || `${groupVal} sacred text: ${bTitle}${chTitle ? ` — ${chTitle}` : ""}.`,
+      summary: chData.summary || "",
+      summary_notes: chData.summary_notes || [],
+      commentary: `${bTitle}${bTitleOrig ? ` (${bTitleOrig})` : ""} — ${chTitle}`,
+      interfaithParallels: [
+        {
+          religion: "jainism",
+          source: "Tattvartha & Agama Tradition",
+          similarity: "Ahimsa (non-injury), Anekantavada (many-sided truth), and Aparigraha (non-possessiveness) for spiritual liberation.",
+          lesson: "Reverence for all living souls and disciplined self-restraint purify karma and awaken inner clarity."
+        }
+      ],
+      jainText: true,
+      hasTranslation: false,
+      tradition: bookData.tradition || "",
+      agama_class: bookData.agama_class || "",
+      text_quality: textQuality,
+      credit: bookData.credit || chData.attribution || bookData.attribution || "",
+      intro: chData.intro || undefined,
+      intro_footnotes: introFootnotes,
+      epilogue: chData.epilogue || undefined,
+      title_page: chData.title_page || undefined,
+      colophon,
+      part: chData.part,
+      parts: chData.parts,
+      lecture: chData.lecture,
+      appendix: chData.appendix,
+      adhyayana: chData.adhyayana,
+      akhyana: chData.akhyana,
+      sandhi: chData.sandhi,
+      kanda: chData.kanda,
+      stabaka: chData.stabaka
+    };
+  } catch (err) {
+    console.warn(`[Firestore] Failed to fetch Jainism chapter '${chapter}' for '${docId}' (${group}):`, err);
+    return null;
+  }
+}
+
 /**
  * Dynamic Firestore Scripture Loader
  * Supports both:
@@ -1453,6 +2549,80 @@ export async function fetchScriptureFromFirestore(
   docIdOrDiv?: string | number,
   chapterOrOptions?: any
 ): Promise<any | null> {
+  const options = typeof chapterOrOptions === "object" ? chapterOrOptions : undefined;
+
+  // Direct Mahayana Sutras or Pali Canon text loader route
+  const ms = options?.book?.mahayanaSource ?? options?.mahayanaSource;
+  if (ms?.docId) {
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    return fetchMahayanaChapter(ms.docId, chapter);
+  }
+
+  const ps = options?.book?.paliSource ?? options?.paliSource;
+  if (ps?.docId) {
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    if (ps.basePath?.includes("Mahayana Sutras") || options?.book?.group === "Mahayana Sutras") {
+      return fetchMahayanaChapter(ps.docId, chapter);
+    }
+    return fetchPaliChapter(ps.docId, chapter);
+  }
+
+  if (canonOrBookKey.startsWith("buddhism_mahayana_") || canonOrBookKey === "lotus_sutra" || canonOrBookKey === "heart_sutra" || canonOrBookKey === "the_lotus_sutra" || canonOrBookKey === "the_heart_sutra" || canonOrBookKey === "lalitavistara" || canonOrBookKey === "lalitavistara_sutra") {
+    const exactDocId = options?.docId || options?.book?.docId || options?.canonicalBook || options?.bookName || options?.book?.title || (canonOrBookKey.includes("heart") ? "The Heart Sutra" : canonOrBookKey.includes("lotus") ? "The Lotus Sutra" : canonOrBookKey.includes("lalitavistara") ? "Lalitavistara Sutra" : "");
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    if (exactDocId) {
+      return fetchMahayanaChapter(exactDocId, chapter);
+    }
+  }
+
+  if (canonOrBookKey.startsWith("buddhism_pali_")) {
+    const exactDocId = options?.docId || options?.book?.docId || options?.canonicalBook || options?.bookName || options?.book?.title || "";
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    if (exactDocId) {
+      return fetchPaliChapter(exactDocId, chapter);
+    }
+  }
+
+  // Direct Jainism text loader route
+  const jns = options?.book?.jainSource ?? options?.jainSource;
+  if (jns?.docId) {
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    return fetchJainismChapter(jns.group || options?.book?.group || "", jns.docId, chapter);
+  }
+
+  if (canonOrBookKey.startsWith("jainism_") || options?.book?.religion === "jainism") {
+    const exactDocId = options?.docId || options?.book?.docId || options?.canonicalBook || options?.bookName || options?.book?.title || canonOrBookKey;
+    const jainGroup = options?.group || options?.book?.group || "";
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    if (exactDocId) {
+      const res = await fetchJainismChapter(jainGroup, exactDocId, chapter);
+      if (res) return res;
+    }
+  }
+
+  // Direct Hebrew text loader route
+  const hs = options?.book?.hebrewSource ?? options?.hebrewSource;
+  if (hs?.basePath && hs?.docId) {
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    return fetchHebrewChapter(hs.basePath, hs.docId, chapter);
+  }
+
+  if (canonOrBookKey.startsWith("judaism_") || canonOrBookKey.startsWith("prayers_judaism_")) {
+    const exactDocId = options?.docId || options?.book?.docId || options?.canonicalBook || options?.bookName || options?.book?.title || "";
+    let basePath: string[] = ["Holy Scripture Books", "Judaism", "Tanakh"];
+    if (canonOrBookKey.startsWith("judaism_mishnah")) {
+      basePath = ["Holy Scripture Books", "Judaism", "Mishnah"];
+    } else if (canonOrBookKey.startsWith("judaism_talmud")) {
+      basePath = ["Holy Scripture Books", "Judaism", "Talmud"];
+    } else if (canonOrBookKey.startsWith("prayers_judaism")) {
+      basePath = ["Holy Scripture Books", "Prayers", "Judaism"];
+    }
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    if (exactDocId) {
+      return fetchHebrewChapter(basePath, exactDocId, chapter);
+    }
+  }
+
   // Direct call for EasternOrthodox and OrientalOrthodox
   if (canonOrBookKey === "EasternOrthodox" || canonOrBookKey === "OrientalOrthodox") {
     const canon = canonOrBookKey;
@@ -1462,7 +2632,6 @@ export async function fetchScriptureFromFirestore(
   }
 
   // Check if options explicitly requests EasternOrthodox or OrientalOrthodox
-  const options = typeof chapterOrOptions === "object" ? chapterOrOptions : undefined;
   if (options?.canon === "EasternOrthodox" || options?.canon === "OrientalOrthodox") {
     const canon = options.canon;
     const exactDocId = options?.docId || options?.book?.docId || options?.book?.id || options?.bookName || options?.bookTitle || options?.book?.title || canonOrBookKey;
@@ -1515,6 +2684,20 @@ async function _fetchScriptureFromFirestoreUncached(
   options?: any
 ): Promise<any | null> {
   try {
+    const ms = options?.book?.mahayanaSource ?? options?.mahayanaSource;
+    if (ms?.docId) { return await fetchMahayanaChapter(ms.docId, divisionNumber); }
+    const ps = options?.book?.paliSource ?? options?.paliSource;
+    if (ps?.docId) {
+      if (ps.basePath?.includes("Mahayana Sutras") || options?.book?.group === "Mahayana Sutras") {
+        return await fetchMahayanaChapter(ps.docId, divisionNumber);
+      }
+      return await fetchPaliChapter(ps.docId, divisionNumber);
+    }
+    const hs = options?.book?.hebrewSource ?? options?.hebrewSource;
+    if (hs?.basePath && hs?.docId) { return await fetchHebrewChapter(hs.basePath, hs.docId, divisionNumber); }
+    const jns = options?.book?.jainSource ?? options?.jainSource;
+    if (jns?.docId) { return await fetchJainismChapter(jns.group || options?.book?.group || "", jns.docId, divisionNumber); }
+
     const k = bookKey.toLowerCase();
     const div = Number(divisionNumber);
 
@@ -3780,6 +4963,7 @@ export interface CanonsControllerResult {
  */
 let masterCanonsCache: CanonsControllerResult | null = null;
 
+export const fetchMasterCanons = fetchMasterCanonsAndRoute;
 export async function fetchMasterCanonsAndRoute(): Promise<CanonsControllerResult> {
   if (masterCanonsCache && masterCanonsCache.allCanons.length > 0) {
     return masterCanonsCache;
@@ -3789,7 +4973,9 @@ export async function fetchMasterCanonsAndRoute(): Promise<CanonsControllerResul
     if (sess) {
       const parsed = JSON.parse(sess);
       const hasNewSubs = parsed?.allCanons?.some((c: any) => c.key === "dharmashastras" || c.key === "six_darshans");
-      if (hasNewSubs && parsed.allCanons.length > 0) {
+      const hasJudaismAndPrayers = parsed?.allCanons?.some((c: any) => c.key === "judaism_tanakh" || c.religion === "judaism") &&
+                                   parsed?.allCanons?.some((c: any) => c.religion === "prayers");
+      if (hasNewSubs && hasJudaismAndPrayers && parsed.allCanons.length > 0) {
         masterCanonsCache = parsed;
         return masterCanonsCache;
       }
@@ -3841,6 +5027,23 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
     ));
 
     let canonKey = data.key || docId.toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+    const titleLowerCheck = title.toLowerCase();
+    const docIdLowerCheck = docId.toLowerCase();
+    if (
+      canonKey === "tattvartha_sutra" ||
+      canonKey === "jain_agamas" ||
+      canonKey === "bhagavati_sutra" ||
+      (rawReligion === "jainism" && (
+        docIdLowerCheck.includes("abhidhamma") ||
+        titleLowerCheck.includes("abhidhamma") ||
+        docIdLowerCheck.includes("bhagavati") ||
+        titleLowerCheck.includes("bhagavati") ||
+        titleLowerCheck.includes("jain agamas (canonical)") ||
+        docIdLowerCheck === "tattvartha sutra"
+      ))
+    ) {
+      return;
+    }
     if (docId.toLowerCase().includes("bhagavad") || docId.toLowerCase().includes("gita") || title.toLowerCase().includes("gita")) {
       canonKey = "bhagavad_gita";
     } else if (docId.toLowerCase().includes("rigveda") || title.toLowerCase().includes("rigveda")) {
@@ -4255,6 +5458,168 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
       ],
       chapterCount: 7
     }, "Holy Scripture Books/Hinduism/Agamas & Tantras", "Hinduism");
+  }
+
+  // Ensure Tanakh, Mishnah, and Talmud Bavli exist in Master Registry for Judaism
+  if (!allCanonsMap.has("Tanakh") && !allCanonsMap.has("judaism_tanakh")) {
+    processDoc("Tanakh", {
+      title: "Tanakh (תנ״ך)",
+      book_title: "Tanakh (תנ״ך)",
+      religion: "judaism",
+      hierarchy_type: "chapters",
+      key: "judaism_tanakh",
+      description: "The complete Hebrew Bible (Torah, Nevi'im, Ketuvim) comprising 39 sacred books.",
+      language: "Hebrew",
+      chapterCount: 39,
+      branches: [
+        "Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy",
+        "Joshua", "Judges", "1 Samuel", "2 Samuel", "1 Kings", "2 Kings",
+        "Isaiah", "Jeremiah", "Ezekiel", "Hosea", "Joel", "Amos", "Obadiah", "Jonah",
+        "Micah", "Nahum", "Habakkuk", "Zephaniah", "Haggai", "Zechariah", "Malachi",
+        "Psalms", "Proverbs", "Job", "Song of Songs", "Ruth", "Lamentations",
+        "Ecclesiastes", "Esther", "Daniel", "Ezra", "Nehemiah", "1 Chronicles", "2 Chronicles"
+      ]
+    }, "Holy Scripture Books/Judaism/Tanakh", "Judaism");
+  }
+
+  if (!allCanonsMap.has("Mishnah") && !allCanonsMap.has("judaism_mishnah")) {
+    processDoc("Mishnah", {
+      title: "Mishnah (משנה)",
+      book_title: "Mishnah (משנה)",
+      religion: "judaism",
+      hierarchy_type: "chapters",
+      key: "judaism_mishnah",
+      description: "The foundational Rabbinic oral law across the Six Orders (Zeraim, Moed, Nashim, Nezikin, Kodashim, Tahorot) comprising 63 tractates.",
+      language: "Hebrew",
+      chapterCount: 63,
+      branches: [
+        "Berakhot", "Peah", "Demai", "Kilayim", "Sheviit", "Terumot", "Maasrot", "Maaser Sheni", "Challah", "Orlah", "Bikkurim",
+        "Shabbat", "Eruvin", "Pesachim", "Shekalim", "Yoma", "Sukkah", "Beitzah", "Rosh Hashanah", "Taanit", "Megillah", "Moed Katan", "Chagigah",
+        "Yevamot", "Ketubot", "Nedarim", "Nazir", "Sotah", "Gittin", "Kiddushin",
+        "Bava Kamma", "Bava Metzia", "Bava Batra", "Sanhedrin", "Makkot", "Shevuot", "Eduyot", "Avodah Zarah", "Avot", "Horayot",
+        "Zevachim", "Menachot", "Chullin", "Bekhorot", "Arakhin", "Temurah", "Keritot", "Meilah", "Tamid", "Middot", "Kinnim",
+        "Kelim", "Oholot", "Negaim", "Parah", "Tahorot", "Mikvaot", "Niddah", "Makhshirin", "Zavim", "Tevul Yom", "Yadayim", "Uktzin"
+      ]
+    }, "Holy Scripture Books/Judaism/Mishnah", "Judaism");
+  }
+
+  if (!allCanonsMap.has("Talmud") && !allCanonsMap.has("judaism_talmud")) {
+    processDoc("Talmud", {
+      title: "Talmud Bavli (תלמוד בבלי)",
+      book_title: "Talmud Bavli (תלמוד בבלי)",
+      religion: "judaism",
+      hierarchy_type: "chapters",
+      key: "judaism_talmud",
+      description: "The Babylonian Talmud comprising 37 tractates of in-depth Rabbinic analysis and Gemara across the Six Orders.",
+      language: "Hebrew / Aramaic",
+      chapterCount: 37,
+      branches: [
+        "Berakhot", "Shabbat", "Eruvin", "Pesachim", "Yoma", "Sukkah", "Beitzah", "Rosh Hashanah", "Taanit", "Megillah", "Moed Katan", "Chagigah",
+        "Yevamot", "Ketubot", "Nedarim", "Nazir", "Sotah", "Gittin", "Kiddushin",
+        "Bava Kamma", "Bava Metzia", "Bava Batra", "Sanhedrin", "Makkot", "Shevuot", "Avodah Zarah", "Horayot",
+        "Zevachim", "Menachot", "Chullin", "Bekhorot", "Arakhin", "Temurah", "Keritot", "Meilah", "Tamid", "Niddah"
+      ]
+    }, "Holy Scripture Books/Judaism/Talmud", "Judaism");
+  }
+
+  // Ensure Jewish Liturgy & Interfaith Prayers exist in Master Registry for Prayers & Hymns
+  if (!allCanonsMap.has("Jewish Liturgy") && !allCanonsMap.has("prayers_judaism")) {
+    processDoc("Jewish Liturgy", {
+      title: "Jewish Liturgy & Prayers (תפילות)",
+      book_title: "Jewish Liturgy & Prayers (תפילות)",
+      religion: "prayers",
+      hierarchy_type: "chapters",
+      key: "prayers_judaism",
+      description: "Traditional Jewish daily and festival prayers across Siddur Ashkenaz, Pesach Haggadah, High Holidays, and classical Piyutim.",
+      language: "Hebrew",
+      chapterCount: 19,
+      branches: [
+        "Siddur Ashkenaz - Weekday", "Siddur Ashkenaz - Shabbat", "Pesach Haggadah", "Lekha Dodi",
+        "Birkat Hamazon", "Kaddish", "Shema", "Amidah"
+      ]
+    }, "Holy Scripture Books/Prayers/Judaism", "Prayers");
+  }
+
+  if (!allCanonsMap.has("Interfaith Prayers") && !allCanonsMap.has("prayers_interfaith")) {
+    processDoc("Interfaith Prayers", {
+      title: "Interfaith Prayers, Slokas & Hymns",
+      book_title: "Interfaith Prayers, Slokas & Hymns",
+      religion: "prayers",
+      hierarchy_type: "chapters",
+      key: "prayers_interfaith",
+      description: "Traditional prayers, sacred mantras, chants, and devotional hymns across the world's religions.",
+      language: "Multilingual",
+      chapterCount: 7,
+      branches: [
+        "Gayatri Mantra", "Maha Mrityunjaya Mantra", "Surah Al-Fatiha", "The Lord's Prayer",
+        "Metta Sutta (Loving Kindness)", "Mool Mantar", "Navkar Mantra"
+      ]
+    }, "Holy Scripture Books/Prayers", "Prayers");
+  }
+
+  // Ensure Pali Canon exists in Master Registry for Buddhism
+  if (!allCanonsMap.has("Pali Canon") && !allCanonsMap.has("buddhism_pali_canon")) {
+    processDoc("Pali Canon", {
+      title: "Pali Canon (Tipiṭaka - Sutta Pitaka & Khuddaka Nikaya)",
+      book_title: "Pali Canon (Tipiṭaka)",
+      religion: "buddhism",
+      hierarchy_type: "chapters",
+      key: "buddhism_pali_canon",
+      description: "The foundational scriptural canon of Theravada Buddhism comprising 11 sacred discourse collections across the Sutta Pitaka and Khuddaka Nikaya, aligned with English translations by Bhikkhu Sujato.",
+      language: "Pali / English",
+      chapterCount: 11,
+      branches: [
+        "Digha Nikaya (Long Discourses)", "Majjhima Nikaya (Middle Discourses)",
+        "Samyutta Nikaya (Linked Discourses)", "Anguttara Nikaya (Numbered Discourses)",
+        "Khuddakapatha", "Dhammapada", "Udana", "Itivuttaka", "Sutta Nipata", "Theragatha", "Therigatha"
+      ]
+    }, "Holy Scripture Books/Buddhism/Pali Canon", "Buddhism");
+  }
+
+  // Ensure Mahayana Sutras exists in Master Registry for Buddhism
+  if (!allCanonsMap.has("Mahayana Sutras") && !allCanonsMap.has("buddhism_mahayana_sutras")) {
+    processDoc("Mahayana Sutras", {
+      title: "Mahayana Sutras (महायान सूत्र)",
+      book_title: "Mahayana Sutras",
+      religion: "buddhism",
+      hierarchy_type: "chapters",
+      key: "buddhism_mahayana_sutras",
+      description: "Foundational Mahayana Buddhist sutras including The Lotus Sutra, The Heart Sutra, and the Sanskrit Lalitavistara Sutra.",
+      language: "English / Sanskrit",
+      chapterCount: 3,
+      branches: [
+        "The Lotus Sutra", "The Heart Sutra", "Lalitavistara Sutra"
+      ]
+    }, "Holy Scripture Books/Buddhism/Mahayana Sutras", "Buddhism");
+  }
+
+  // Register Jainism Collections dynamically in Master Registry
+  try {
+    const liveJainBooks = await fetchJainismBooks();
+    for (const groupName of JAINISM_GROUP_SUBCOLLECTIONS) {
+      const groupBooks = liveJainBooks.filter(
+        b => (b._collectionGroup || b.group) === groupName
+      );
+      if (groupBooks.length === 0) continue;
+
+      const groupKey = `jainism_group_${groupName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "")}`;
+      if (!allCanonsMap.has(groupName) && !allCanonsMap.has(groupKey)) {
+        const languages = Array.from(new Set(groupBooks.map(b => b.language).filter(Boolean))).join(" / ") || "Prakrit / Sanskrit / English";
+        processDoc(groupName, {
+          title: groupName,
+          book_title: groupName,
+          religion: "jainism",
+          hierarchy_type: "chapters",
+          key: groupKey,
+          description: `Sacred Jainism scriptures in ${groupName} (${groupBooks.length} texts), loaded from Firestore.`,
+          language: languages,
+          chapterCount: groupBooks.length,
+          branches: groupBooks.map(b => b.title || b.name || b.id)
+        }, `Holy Scripture Books/Jainism/${groupName}`, "Jainism");
+      }
+    }
+  } catch (jErr) {
+    console.warn("Notice: Could not register Jainism canons in Master Registry:", jErr);
   }
 
   const allCanons = Array.from(allCanonsMap.values());

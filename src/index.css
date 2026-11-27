@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Syriac:wght@400;600;700&family=Noto+Sans+Coptic&family=Noto+Sans+Ethiopic:wght@400;600;700&family=Noto+Serif+Greek:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Gentium+Plus:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Syriac:wght@400;600;700&family=Noto+Sans+Coptic&family=Noto+Sans+Ethiopic:wght@400;600;700&family=Noto+Serif+Greek:ital,wght@0,400;0,600;0,700;1,400&display=swap');
 @import "tailwindcss";
 
 /* Optimized font-face for Noto Sans Devanagari using size-adjust to match surrounding fonts */
@@ -50,6 +50,13 @@
   line-height: 1.85 !important;
 }
 
+.font-diacritic {
+  font-family: "Gentium Plus", "Noto Serif", "DejaVu Serif", "Charis SIL", Georgia, serif !important;
+  font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "mark" 1, "mkmk" 1 !important;
+  font-kerning: normal !important;
+  text-rendering: optimizeLegibility !important;
+}
+
 /* Custom utility for Hindi/Devanagari text to prevent vertical clipping from top and bottom matras */
 .font-hindi {
   font-family: "Noto Sans Devanagari Adjusted", "Noto Sans Devanagari", "Kohinoor Devanagari", "Segoe UI", system-ui, sans-serif !important;
@@ -63,6 +70,15 @@
 
 /* Explicit font feature settings for the interactive reading desk to support complex Indic ligatures */
 #interactive-reading-desk .font-hindi {
+  font-feature-settings: "kern" 1, "liga" 1, "clig" 1, "calt" 1 !important;
+  font-kerning: normal !important;
+  text-rendering: optimizeLegibility !important;
+}
+
+/* Dedicated Devanagari font stack for Sanskrit Mahayana texts such as Lalitavistara Sutra */
+.font-devanagari {
+  font-family: "Noto Sans Devanagari", "Mangal", sans-serif !important;
+  line-height: 1.95 !important;
   font-feature-settings: "kern" 1, "liga" 1, "clig" 1, "calt" 1 !important;
   font-kerning: normal !important;
   text-rendering: optimizeLegibility !important;

@@ -278,7 +278,7 @@ export const SACRED_CHARACTERS: SacredCharacter[] = [
     religion: "jainism",
     role: "The 24th Tirthankara",
     attributes: ["Ahimsa", "Aparigraha (Non-possession)", "Anekantavada", "Asceticism"],
-    scriptureRef: { bookKey: "tattvartha_sutra", bookTitle: "Tattvartha Sutra" },
+    scriptureRef: { bookKey: "jainism_tattvartha_sutra", bookTitle: "Tattvartha Sutra" },
     summary: "Vardhamana Mahavira, the twenty-fourth spiritual conqueror (Tirthankara) of Jainism. He revived and systemized the five great vows, centering absolute non-violence (Ahimsa) toward all living entities in the cosmos.",
     detailedEthos: "Mahavira represents the summit of human self-discipline, rigorous truth, and infinite compassion. He walked barefoot, owned absolutely nothing, and swept the path before him to avoid harming insects, demonstrating that spiritual freedom is won by releasing all material attachments and showing perfect harmlessness.",
     story: "During his twelve years of deep silent meditation, Mahavira endured extreme physical trials. Once, as he sat in deep meditation near a village, a shepherd mistook him for a criminal and drove sharp wooden thorns deep into Mahavira's ears. Mahavira experienced intense physical pain, yet he did not feel a single drop of anger or resentment toward the shepherd. He maintained perfect internal equanimity and prayed for the shepherd's soul, showing that absolute Ahimsa is a state of loving mental invulnerability.",

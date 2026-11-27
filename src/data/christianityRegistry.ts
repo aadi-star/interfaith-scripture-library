@@ -57,6 +57,8 @@ export function createChristianBook(canon: ChristianCanon, meta: ChristianBookMe
     testament: meta.testament,
     group: meta.group,
     order: meta.order,
+    docId: meta.id,
+    canonicalBook: meta.name,
     description: `The Book of ${meta.name} from the ${canon} Christian Bible canon (${meta.testament} Testament, ${meta.group}). Consists of ${meta.chapterCount} chapters.${extraGroup}`,
     divisionsName: "Chapter",
     divisionsCount: meta.chapterCount || 1,

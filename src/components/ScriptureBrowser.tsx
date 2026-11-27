@@ -3,15 +3,69 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { SCRIPTURE_BOOKS, RELIGION_LABELS, RELIGION_COLORS, UPANISHAD_108_KEYS } from "../scripturesRegistry";
 import { ScriptureBook, ReligionType } from "../types";
-import { Star, BookOpen, Compass, Sparkles, Headphones, Search, X, Calendar, ArrowRight, Layers, FolderTree, Loader2 } from "lucide-react";
+import { Star, BookOpen, Compass, Sparkles, Headphones, Search, X, Calendar, ArrowRight, Layers, FolderTree, Loader2, ChevronDown, ChevronRight, Info, ExternalLink } from "lucide-react";
 import WordOfTheDayComponent from "./WordOfTheDay";
 import { ReligiousIcon } from "./ReligiousIcon";
 import { GitaFirestoreView, ScriptureBookSelection } from "./GitaFirestoreView";
 import { DynamicCanonNavigator } from "./DynamicCanonNavigator";
-import { fetchMasterCanonsAndRoute, MasterCanonBook } from "../firebase";
+import { fetchMasterCanonsAndRoute, MasterCanonBook, fetchHebrewBooks } from "../firebase";
+import { JUDAISM_BOOKS, JUDAISM_PRAYER_BOOKS } from "../data/judaismRegistry";
+import { BUDDHISM_BOOKS, isBuddhismMatch } from "../data/buddhismRegistry";
+import { JAINISM_BOOKS, JAINISM_GROUPS, isJainismMatch } from "../data/jainismRegistry";
+
+const JAIN_GROUP_ORDER: Record<string, number> = {
+  "Svetambara Agamas": 1,
+  "Jain Narrative and Poetry": 2,
+  "Jain Philosophy": 3,
+  "Pan-Jain Texts": 4
+};
+
+function getJainLicenseBadge(book: ScriptureBook): { label: string; className: string } | null {
+  const titleLower = (book.title || "").toLowerCase();
+  const lic = (book.license || "").trim();
+  const licLower = lic.toLowerCase();
+
+  if (titleLower.includes("tattvartha sutra") || licLower.includes("non-copyright notice")) {
+    return {
+      label: "Non-copyright notice",
+      className: "bg-sky-500/15 text-sky-300 border-sky-500/30"
+    };
+  }
+  if (!lic) return null;
+  if (licLower.startsWith("public domain")) {
+    return {
+      label: "Public domain",
+      className: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+    };
+  }
+  if (lic.toUpperCase().includes("CC BY-NC-SA")) {
+    return {
+      label: "CC BY-NC-SA",
+      className: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30"
+    };
+  }
+  if (lic.toUpperCase().startsWith("UNVERIFIED")) {
+    return {
+      label: "Rights unverified",
+      className: "bg-amber-500/15 text-amber-300 border-amber-500/30"
+    };
+  }
+  return {
+    label: lic,
+    className: "bg-white/5 text-slate-300 border-white/15"
+  };
+}
+
+const JEWISH_PRAYER_GROUPS = [
+  "Siddur Ashkenaz",
+  "Haggadah",
+  "High Holidays",
+  "Other Prayers",
+  "Piyutim"
+] as const;
 
 // Canonical list of the books of the Christian Bible with their chapter counts and common aliases/abbreviations
 interface BibleBookMeta {
@@ -183,11 +237,6 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
       return {
         url: "https://pluralism.org/files/pluralism/files/symbols/dharmawheel.png",
         caption: "The sacred Dharma Wheel, symbolizing transcendent wisdom and the realization of emptiness (Sunyata)."
-      };
-    case "tattvartha_sutra":
-      return {
-        url: "https://www.worldreligionsphotolibrary.com/images/gallery/jainism_ranakpur_pillars.jpg",
-        caption: "Pristine white-marble carved columns of Ranakpur Dilwara Temples, representing absolute non-violence (Ahimsa)."
       };
     case "guru_granth":
       return {
@@ -424,10 +473,10 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
           caption: book.imageCaption || "Stained glass of an ancient cathedral, casting red and blue light patterns."
         };
       }
-      if (r === "judaism") {
+      if (r === "judaism" || (book as any).faith === "Judaism" || k.startsWith("jewish_prayer_")) {
         return {
           url: "https://image.shutterstock.com/image-photo/western-wall-wailing-jerusalem-israel-260nw-1913988229.jpg",
-          caption: book.imageCaption || "The limestone courses of the Western Wall in Jerusalem."
+          caption: book.imageCaption || "The limestone courses of the Western Wall in Jerusalem, representing centuries of prayer and covenant."
         };
       }
       if (r === "buddhism") {
@@ -527,6 +576,52 @@ export default function ScriptureBrowser({
     return () => { isMounted = false; };
   }, []);
 
+  // Dynamic Jewish Prayer Books state from Firestore (Holy Scripture Books / Prayers / Judaism)
+  const [jewishPrayerBooks, setJewishPrayerBooks] = useState<ScriptureBook[]>([]);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({
+    "Siddur Ashkenaz": false,
+    "Haggadah": true,
+    "High Holidays": true,
+    "Other Prayers": true,
+    "Piyutim": true
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadJewishPrayers() {
+      try {
+        const raw = await fetchHebrewBooks(["Holy Scripture Books", "Prayers", "Judaism"]);
+        if (isMounted && raw && raw.length > 0) {
+          const mapped: ScriptureBook[] = raw.map((b: any) => ({
+            key: `jewish_prayer_${b.id}`,
+            title: b.name || b.book_title || b.id,
+            originalTitle: b.hebrew_title || "",
+            religion: "prayers" as ReligionType,
+            faith: "Judaism",
+            description: b.credit
+              ? `Traditional Jewish liturgical prayer collection (${b.group || "Liturgy"}). ${b.credit}`
+              : `Traditional Jewish prayer collection (${b.group || "Liturgy"}) in Hebrew.`,
+            divisionsCount: Number(b.chapterCount) || 1,
+            divisionsName: "Prayer",
+            group: b.group,
+            order: Number(b.order) || 0,
+            hebrewSource: {
+              basePath: ["Holy Scripture Books", "Prayers", "Judaism"],
+              docId: b.id
+            },
+            docId: b.id,
+            featuredPortions: []
+          }));
+          setJewishPrayerBooks(mapped);
+        }
+      } catch (err) {
+        console.warn("Notice: Could not load Jewish prayer books from Firestore:", err);
+      }
+    }
+    loadJewishPrayers();
+    return () => { isMounted = false; };
+  }, []);
+
   // States for the newly added Bible chapters and verses Quick Jump shortcut
   const [bibleReference, setBibleReference] = useState("");
   const [bibleError, setBibleError] = useState("");
@@ -543,13 +638,103 @@ export default function ScriptureBrowser({
     return "Protestant";
   });
   const [christianGroupFilter, setChristianGroupFilter] = useState<string>("all");
-  const [, setRegistryVersion] = useState<number>(0);
+  // Judaism Collection & Group Filtering
+  const [judaismCollectionFilter, setJudaismCollectionFilter] = useState<"all" | "Tanakh" | "Mishnah" | "Talmud">("all");
+  const [judaismGroupFilter, setJudaismGroupFilter] = useState<string>("all");
+  // Buddhism Collection & Group Filtering
+  const [buddhismGroupFilter, setBuddhismGroupFilter] = useState<string>("all");
+  // Jainism Collection & Group Filtering
+  const [jainismGroupFilter, setJainismGroupFilter] = useState<string>("all");
+  const [svetambaraLangFilter, setSvetambaraLangFilter] = useState<"all" | "English" | "Prakrit">("all");
+  const [expandedJainInfoKeys, setExpandedJainInfoKeys] = useState<Record<string, boolean>>({});
+  const [registryVersion, setRegistryVersion] = useState<number>(0);
 
   useEffect(() => {
-    const handleUpdate = () => setRegistryVersion(v => v + 1);
+    if (selectedReligion === "buddhism") {
+      const bBooks = SCRIPTURE_BOOKS.filter(b => b.religion === "buddhism");
+      console.log(`[Buddhism] Tab loaded: ${bBooks.length} books found`);
+    }
+    if (selectedReligion === "jainism") {
+      const jBooks = SCRIPTURE_BOOKS.filter(b => b.religion === "jainism");
+      console.log(`[Jainism] Tab loaded: ${jBooks.length} books found`);
+    }
+  }, [selectedReligion, SCRIPTURE_BOOKS.length]);
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      setRegistryVersion(v => v + 1);
+      if (JUDAISM_PRAYER_BOOKS.length > 0) {
+        setJewishPrayerBooks([...JUDAISM_PRAYER_BOOKS]);
+      }
+    };
     window.addEventListener("scriptures-registry-updated", handleUpdate);
     return () => window.removeEventListener("scriptures-registry-updated", handleUpdate);
   }, []);
+
+  // Derive Buddhism groups dynamically from the book documents' `group` field, keeping the existing order field
+  const dynamicBuddhismGroups = useMemo(() => {
+    const buddhismBooks = SCRIPTURE_BOOKS.filter(b => b.religion === "buddhism");
+    const groupMap = new Map<string, { minOrder: number; count: number }>();
+    let nonGroupCount = 0;
+
+    for (const b of buddhismBooks) {
+      if (b.group) {
+        const existing = groupMap.get(b.group);
+        const orderNum = typeof b.order === "number" ? b.order : 999;
+        if (!existing) {
+          groupMap.set(b.group, { minOrder: orderNum, count: 1 });
+        } else {
+          existing.minOrder = Math.min(existing.minOrder, orderNum);
+          existing.count += 1;
+        }
+      } else {
+        nonGroupCount++;
+      }
+    }
+
+    const sorted = Array.from(groupMap.entries())
+      .sort((a, b) => a[1].minOrder - b[1].minOrder)
+      .map(([grpName, data]) => ({
+        id: grpName,
+        label: `${grpName} (${data.count})`
+      }));
+
+    const result = [
+      { id: "all", label: "All Collections" },
+      ...sorted
+    ];
+
+    if (nonGroupCount > 0) {
+      result.push({ id: "other", label: `Mahayana & Classic Works (${nonGroupCount})` });
+    }
+
+    return result;
+  }, [SCRIPTURE_BOOKS]);
+
+  // Build Jainism filter chips in the exact canonical group order, plus "All"
+  const dynamicJainismGroups = useMemo(() => {
+    const jainBooks = SCRIPTURE_BOOKS.filter(
+      b => b.religion === "jainism" && (Boolean(b.jainSource) || (b.group && (JAINISM_GROUPS as readonly string[]).includes(b.group)))
+    );
+
+    const groupCounts = new Map<string, number>();
+    for (const grp of JAINISM_GROUPS) {
+      groupCounts.set(grp, 0);
+    }
+    for (const b of jainBooks) {
+      if (b.group) {
+        groupCounts.set(b.group, (groupCounts.get(b.group) || 0) + 1);
+      }
+    }
+
+    return [
+      { id: "all", label: `All (${jainBooks.length})` },
+      ...JAINISM_GROUPS.map(grp => ({
+        id: grp,
+        label: `${grp} (${groupCounts.get(grp) || 0})`
+      }))
+    ];
+  }, [registryVersion]);
 
   const handleSelectCanon = (canon: "Protestant" | "Catholic" | "EasternOrthodox" | "OrientalOrthodox") => {
     setSelectedChristianCanon(canon);
@@ -584,7 +769,31 @@ export default function ScriptureBrowser({
   ];
 
   const handleSelectBookAction = (book: ScriptureBook, portionRef?: string, isAudioMode?: boolean) => {
-    const isYajur = book.key.includes("yajurveda") || book.title.toLowerCase().includes("yajurveda");
+    let resolvedBook = book;
+    if (!resolvedBook.docId || !resolvedBook.canon || !resolvedBook.hebrewSource || !resolvedBook.paliSource || !resolvedBook.mahayanaSource || !resolvedBook.jainSource) {
+      const match = SCRIPTURE_BOOKS.find(b => b.key === resolvedBook.key) ||
+                    BUDDHISM_BOOKS.find(b => b.key === resolvedBook.key || b.docId === (resolvedBook.docId || resolvedBook.key) || isBuddhismMatch(b, resolvedBook)) ||
+                    JAINISM_BOOKS.find(b => b.key === resolvedBook.key || b.docId === (resolvedBook.docId || resolvedBook.key) || isJainismMatch(b, resolvedBook)) ||
+                    JUDAISM_BOOKS.find(b => b.key === resolvedBook.key || b.docId === (resolvedBook.docId || resolvedBook.key)) ||
+                    JUDAISM_PRAYER_BOOKS.find(b => b.key === resolvedBook.key || b.docId === (resolvedBook.docId || resolvedBook.key));
+      if (match) {
+        resolvedBook = {
+          ...match,
+          ...resolvedBook,
+          docId: resolvedBook.docId || match.docId,
+          canon: resolvedBook.canon || match.canon,
+          hebrewSource: resolvedBook.hebrewSource || match.hebrewSource,
+          paliSource: resolvedBook.paliSource || match.paliSource,
+          mahayanaSource: resolvedBook.mahayanaSource || match.mahayanaSource,
+          jainSource: resolvedBook.jainSource || match.jainSource,
+          group: resolvedBook.group || match.group,
+          editions: resolvedBook.editions || match.editions,
+          divisionLabels: resolvedBook.divisionLabels || match.divisionLabels
+        };
+      }
+    }
+
+    const isYajur = resolvedBook.key.includes("yajurveda") || resolvedBook.title.toLowerCase().includes("yajurveda");
     const isUpapurana = UPAPURANA_KEYS.includes(book.key) || book.key.includes("upapurana") || book.title.toLowerCase().includes("upapurana");
     const isMahapurana = !isUpapurana && (book.key.includes("purana") || book.title.toLowerCase().includes("purana") || book.key === "mahapuranas");
     const isUpanishad = book.key === "upanishads" || book.key.includes("upanishad") || book.title.toLowerCase().includes("upanishad") || UPANISHAD_108_KEYS.includes(book.key);
@@ -624,12 +833,14 @@ export default function ScriptureBrowser({
       setActiveDynamicBook(liveData);
     }
 
-    const exactDocId = book.docId || (book.editions && book.editions[0]?.docId) || (book as any).id || book.key;
+    const exactDocId = resolvedBook.docId || (resolvedBook.editions && resolvedBook.editions[0]?.docId) || resolvedBook.canonicalBook || (resolvedBook as any).id || resolvedBook.key;
     const bookWithDocId: ScriptureBook = {
-      ...book,
-      canon: book.canon,
+      ...resolvedBook,
       docId: exactDocId
     };
+    if (resolvedBook.canon) {
+      bookWithDocId.canon = resolvedBook.canon;
+    }
     onSelectBook(bookWithDocId, portionRef, isAudioMode);
   };
 
@@ -705,6 +916,47 @@ export default function ScriptureBrowser({
 
     const isSearching = searchQuery.trim() !== "";
 
+    // Judaism-specific collection & group handling
+    if (b.religion === "judaism") {
+      if (!isSearching && selectedReligion === "judaism") {
+        if (judaismCollectionFilter !== "all" && b.collection !== judaismCollectionFilter) {
+          return false;
+        }
+        if (judaismGroupFilter !== "all" && b.group !== judaismGroupFilter) {
+          return false;
+        }
+      }
+    }
+
+    // Buddhism-specific collection & group handling
+    if (b.religion === "buddhism") {
+      if (!isSearching && selectedReligion === "buddhism") {
+        if (buddhismGroupFilter !== "all") {
+          if (buddhismGroupFilter === "other") {
+            if (b.group) return false;
+          } else {
+            if (b.group !== buddhismGroupFilter) return false;
+          }
+        }
+      }
+    }
+
+    // Jainism-specific collection, group & Svetambara language handling
+    if (b.religion === "jainism") {
+      const isCatalogJainBook = Boolean(b.jainSource) || (b.group && (JAINISM_GROUPS as readonly string[]).includes(b.group));
+      if (!isCatalogJainBook) {
+        return false;
+      }
+      if (selectedReligion === "jainism" && !isSearching) {
+        if (jainismGroupFilter !== "all" && b.group !== jainismGroupFilter) {
+          return false;
+        }
+        if (b.group === "Svetambara Agamas" && svetambaraLangFilter !== "all") {
+          if (b.language !== svetambaraLangFilter) return false;
+        }
+      }
+    }
+
     // Christianity-specific canon & group handling
     if (b.religion === "christianity") {
       if (!isSearching) {
@@ -757,16 +1009,34 @@ export default function ScriptureBrowser({
       }
     }
 
-    const matchesKeyword = searchQuery.trim() === "" ||
-      b.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (b.originalTitle && b.originalTitle.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      b.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (b.group && b.group.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (b.canon && b.canon.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (b.testament && `${b.testament.toLowerCase()} testament`.includes(searchQuery.toLowerCase())) ||
-      RELIGION_LABELS[b.religion]?.toLowerCase().includes(searchQuery.toLowerCase());
+    const rawQuery = searchQuery.trim().toLowerCase();
+    const normQuery = rawQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const normText = (val?: string) =>
+      val ? val.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "";
+
+    const matchesKeyword = rawQuery === "" ||
+      b.title.toLowerCase().includes(rawQuery) ||
+      normText(b.title).includes(normQuery) ||
+      (b.originalTitle && (b.originalTitle.toLowerCase().includes(rawQuery) || normText(b.originalTitle).includes(normQuery))) ||
+      b.description.toLowerCase().includes(rawQuery) ||
+      (b.group && (b.group.toLowerCase().includes(rawQuery) || normText(b.group).includes(normQuery))) ||
+      (b.canon && b.canon.toLowerCase().includes(rawQuery)) ||
+      (b.testament && `${b.testament.toLowerCase()} testament`.includes(rawQuery)) ||
+      RELIGION_LABELS[b.religion]?.toLowerCase().includes(rawQuery);
     return matchesKeyword;
   });
+
+  if (selectedReligion === "jainism") {
+    filteredBooks.sort((a, b) => {
+      const gA = JAIN_GROUP_ORDER[a.group || ""] ?? 99;
+      const gB = JAIN_GROUP_ORDER[b.group || ""] ?? 99;
+      if (gA !== gB) return gA - gB;
+      const oA = typeof a.order === "number" ? a.order : 999;
+      const oB = typeof b.order === "number" ? b.order : 999;
+      if (oA !== oB) return oA - oB;
+      return a.title.localeCompare(b.title);
+    });
+  }
 
   return (
     <div className="space-y-8 animate-fade-in text-slate-200">
@@ -1040,10 +1310,21 @@ export default function ScriptureBrowser({
       )}
 
       {/* ALL CANONS MASTER REGISTRY (DYNAMIC FIRESTORE SCHEMAS) */}
-      {(selectedReligion === "all" || selectedReligion === "hinduism" || selectedReligion === "christianity") && masterCanons.length > 0 && (() => {
+      {(selectedReligion === "all" || selectedReligion === "hinduism" || selectedReligion === "christianity" || selectedReligion === "judaism" || selectedReligion === "buddhism" || selectedReligion === "jainism" || selectedReligion === "prayers") && masterCanons.length > 0 && (() => {
+        const isLegacyJainMasterEntry = (mc: MasterCanonBook) => {
+          const relLower = (mc.religion || "").toLowerCase();
+          const keyLower = (mc.key || "").toLowerCase();
+          const idLower = (mc.id || "").toLowerCase();
+          const titleLower = (mc.title || "").toLowerCase();
+          if (keyLower === "tattvartha_sutra" || keyLower === "jain_agamas" || keyLower === "bhagavati_sutra") return true;
+          if (relLower === "jainism" && (titleLower.includes("abhidhamma") || idLower.includes("abhidhamma") || keyLower.includes("abhidhamma"))) return true;
+          if (relLower === "jainism" && (titleLower.includes("bhagavati") || idLower.includes("bhagavati") || titleLower.includes("jain agamas (canonical)"))) return true;
+          return false;
+        };
+        const filteredMasterCanons = masterCanons.filter(mc => !isLegacyJainMasterEntry(mc));
         const visibleMasterCanons = selectedReligion === "all"
-          ? masterCanons
-          : masterCanons.filter(mc => mc.religion.toLowerCase() === selectedReligion.toLowerCase());
+          ? filteredMasterCanons
+          : filteredMasterCanons.filter(mc => mc.religion.toLowerCase() === selectedReligion.toLowerCase());
 
         if (visibleMasterCanons.length === 0) return null;
 
@@ -1061,6 +1342,14 @@ export default function ScriptureBrowser({
                       ? "Hindu Scriptures Master Registry"
                       : selectedReligion === "christianity"
                       ? "Christian Biblical Canons Master Registry"
+                      : selectedReligion === "judaism"
+                      ? "Jewish Sacred Texts Master Registry"
+                      : selectedReligion === "buddhism"
+                      ? "Buddhist Scriptures Master Registry"
+                      : selectedReligion === "jainism"
+                      ? "Jain Sacred Texts Master Registry"
+                      : selectedReligion === "prayers"
+                      ? "Prayers & Hymns Master Registry"
                       : "All Canons Master Registry"}
                   </span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold uppercase">
@@ -1070,7 +1359,15 @@ export default function ScriptureBrowser({
                 <p className="text-xs text-slate-400 mt-0.5">
                   {selectedReligion === "christianity"
                     ? "Historic biblical canons (Protestant, Catholic, Eastern Orthodox) across Old and New Testaments."
-                    : "Metadata-driven hierarchy navigation across canonical scriptures (flat chapters, 2-tier, and 3-tier Kandas & Prashanas)."}
+                    : selectedReligion === "judaism"
+                    ? "Foundational Hebrew sacred texts: Tanakh (Torah, Nevi'im, Ketuvim), Mishnah (63 tractates), and Talmud Bavli (37 tractates)."
+                    : selectedReligion === "buddhism"
+                    ? "Sacred Buddhist canonical texts: Pali Canon (Sutta, Khuddaka, Abhidhamma) and Mahayana Sutras."
+                    : selectedReligion === "jainism"
+                    ? "Canonical Jain sacred literature: Svetambara Agamas, Pre-Jain Texts, Jain Philosophy, and Jain Narrative and Poetry."
+                    : selectedReligion === "prayers"
+                    ? "Sacred liturgical prayers, hymns, and spiritual compositions across faith traditions."
+                    : "Metadata-driven hierarchy navigation across canonical scriptures and sacred texts."}
                 </p>
               </div>
             </div>
@@ -1087,6 +1384,10 @@ export default function ScriptureBrowser({
               const hType = isNewHinduCollection ? "chapters" : (mc.hierarchy_type || "chapters");
               const isMultiTier = !isNewHinduCollection && (hType === "kandas_prashanas" || hType === "multi_tier" || (mc.branches && mc.branches.length > 0));
               const isChristian = mc.religion.toLowerCase() === "christianity" || mc.key.startsWith("bible_") || ["protestant", "catholic", "orthodox"].some(c => mc.key.includes(c));
+              const isJudaism = mc.religion.toLowerCase() === "judaism";
+              const isPrayers = mc.religion.toLowerCase() === "prayers";
+              const isBuddhism = mc.religion.toLowerCase() === "buddhism";
+              const isJainism = mc.religion.toLowerCase() === "jainism";
               return (
                 <div
                   key={mc.id}
@@ -1113,6 +1414,72 @@ export default function ScriptureBrowser({
                                      SCRIPTURE_BOOKS.find(b => b.canon === canon);
                       }
 
+                      if (targetBook) {
+                        handleSelectBookAction(targetBook, "1");
+                        return;
+                      }
+                    }
+                    if (isJudaism) {
+                      let targetBook: ScriptureBook | undefined;
+                      if (mc.key.includes("tanakh") || mc.id === "Tanakh") {
+                        targetBook = JUDAISM_BOOKS.find(b => b.collection === "Tanakh" && (b.order === 1001 || b.docId === "Genesis")) ||
+                                     SCRIPTURE_BOOKS.find(b => b.religion === "judaism" && (b.collection === "Tanakh" || b.docId === "Genesis"));
+                      } else if (mc.key.includes("mishnah") || mc.id === "Mishnah") {
+                        targetBook = JUDAISM_BOOKS.find(b => b.collection === "Mishnah" && (b.order === 2001 || b.docId === "Berakhot")) ||
+                                     SCRIPTURE_BOOKS.find(b => b.religion === "judaism" && (b.collection === "Mishnah" || b.docId === "Berakhot"));
+                      } else if (mc.key.includes("talmud") || mc.id === "Talmud") {
+                        targetBook = JUDAISM_BOOKS.find(b => b.collection === "Talmud" && (b.order === 3001 || b.docId === "Berakhot")) ||
+                                     SCRIPTURE_BOOKS.find(b => b.religion === "judaism" && (b.collection === "Talmud" || b.docId === "Berakhot"));
+                      } else {
+                        targetBook = JUDAISM_BOOKS.find(b => b.key === mc.key || b.docId === mc.id);
+                      }
+                      if (targetBook) {
+                        handleSelectBookAction(targetBook, "1");
+                        return;
+                      }
+                    }
+                    if (isPrayers) {
+                      let targetBook: ScriptureBook | undefined;
+                      if (mc.key.includes("judaism") || mc.id === "Jewish Liturgy") {
+                        targetBook = JUDAISM_PRAYER_BOOKS.find(b => b.docId === "Siddur Ashkenaz - Weekday") ||
+                                     JUDAISM_PRAYER_BOOKS[0] ||
+                                     SCRIPTURE_BOOKS.find(b => b.religion === "prayers" && (b as any).faith === "Judaism");
+                      } else {
+                        targetBook = SCRIPTURE_BOOKS.find(b => b.religion === "prayers" && (b.key === "gayatri_mantra" || b.key === mc.key));
+                      }
+                      if (targetBook) {
+                        handleSelectBookAction(targetBook, "1");
+                        return;
+                      }
+                    }
+                    if (isBuddhism) {
+                      let targetBook: ScriptureBook | undefined;
+                      if (mc.key.includes("mahayana") || mc.id === "Mahayana Sutras") {
+                        targetBook = BUDDHISM_BOOKS.find(b => b.group === "Mahayana Sutras" || Boolean(b.mahayanaSource)) ||
+                                     SCRIPTURE_BOOKS.find(b => b.group === "Mahayana Sutras" || Boolean(b.mahayanaSource));
+                      } else if (mc.key.includes("pali") || mc.id === "Pali Canon") {
+                        targetBook = BUDDHISM_BOOKS.find(b => b.order === 1 || b.docId === "Digha Nikaya (Long Discourses)") ||
+                                     BUDDHISM_BOOKS[0] ||
+                                     SCRIPTURE_BOOKS.find(b => b.religion === "buddhism");
+                      } else {
+                        targetBook = BUDDHISM_BOOKS.find(b => b.key === mc.key || b.docId === mc.id || isBuddhismMatch(b, mc.key)) ||
+                                     SCRIPTURE_BOOKS.find(b => b.key === mc.key);
+                      }
+                      if (targetBook) {
+                        handleSelectBookAction(targetBook, "1");
+                        return;
+                      }
+                    }
+                    if (isJainism) {
+                      const targetBook =
+                        JAINISM_BOOKS.find(b => b.group === mc.id || b.group === mc.title) ||
+                        (mc.id === "Pre-Jain Texts" || mc.title === "Pre-Jain Texts"
+                          ? JAINISM_BOOKS.find(b => b.title.includes("Isibhasiyaim"))
+                          : undefined) ||
+                        JAINISM_BOOKS.find(b => b.key === mc.key || b.docId === mc.id || isJainismMatch(b, mc.key)) ||
+                        SCRIPTURE_BOOKS.find(b => b.religion === "jainism" && (b.group === mc.id || b.group === mc.title || b.key === mc.key)) ||
+                        JAINISM_BOOKS[0] ||
+                        SCRIPTURE_BOOKS.find(b => b.religion === "jainism");
                       if (targetBook) {
                         handleSelectBookAction(targetBook, "1");
                         return;
@@ -1190,9 +1557,12 @@ export default function ScriptureBrowser({
                       <span className="uppercase text-amber-400 font-bold">{mc.religion}</span>
                       <span className={`px-2 py-0.5 rounded uppercase font-bold text-[9px] ${
                         isChristian ? "bg-amber-500/15 text-amber-300 border border-amber-500/30" :
+                        isJudaism ? "bg-amber-500/15 text-amber-300 border border-amber-500/30" :
+                        isJainism ? "bg-amber-500/15 text-amber-300 border border-amber-500/30" :
+                        isPrayers ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" :
                         isMultiTier ? "bg-purple-500/15 text-purple-300 border border-purple-500/30" : "bg-blue-500/15 text-blue-300 border border-blue-500/30"
                       }`}>
-                        {isChristian ? `${mc.canon || "Biblical"} Canon` : isMultiTier ? "Kandas & Prashanas" : "Chapters & Verses"}
+                        {isChristian ? `${mc.canon || "Biblical"} Canon` : isJudaism ? "Hebrew Sacred Text" : isJainism ? "Jain Sacred Canon" : isPrayers ? "Liturgy & Hymns" : isMultiTier ? "Kandas & Prashanas" : "Chapters & Verses"}
                       </span>
                     </div>
                     <h4 className="text-sm font-serif font-bold text-slate-100 group-hover:text-amber-300 transition-colors">
@@ -1330,27 +1700,226 @@ export default function ScriptureBrowser({
         </div>
       )}
 
-      {/* Books Display Grid or Empty State */}
-      {filteredBooks.length === 0 ? (
-        <div className="py-16 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl">
-          <Search className="w-10 h-10 text-slate-600 mx-auto mb-3 animate-pulse" />
-          <h3 className="font-serif text-lg text-slate-200">No scripture canons found</h3>
-          <p className="text-sm text-slate-400 mt-1 max-w-sm mx-auto">
-            We couldn't find any books matching &ldquo;{searchQuery}&rdquo;. Try modifying your search keywords or switching traditions.
-          </p>
-          <button
-            onClick={() => {
-              setSearchQuery("");
-              setSelectedReligion("all");
-            }}
-            className="mt-4 px-4 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-xs font-semibold text-slate-300 transition-all cursor-pointer"
-          >
-            Clear Search Filter
-          </button>
+      {/* JUDAISM SACRED TEXTS TOOLBAR */}
+      {selectedReligion === "judaism" && (
+        <div className="bg-[#0e0e14] border border-amber-500/20 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5 my-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-amber-400">
+                <ReligiousIcon bookKey="torah" religion="judaism" className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-serif font-bold text-white flex items-center gap-2">
+                  <span>Jewish Sacred Texts</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold uppercase">
+                    {judaismCollectionFilter === "all" ? "All Hebrew Texts" : judaismCollectionFilter}
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Explore Tanakh (39 books), Mishnah (63 tractates), and Talmud Bavli (37 tractates) in authentic Hebrew.
+                </p>
+              </div>
+            </div>
+            {/* Collection Switcher */}
+            <div className="flex items-center gap-2 bg-black/40 p-1.5 rounded-xl border border-white/10 self-start md:self-auto flex-wrap">
+              {[
+                { id: "all", label: "All Texts", count: (JUDAISM_BOOKS.length || SCRIPTURE_BOOKS.filter(b => b.religion === "judaism").length) || 139 },
+                { id: "Tanakh", label: "Tanakh", count: JUDAISM_BOOKS.filter(b => b.collection === "Tanakh").length || 39 },
+                { id: "Mishnah", label: "Mishnah", count: JUDAISM_BOOKS.filter(b => b.collection === "Mishnah").length || 63 },
+                { id: "Talmud", label: "Talmud Bavli", count: JUDAISM_BOOKS.filter(b => b.collection === "Talmud").length || 37 }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  id={`judaism-tab-${tab.id.toLowerCase()}`}
+                  onClick={() => {
+                    setJudaismCollectionFilter(tab.id as any);
+                    setJudaismGroupFilter("all");
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold font-mono transition-all cursor-pointer flex items-center gap-1.5 ${
+                    judaismCollectionFilter === tab.id
+                      ? "bg-amber-500 text-black shadow-md shadow-amber-950/20 font-bold"
+                      : "text-slate-400 hover:text-white hover:bg-white/5"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span className="text-[10px] opacity-80">({tab.count})</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          {/* Group / Division Filter Ribbon */}
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+              Filter by Division / Seder:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: "all", label: "All Divisions" },
+                ...(judaismCollectionFilter === "Tanakh"
+                  ? [
+                      { id: "Torah", label: "Torah (Law)" },
+                      { id: "Nevi'im", label: "Nevi'im (Prophets)" },
+                      { id: "Ketuvim", label: "Ketuvim (Writings)" }
+                    ]
+                  : [
+                      { id: "Torah", label: "Torah" },
+                      { id: "Nevi'im", label: "Nevi'im" },
+                      { id: "Ketuvim", label: "Ketuvim" },
+                      { id: "Zeraim", label: "Seder Zeraim" },
+                      { id: "Moed", label: "Seder Moed" },
+                      { id: "Nashim", label: "Seder Nashim" },
+                      { id: "Nezikin", label: "Seder Nezikin" },
+                      { id: "Kodashim", label: "Seder Kodashim" },
+                      { id: "Tahorot", label: "Seder Tahorot" }
+                    ])
+              ].map(grp => {
+                const isActive = judaismGroupFilter === grp.id;
+                return (
+                  <button
+                    key={grp.id}
+                    id={`judaism-group-${grp.id.toLowerCase().replace(/[^a-z0-9]/g, '')}`}
+                    onClick={() => setJudaismGroupFilter(grp.id)}
+                    className={`px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                      isActive
+                        ? "bg-amber-500/20 border-amber-500/60 text-amber-300 font-bold shadow-sm shadow-amber-950/20"
+                        : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    {grp.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {filteredBooks.map((book) => {
+      )}
+
+      {/* Buddhism Toolbar: Collection / Pitaka Ribbon */}
+      {selectedReligion === "buddhism" && (
+        <div className="bg-[#12131a] border border-amber-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <h4 className="text-xs font-mono uppercase tracking-widest text-amber-400 font-bold">
+                Pali Canon (Tipiṭaka) & Buddhist Canons
+              </h4>
+            </div>
+            <span className="text-[11px] font-mono text-slate-400">
+              Theravada Pali Canon & Mahayana Classics
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+              Filter by Collection / Pitaka:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {dynamicBuddhismGroups.map(grp => {
+                const isActive = buddhismGroupFilter === grp.id;
+                return (
+                  <button
+                    key={grp.id}
+                    id={`buddhism-group-${grp.id.toLowerCase().replace(/[^a-z0-9]/g, '')}`}
+                    onClick={() => setBuddhismGroupFilter(grp.id)}
+                    className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                      isActive
+                        ? "bg-amber-500/20 border-amber-500/60 text-amber-300 font-bold shadow-sm shadow-amber-950/20"
+                        : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    {grp.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Jainism Toolbar: Collection Group Ribbon */}
+      {selectedReligion === "jainism" && (() => {
+        const svetambaraBooks = SCRIPTURE_BOOKS.filter(
+          b => b.religion === "jainism" && b.group === "Svetambara Agamas"
+        );
+        const engCount = svetambaraBooks.filter(b => b.language === "English").length;
+        const prakritCount = svetambaraBooks.filter(b => b.language === "Prakrit").length;
+
+        return (
+          <div className="bg-[#12131a] border border-amber-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                <h4 className="text-xs font-mono uppercase tracking-widest text-amber-400 font-bold">
+                  Jain Agamas, Philosophy & Sacred Literature
+                </h4>
+              </div>
+              <span className="text-[11px] font-mono text-slate-400">
+                Svetambara Agamas, Prakrit, Apabhramsa & Sanskrit Treatises
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+                Filter by Collection / Group:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {dynamicJainismGroups.map(grp => {
+                  const isActive = jainismGroupFilter === grp.id;
+                  return (
+                    <button
+                      key={grp.id}
+                      id={`jainism-group-${grp.id.toLowerCase().replace(/[^a-z0-9]/g, '')}`}
+                      onClick={() => setJainismGroupFilter(grp.id)}
+                      className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                        isActive
+                          ? "bg-amber-500/20 border-amber-500/60 text-amber-300 font-bold shadow-sm shadow-amber-950/20"
+                          : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                      }`}
+                    >
+                      {grp.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {jainismGroupFilter === "Svetambara Agamas" && (
+              <div className="pt-3 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold">
+                  Svetambara Agamas Edition:
+                </span>
+                <div className="inline-flex flex-wrap items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
+                  {[
+                    { id: "all", label: `All (${svetambaraBooks.length})` },
+                    { id: "English", label: `English translations (${engCount})` },
+                    { id: "Prakrit", label: `Prakrit originals (${prakritCount})` }
+                  ].map(opt => {
+                    const active = svetambaraLangFilter === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        id={`svetambara-lang-${opt.id.toLowerCase()}`}
+                        onClick={() => setSvetambaraLangFilter(opt.id as "all" | "English" | "Prakrit")}
+                        className={`px-3 py-1 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+                          active
+                            ? "bg-amber-500 text-black font-bold shadow-sm"
+                            : "text-slate-400 hover:text-white hover:bg-white/5"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* Books Display Grid or Empty State */}
+      {(() => {
+        const renderBookCard = (book: ScriptureBook) => {
           const bookImg = resolveBookImage(book);
           const isBookmarked = favorites ? favorites.some((f) => f.itemKey === book.key) : false;
           const liveData = masterCanons.find(mc => mc.key === book.key);
@@ -1413,7 +1982,7 @@ export default function ScriptureBrowser({
                         className="text-[10px] font-mono px-2.5 py-0.5 rounded-full border border-white/10 bg-white/5 text-amber-300 inline-flex items-center gap-1.5"
                       >
                         <ReligiousIcon bookKey={book.key} religion={book.religion} className="w-3.5 h-3.5" />
-                        <span>{RELIGION_LABELS[book.religion]}</span>
+                        <span>{book.faith || RELIGION_LABELS[book.religion]}</span>
                       </span>
                       {book.canon && (
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20 font-bold">
@@ -1430,15 +1999,39 @@ export default function ScriptureBrowser({
                           {book.group}
                         </span>
                       )}
+                      {book.religion === "jainism" && book.language && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-teal-500/10 text-teal-300 border border-teal-500/20">
+                          {book.language}
+                        </span>
+                      )}
+                      {book.religion === "jainism" && book.agama_class && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/25">
+                          {book.agama_class}
+                        </span>
+                      )}
+                      {book.religion === "jainism" && (() => {
+                        const badge = getJainLicenseBadge(book);
+                        if (!badge) return null;
+                        return (
+                          <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md border font-semibold ${badge.className}`}>
+                            {badge.label}
+                          </span>
+                        );
+                      })()}
                     </div>
                     <span className="text-xs text-slate-400 font-mono shrink-0">
-                      {displayCount} {displayDivisionName}s
+                      {displayCount} {displayDivisionName}{displayCount === 1 ? "" : "s"}
                     </span>
                   </div>
 
                   {/* Title */}
                   <div>
-                    <h3 className={`text-xl sm:text-2xl font-serif font-bold text-white group-hover:text-amber-400 transition-colors inline-flex items-center gap-2.5 ${/[\u0900-\u097F]/.test(book.title) ? "leading-relaxed" : "leading-snug"}`}>
+                    <h3
+                      onClick={book.religion === "jainism" ? () => handleSelectBookAction(book) : undefined}
+                      className={`text-xl sm:text-2xl font-serif font-bold text-white group-hover:text-amber-400 transition-colors inline-flex items-center gap-2.5 ${
+                        book.religion === "jainism" ? "cursor-pointer" : ""
+                      } ${/[\u0900-\u097F]/.test(book.title) ? "leading-relaxed" : "leading-snug"}`}
+                    >
                       <ReligiousIcon bookKey={book.key} religion={book.religion} className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
                       <span>{book.title}</span>
                     </h3>
@@ -1455,6 +2048,71 @@ export default function ScriptureBrowser({
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-serif">
                     {book.description}
                   </p>
+
+                  {/* Jainism Per-Book Source & Attribution Info Panel */}
+                  {book.religion === "jainism" && (
+                    <div className="bg-black/30 rounded-lg border border-white/10 overflow-hidden">
+                      <button
+                        type="button"
+                        id={`jain-info-toggle-${book.key}`}
+                        onClick={() =>
+                          setExpandedJainInfoKeys(prev => ({
+                            ...prev,
+                            [book.key]: !prev[book.key]
+                          }))
+                        }
+                        className="w-full px-3.5 py-2 flex items-center justify-between text-[11px] font-mono text-slate-300 hover:text-amber-300 hover:bg-white/5 transition-colors cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-1.5 font-semibold">
+                          <Info className="w-3.5 h-3.5 text-amber-400" />
+                          <span>Text Info & Attribution</span>
+                        </span>
+                        {expandedJainInfoKeys[book.key] ? (
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                        ) : (
+                          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                        )}
+                      </button>
+                      {expandedJainInfoKeys[book.key] && (
+                        <div className="px-3.5 py-3 border-t border-white/10 space-y-2 text-[11px] font-mono text-slate-300 bg-[#0b0b10]">
+                          <div>
+                            <span className="text-slate-400 uppercase tracking-wider text-[10px] block">Credit</span>
+                            <span className="text-slate-200">{book.credit || "Not specified"}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 uppercase tracking-wider text-[10px] block">Source Version</span>
+                            <span className="text-slate-200">{book.sourceVersion || "Not specified"}</span>
+                          </div>
+                          {book.sourceUrl && (
+                            <div>
+                              <span className="text-slate-400 uppercase tracking-wider text-[10px] block">Source URL</span>
+                              <a
+                                href={book.sourceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-amber-400 hover:text-amber-300 underline inline-flex items-center gap-1 break-all"
+                              >
+                                <span>{book.sourceUrl}</span>
+                                <ExternalLink className="w-3 h-3 shrink-0" />
+                              </a>
+                            </div>
+                          )}
+                          <div>
+                            <span className="text-slate-400 uppercase tracking-wider text-[10px] block">License</span>
+                            <span className="text-slate-200">
+                              {book.license || (book.title.toLowerCase().includes("tattvartha sutra") ? "Non-copyright notice" : "Not specified")}
+                            </span>
+                          </div>
+                          {book.text_quality && (
+                            <div>
+                              <span className="text-slate-400 uppercase tracking-wider text-[10px] block">Text Quality</span>
+                              <span className="text-slate-200">{book.text_quality}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Curated Portions */}
                   {book.featuredPortions && book.featuredPortions.length > 0 && (
@@ -1515,9 +2173,487 @@ export default function ScriptureBrowser({
               </div>
             </div>
           );
-        })}
-      </div>
-      )}
+        };
+
+        if (selectedReligion === "prayers") {
+          const filterJewishPrayer = (b: ScriptureBook) => {
+            if (!searchQuery.trim()) return true;
+            const q = searchQuery.toLowerCase().trim();
+            return (
+              b.title.toLowerCase().includes(q) ||
+              (b.originalTitle && b.originalTitle.toLowerCase().includes(q)) ||
+              b.description.toLowerCase().includes(q) ||
+              (b.group && b.group.toLowerCase().includes(q)) ||
+              (b.faith && b.faith.toLowerCase().includes(q)) ||
+              "jewish liturgy hebrew prayers".includes(q)
+            );
+          };
+
+          const staticPrayerBooks = filteredBooks.filter(b => b.faith !== "Judaism");
+          const matchingJewishPrayers = (
+            jewishPrayerBooks.length > 0
+              ? jewishPrayerBooks
+              : JUDAISM_PRAYER_BOOKS
+          ).filter(filterJewishPrayer);
+          const totalMatches = staticPrayerBooks.length + matchingJewishPrayers.length;
+
+          if (totalMatches === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl">
+                <Search className="w-10 h-10 text-slate-600 mx-auto mb-3 animate-pulse" />
+                <h3 className="font-serif text-lg text-slate-200">No prayer books found</h3>
+                <p className="text-sm text-slate-400 mt-1 max-w-sm mx-auto">
+                  We couldn&rsquo;t find any prayers matching &ldquo;{searchQuery}&rdquo;. Try modifying your search keywords or switching traditions.
+                </p>
+                <button
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedReligion("all");
+                  }}
+                  className="mt-4 px-4 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-xs font-semibold text-slate-300 transition-all cursor-pointer"
+                >
+                  Clear Search Filter
+                </button>
+              </div>
+            );
+          }
+
+          return (
+            <div className="space-y-12">
+              {/* 1. Show the 7 existing static prayer cards first, unchanged */}
+              {staticPrayerBooks.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {staticPrayerBooks.map(renderBookCard)}
+                </div>
+              )}
+
+              {/* 2. Below them add a section headed "Jewish liturgy (Hebrew)" */}
+              {matchingJewishPrayers.length > 0 && (
+                <div className="pt-8 border-t border-white/10 space-y-6">
+                  <div className="flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                      <h3 className="text-2xl font-serif font-bold text-white tracking-tight flex items-center gap-2.5">
+                        <ReligiousIcon bookKey="jewish_prayers" religion="judaism" className="w-6 h-6 text-amber-500" />
+                        <span>Jewish liturgy (Hebrew)</span>
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-1 font-serif">
+                        Sacred Hebrew liturgical prayers, Siddur services, festival Machzor rites, and Piyutim.
+                      </p>
+                    </div>
+                    <span className="text-xs font-mono bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2.5 py-1 rounded-full font-bold">
+                      {matchingJewishPrayers.length} {matchingJewishPrayers.length === 1 ? "Book" : "Books"}
+                    </span>
+                  </div>
+
+                  <div className="space-y-4">
+                    {JEWISH_PRAYER_GROUPS.map((groupName) => {
+                      const groupBooks = matchingJewishPrayers
+                        .filter((b) => b.group === groupName)
+                        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+
+                      if (groupBooks.length === 0) return null;
+
+                      const isCollapsed = !searchQuery.trim()
+                        ? (collapsedGroups[groupName] ?? (groupName !== "Siddur Ashkenaz"))
+                        : (collapsedGroups[`search_${groupName}`] ?? false);
+
+                      return (
+                        <div
+                          key={groupName}
+                          className="border border-white/10 rounded-xl bg-white/[0.02] overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCollapsedGroups((prev) => {
+                                const key = !searchQuery.trim() ? groupName : `search_${groupName}`;
+                                return {
+                                  ...prev,
+                                  [key]: !isCollapsed
+                                };
+                              })
+                            }
+                            className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-white/[0.04] transition-colors cursor-pointer group"
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className="font-serif font-semibold text-lg text-white group-hover:text-amber-300 transition-colors">
+                                {groupName}
+                              </span>
+                              <span className="text-xs font-mono bg-white/5 border border-white/10 px-2 py-0.5 rounded-full text-slate-300 font-semibold">
+                                ({groupBooks.length})
+                              </span>
+                            </div>
+                            <div className="text-slate-400 group-hover:text-amber-300 transition-colors">
+                              {isCollapsed ? (
+                                <ChevronRight className="w-5 h-5" />
+                              ) : (
+                                <ChevronDown className="w-5 h-5" />
+                              )}
+                            </div>
+                          </button>
+
+                          {!isCollapsed && (
+                            <div className="p-5 pt-0 border-t border-white/5">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                                {groupBooks.map(renderBookCard)}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        // Standard Grid for non-prayers or All view
+        if (filteredBooks.length === 0) {
+          return (
+            <div className="py-16 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl">
+              <Search className="w-10 h-10 text-slate-600 mx-auto mb-3 animate-pulse" />
+              <h3 className="font-serif text-lg text-slate-200">No scripture canons found</h3>
+              <p className="text-sm text-slate-400 mt-1 max-w-sm mx-auto">
+                We couldn&rsquo;t find any books matching &ldquo;{searchQuery}&rdquo;. Try modifying your search keywords or switching traditions.
+              </p>
+              <button
+                onClick={() => {
+                  setSearchQuery("");
+                  setSelectedReligion("all");
+                }}
+                className="mt-4 px-4 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-xs font-semibold text-slate-300 transition-all cursor-pointer"
+              >
+                Clear Search Filter
+              </button>
+            </div>
+          );
+        }
+
+        if (selectedReligion === "buddhism" && searchQuery.trim() === "" && buddhismGroupFilter === "all") {
+          const groupMap = new Map<string, ScriptureBook[]>();
+          const otherBooks: ScriptureBook[] = [];
+
+          for (const b of filteredBooks) {
+            if (b.group) {
+              if (!groupMap.has(b.group)) {
+                groupMap.set(b.group, []);
+              }
+              groupMap.get(b.group)!.push(b);
+            } else {
+              otherBooks.push(b);
+            }
+          }
+
+          const sortedGroups = Array.from(groupMap.entries()).sort((a, b) => {
+            const minA = Math.min(...a[1].map(x => typeof x.order === "number" ? x.order : 999));
+            const minB = Math.min(...b[1].map(x => typeof x.order === "number" ? x.order : 999));
+            return minA - minB;
+          });
+
+          const GROUP_CONFIG: Record<string, { color: string; title: string; subtitle: string }> = {
+            "Vinaya Pitaka": {
+              color: "bg-indigo-400",
+              title: "Vinaya Pitaka (Monastic Rules & Discipline)",
+              subtitle: "Khandhaka, Parivāra & Monastic Code"
+            },
+            "Sutta Pitaka": {
+              color: "bg-amber-400",
+              title: "Sutta Pitaka (The Major Discourses)",
+              subtitle: "Dīgha, Majjhima, Saṁyutta & Aṅguttara Nikāyas"
+            },
+            "Khuddaka Nikaya": {
+              color: "bg-emerald-400",
+              title: "Khuddaka Nikaya (Minor Collection & Verses)",
+              subtitle: "Dhammapada, Udāna, Itivuttaka, Sutta Nipāta & Verses of Elders"
+            },
+            "Abhidhamma Pitaka": {
+              color: "bg-purple-400",
+              title: "Abhidhamma Pitaka (Higher Teachings & Psychological Philosophy)",
+              subtitle: "Dhammasaṅgaṇī, Vibhaṅga, Dhātukathā, Puggalapaññatti, Kathāvatthu, Yamaka & Paṭṭhāna"
+            },
+            "Mahayana Sutras": {
+              color: "bg-sky-400",
+              title: "Mahayana Sutras (महायान सूत्र)",
+              subtitle: "The Lotus Sutra, The Heart Sutra & Lalitavistara Sutra"
+            }
+          };
+
+          return (
+            <div className="space-y-10">
+              {sortedGroups.map(([groupName, booksInGroup]) => {
+                const conf = GROUP_CONFIG[groupName] || {
+                  color: "bg-amber-400",
+                  title: groupName,
+                  subtitle: `${groupName} Canonical Collections`
+                };
+                return (
+                  <div key={groupName} className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-amber-500/20 pb-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className={`w-2.5 h-2.5 rounded-full ${conf.color}`} />
+                        <h3 className="font-serif text-lg font-bold text-amber-200">
+                          {conf.title}
+                        </h3>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                          {booksInGroup.length} Books
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+                        {conf.subtitle}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {booksInGroup.map(renderBookCard)}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {otherBooks.length > 0 && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+                      <h3 className="font-serif text-lg font-bold text-slate-200">
+                        Mahayana & Classic Buddhist Literature
+                      </h3>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                        {otherBooks.length} Works
+                      </span>
+                    </div>
+                    <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+                      Heart Sutra, Lotus Sutra & Classics
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {otherBooks.map(renderBookCard)}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        if (selectedReligion === "jainism" && searchQuery.trim() === "" && jainismGroupFilter === "all") {
+          const groupMap = new Map<string, ScriptureBook[]>();
+          for (const grp of JAINISM_GROUPS) {
+            groupMap.set(grp, []);
+          }
+
+          for (const b of filteredBooks) {
+            if (b.group && groupMap.has(b.group)) {
+              groupMap.get(b.group)!.push(b);
+            }
+          }
+
+          const sortedGroups = Array.from(groupMap.entries())
+            .filter(([, list]) => list.length > 0)
+            .sort((a, b) => (JAIN_GROUP_ORDER[a[0]] ?? 99) - (JAIN_GROUP_ORDER[b[0]] ?? 99))
+            .map(([grpName, list]) => [
+              grpName,
+              [...list].sort((x, y) => {
+                const oX = typeof x.order === "number" ? x.order : 999;
+                const oY = typeof y.order === "number" ? y.order : 999;
+                return oX !== oY ? oX - oY : x.title.localeCompare(y.title);
+              })
+            ] as [string, ScriptureBook[]]);
+
+          const JAIN_GROUP_CONFIG: Record<string, { color: string; title: string; subtitle: string }> = {
+            "Svetambara Agamas": {
+              color: "bg-amber-400",
+              title: "Svetambara Agamas (श्वेताम्बर आगम)",
+              subtitle: "Angas, Mulasutras, Chedasutras & Prakrit Root Texts"
+            },
+            "Jain Narrative and Poetry": {
+              color: "bg-rose-400",
+              title: "Jain Narrative and Poetry",
+              subtitle: "Prakrit Satire & Apabhramsa Jain Epics"
+            },
+            "Jain Philosophy": {
+              color: "bg-indigo-400",
+              title: "Jain Philosophy & Logic (Nyāya & Darśana)",
+              subtitle: "Anekantavada, Syadvada, Pramana & Inter-School Polemics"
+            },
+            "Pan-Jain Texts": {
+              color: "bg-emerald-400",
+              title: "Pan-Jain Texts",
+              subtitle: "Universal Jain Philosophical Classics Across Traditions"
+            }
+          };
+
+          const allSvetambaraBooks = SCRIPTURE_BOOKS.filter(
+            b => b.religion === "jainism" && b.group === "Svetambara Agamas"
+          );
+          const svetEngCount = allSvetambaraBooks.filter(b => b.language === "English").length;
+          const svetPrakritCount = allSvetambaraBooks.filter(b => b.language === "Prakrit").length;
+
+          return (
+            <div className="space-y-10">
+              {sortedGroups.map(([groupName, booksInGroup]) => {
+                const conf = JAIN_GROUP_CONFIG[groupName] || {
+                  color: "bg-amber-400",
+                  title: groupName,
+                  subtitle: `${groupName} Jain Texts`
+                };
+                return (
+                  <div key={groupName} className="space-y-4">
+                    <div className="flex flex-col gap-3 border-b border-amber-500/20 pb-3">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <div className={`w-2.5 h-2.5 rounded-full ${conf.color}`} />
+                          <h3 className="font-serif text-lg font-bold text-amber-200">
+                            {conf.title}
+                          </h3>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                            {booksInGroup.length} {booksInGroup.length === 1 ? "Book" : "Books"}
+                          </span>
+                        </div>
+                        <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+                          {conf.subtitle}
+                        </span>
+                      </div>
+
+                      {groupName === "Svetambara Agamas" && (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400">
+                            Edition Filter:
+                          </span>
+                          <div className="inline-flex flex-wrap items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
+                            {[
+                              { id: "all", label: `All (${allSvetambaraBooks.length})` },
+                              { id: "English", label: `English translations (${svetEngCount})` },
+                              { id: "Prakrit", label: `Prakrit originals (${svetPrakritCount})` }
+                            ].map(opt => {
+                              const active = svetambaraLangFilter === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  onClick={() => setSvetambaraLangFilter(opt.id as "all" | "English" | "Prakrit")}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+                                    active
+                                      ? "bg-amber-500 text-black font-bold shadow-sm"
+                                      : "text-slate-400 hover:text-white hover:bg-white/5"
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {booksInGroup.map(renderBookCard)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        }
+
+        if (selectedReligion === "all") {
+          const preJainReligions = new Set(["hinduism", "islam", "christianity", "judaism", "buddhism"]);
+          const preJainBooks = filteredBooks.filter(b => preJainReligions.has(b.religion));
+          const postJainBooks = filteredBooks.filter(b => b.religion !== "jainism" && !preJainReligions.has(b.religion));
+
+          const seenJainKeys = new Set<string>();
+          const jainBooks = filteredBooks.filter(b => {
+            if (b.religion !== "jainism") return false;
+            if (seenJainKeys.has(b.key)) return false;
+            seenJainKeys.add(b.key);
+            return true;
+          });
+
+          const jainGroupMap = new Map<string, ScriptureBook[]>();
+          for (const grp of JAINISM_GROUPS) {
+            jainGroupMap.set(grp, []);
+          }
+          for (const jb of jainBooks) {
+            if (jb.group && jainGroupMap.has(jb.group)) {
+              jainGroupMap.get(jb.group)!.push(jb);
+            }
+          }
+          const sortedJainGroups = Array.from(jainGroupMap.entries())
+            .filter(([, list]) => list.length > 0)
+            .sort((a, b) => (JAIN_GROUP_ORDER[a[0]] ?? 99) - (JAIN_GROUP_ORDER[b[0]] ?? 99))
+            .map(([grpName, list]) => [
+              grpName,
+              [...list].sort((x, y) => {
+                const oX = typeof x.order === "number" ? x.order : 999;
+                const oY = typeof y.order === "number" ? y.order : 999;
+                return oX !== oY ? oX - oY : x.title.localeCompare(y.title);
+              })
+            ] as [string, ScriptureBook[]]);
+
+          const JAIN_ALL_CANONS_GROUP_DOT: Record<string, string> = {
+            "Svetambara Agamas": "bg-amber-400",
+            "Jain Narrative and Poetry": "bg-rose-400",
+            "Jain Philosophy": "bg-indigo-400",
+            "Pan-Jain Texts": "bg-emerald-400"
+          };
+
+          return (
+            <div className="space-y-12">
+              {preJainBooks.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {preJainBooks.map(renderBookCard)}
+                </div>
+              )}
+
+              {sortedJainGroups.length > 0 && (
+                <section id="all-canons-jainism-section" className="space-y-8 pt-2">
+                  <div className="flex items-center justify-between gap-3 border-b border-amber-500/30 pb-3 flex-wrap">
+                    <div className="flex items-center gap-3">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                      <h2 className="font-serif text-2xl font-bold text-amber-300 tracking-wide">
+                        Jainism
+                      </h2>
+                      <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        {jainBooks.length} {jainBooks.length === 1 ? "Book" : "Books"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-8">
+                    {sortedJainGroups.map(([groupName, booksInGroup]) => (
+                      <div key={groupName} className="space-y-4">
+                        <div className="flex items-center gap-2.5 border-b border-white/10 pb-2.5">
+                          <span className={`w-2 h-2 rounded-full ${JAIN_ALL_CANONS_GROUP_DOT[groupName] || "bg-amber-400"}`} />
+                          <h3 className="font-serif text-lg font-bold text-amber-100">
+                            {groupName}
+                          </h3>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10">
+                            {booksInGroup.length} {booksInGroup.length === 1 ? "Book" : "Books"}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          {booksInGroup.map(renderBookCard)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {postJainBooks.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {postJainBooks.map(renderBookCard)}
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {filteredBooks.map(renderBookCard)}
+          </div>
+        );
+      })()}
 
       {/* BOOK LIGHTBOX MODAL */}
       {lightboxBook && (

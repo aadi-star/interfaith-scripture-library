@@ -1772,7 +1772,7 @@ async function getOfflineScriptureFallback(
     };
   }
 
-  if (["jain_prayers", "jain_scriptures", "tattvartha_sutra"].includes(keyLower)) {
+  if (["jain_prayers", "jain_scriptures"].includes(keyLower)) {
     let intro = `Jain Scriptures, `;
     let versesArray = [];
     let commentary = "";
@@ -2121,7 +2121,7 @@ async function getOfflineScriptureFallback(
   const isChristian = relLower.includes("christian") || keyLower.includes("bible_nt") || keyLower.includes("gospel") || keyLower.includes("christian");
   const isJudaism = relLower.includes("judas") || keyLower.includes("torah") || keyLower.includes("talmud") || keyLower.includes("jewish");
   const isSikh = relLower.includes("sikh") || keyLower.includes("sikh") || keyLower.includes("gurbani") || keyLower.includes("granth");
-  const isJain = relLower.includes("jain") || keyLower.includes("jain") || keyLower.includes("tattvartha");
+  const isJain = relLower.includes("jain") || keyLower.includes("jain");
   const isTaoist = relLower.includes("tao") || keyLower.includes("tao") || keyLower.includes("lao");
 
   let originalText1 = "";
@@ -5380,7 +5380,7 @@ Registered Book Keys for reference:
 - talmud
 - dhammapada
 - heart_sutra
-- tattvartha_sutra
+- jainism_tattvartha_sutra
 - guru_granth
 - dasam_granth
 - varan_bhai_gurdas

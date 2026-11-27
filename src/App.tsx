@@ -32,6 +32,7 @@ import {
   Bell,
   Compass,
   ArrowUpRight,
+  ExternalLink,
   Info,
   Send,
   Loader2,
@@ -106,6 +107,9 @@ import NorseLoreTab from "./components/NorseLoreTab";
 import { ThemeAlignmentChart } from "./components/ThemeAlignmentChart";
 import { SCRIPTURE_BOOKS, RELIGION_LABELS, RELIGION_COLORS } from "./scripturesRegistry";
 import { loadOrthodoxCanons } from "./data/christianityRegistry";
+import { loadJudaismRegistry, JUDAISM_BOOKS, JUDAISM_PRAYER_BOOKS } from "./data/judaismRegistry";
+import { loadBuddhismRegistry, BUDDHISM_BOOKS } from "./data/buddhismRegistry";
+import { loadJainismRegistry, JAINISM_BOOKS, isJainismMatch, getJainismParallelBook } from "./data/jainismRegistry";
 import { detectScriptAndFont } from "./utils/scriptDetect";
 import { SACRED_CHARACTERS } from "./charactersRegistry";
 import { SACRED_FESTIVALS_DATA, RELIGIOUS_CALENDARS_INFO, INTERFAITH_FAST_COMPARIONS, FestivalItem, calculateMoonPhaseDetails, calculateMoonPhaseDetailsFromAge, getLunarSpiritualInsight, triggerICSDownload, FESTIVAL_DATES_2026, getGoogleCalendarUrl, getGoogleCalendarUrlForFest, getFastingPreparationTips } from "./festivalsData";
@@ -4682,76 +4686,6 @@ const JOURNEY_WEST_CHAPTERS = [
   "Ch 100: Ascension: Xuanzang and Companions Attain Buddhahood in Great Assembly"
 ];
 
-const TATTVARTHA_SUTRA_CHAPTERS = [
-  "Ch 1: Faith & Epistemology (Samyag-Darshana & Jnāna)",
-  "Ch 2: The Living Soul and its States (Jiva)",
-  "Ch 3: Lower and Middle Worlds Cosmology (Adho & Madhya Loka)",
-  "Ch 4: Celestial Beings & Heavenly Realms (Devas / Urdhva Loka)",
-  "Ch 5: Non-Soul and Matter Category (Ajiva)",
-  "Ch 6: Influx of Karma (Asrava)",
-  "Ch 7: The Five Moral Vows (Vratas / Anuvrata & Mahavrata)",
-  "Ch 8: Bondage of Karma (Bandha)",
-  "Ch 9: Stoppage & Shedding of Karma (Samvara & Nirjara)",
-  "Ch 10: Absolute Soul Liberation (Moksha)"
-];
-
-const JAIN_AGAMAS_ANGAS = [
-  "Anga 1: Ācārāṅga Sūtra (Rules of Monastic Conduct)",
-  "Anga 2: Sūtrakṛtāṅga (Philosophical Doctrines & Refutations)",
-  "Anga 3: Sthānāṅga Sūtra (Numerical Groupings of Truths)",
-  "Anga 4: Samavāyāṅga Sūtra (Classified Categories & Cosmology)",
-  "Anga 5: Vyākhyāprajñapti / Bhagavatī Sūtra (Mahavira Dialogues)",
-  "Anga 6: Jñātādharmakathāṅga (Parables & Moral Stories)",
-  "Anga 7: Upāsakadaśāṅga (Ten Chapters on Lay Vows)",
-  "Anga 8: Antakṛddaśāṅga (Stories of Liberated Sages)",
-  "Anga 9: Anuttaraupapātikadaśāṅga (Ascetics of Highest Heavens)",
-  "Anga 10: Praśnavyākaraṇa Sūtra (Questions on Vows and Virtues)",
-  "Anga 11: Vipāka Sūtra (The Ripening of Karma Stories)"
-];
-
-const BHAGAVATI_SUTRA_SATAKAS = [
-  "Sataka 1: Devotion, Navakar Mantra & Jiva-Ajiva Basics",
-  "Sataka 2: Cosmic Bondage, Senses and Celestial Realities",
-  "Sataka 3: Heavens, Hells, and Universe Structure",
-  "Sataka 4: Birth, Rebirth, and Spiritual Capacity of Souls",
-  "Sataka 5: Space, Time, Pudgala & Five Astikayas",
-  "Sataka 6: Types of Direct and Indirect Epistemic Knowledge",
-  "Sataka 7: Right Conduct of Laypersons, Fasting & Penance",
-  "Sataka 8: Monastic Vows, Discipline & Stages of Ascent",
-  "Sataka 9: The Schism of Jamali and Dialogues of Gautama",
-  "Sataka 10: Realms of Life, Density and Reincarnation Patterns",
-  "Sataka 11: Time Cycles (Utsarpini-Avasarpini) & Cosmology",
-  "Sataka 12: Atoms, Pudgala Configurations & Matter Bonding",
-  "Sataka 13: Suffering, Feelings & Accumulation of Karma",
-  "Sataka 14: Interaction of Matter & Consciousness",
-  "Sataka 15: Biography of Makkhali Gosala & Ajivika Dissolution",
-  "Sataka 16: Ahimsa (Non-violence) and Ethical Action Parameters",
-  "Sataka 17: Classes of Gods, Celestial Orbits and Powers",
-  "Sataka 18: Spiritual Attentiveness (Samitis and Guptis)",
-  "Sataka 19: Physical Nature of Sound, Light, and Shadows",
-  "Sataka 20: Freedom of Soul (Moksha) & Eternal Siddhahood",
-  "Sataka 21: Evolutionary Status of Animals, Plants & Microbes",
-  "Sataka 22: Structure, Limits and Functions of Five Senses",
-  "Sataka 23: The Art of Dying, Sallekhana Sacred Vow",
-  "Sataka 24: Spatial Dimensions of Cosmos & Creation",
-  "Sataka 25: Soul Completion (Paryapti) & Physical Growth",
-  "Sataka 26: Spiritual Purity Levels (Fourteen Gunasthanas)",
-  "Sataka 27: Dream Analysis & Sacred Dreams of Trishala",
-  "Sataka 28: Non-Possession (Aparigraha) and Material Detachment",
-  "Sataka 29: Inner Workings of Ghati & Aghati Karma Classes",
-  "Sataka 30: History of Ancient Tirthankaras, Kings & Kingdoms",
-  "Sataka 31: Nature of Willpower, Action, and Soul Energy (Virya)",
-  "Sataka 32: Dissolution of the Physical Frame and Afterlife",
-  "Sataka 33: Ultimate Dissolution and Universal Time Cycles",
-  "Sataka 34: Omniscience (Kevala Jnana) and Unbounded Light",
-  "Sataka 35: Non-Absolutism (Anekantavada) & Syadvada Logic",
-  "Sataka 36: Spiritual Agency of Women, Nuns and Vows",
-  "Sataka 37: Meditative Concentration (Dhyana Categories)",
-  "Sataka 38: Social Virtues, Rulers & Moral Responsibilities",
-  "Sataka 39: Philosophy of Space (Akasha) and Time (Kala)",
-  "Sataka 40: Epistemology & Validation of Absolute Knowledge",
-  "Sataka 41: Final Assembly: Eternal Tenets of Lord Mahavira"
-];
 
 const getGuruGranthAngLabel = (n: number): string => {
   if (n >= 1 && n <= 7) return `Ang ${n}: Japji Sahib (Foundational Devotion)`;
@@ -5426,7 +5360,53 @@ const formatChapterTitle = (rawTitle: string): string => {
   return rawTitle;
 };
 
+function sanitizeHebrewHtml(rawHtml: string): string {
+  if (!rawHtml) return "";
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(rawHtml, "text/html");
+    const allowed = new Set(["B", "STRONG", "EM", "SMALL", "BIG", "BR"]);
+
+    function cleanNode(node: Node) {
+      const toRemove: Node[] = [];
+      Array.from(node.childNodes).forEach(child => {
+        if (child.nodeType === Node.ELEMENT_NODE) {
+          const el = child as HTMLElement;
+          const tag = el.tagName.toUpperCase();
+          if (["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "NOSCRIPT"].includes(tag)) {
+            toRemove.push(el);
+            return;
+          }
+          if (!allowed.has(tag)) {
+            cleanNode(el);
+            const parent = el.parentNode;
+            if (parent) {
+              while (el.firstChild) {
+                parent.insertBefore(el.firstChild, parent.contains(el) ? el : null);
+              }
+              toRemove.push(el);
+            }
+          } else {
+            while (el.attributes.length > 0) {
+              el.removeAttribute(el.attributes[0].name);
+            }
+            cleanNode(el);
+          }
+        }
+      });
+      toRemove.forEach(n => n.parentNode?.removeChild(n));
+    }
+    cleanNode(doc.body);
+    return doc.body.innerHTML;
+  } catch {
+    return rawHtml.replace(/<[^>]*>/g, "");
+  }
+}
+
 const getOptionLabel = (book: any, n: number) => {
+  if (book?.divisionLabels && book.divisionLabels[n - 1]) {
+    return book.divisionLabels[n - 1];
+  }
   const pk = book?.key || "";
   let label = "";
   if (pk === "guru_granth") {
@@ -5505,12 +5485,6 @@ const getOptionLabel = (book: any, n: number) => {
     label = JOURNEY_WEST_CHAPTERS[n - 1] || `Chapter ${n}`;
   } else if (pk === "lotus_sutra") {
     label = LOTUS_SUTRA_CHAPTERS[n - 1] || `Chapter ${n}`;
-  } else if (pk === "tattvartha_sutra") {
-    label = TATTVARTHA_SUTRA_CHAPTERS[n - 1] || `Chapter ${n}`;
-  } else if (pk === "jain_agamas") {
-    label = JAIN_AGAMAS_ANGAS[n - 1] || `Anga ${n}`;
-  } else if (pk === "bhagavati_sutra") {
-    label = BHAGAVATI_SUTRA_SATAKAS[n - 1] || `Sataka ${n}`;
   } else if (pk === "torah") {
     const info = TORAH_BOOKS[n - 1];
     label = info ? `Book ${n}: ${info.name} (Ch 1-${info.chapters})` : `Book ${n}`;
@@ -5652,10 +5626,19 @@ export default function App() {
     }
   }, []);
 
-  // Dynamically build and synchronize Eastern Orthodox and Oriental Orthodox canons from Firestore
+  // Dynamically build and synchronize Eastern Orthodox, Oriental Orthodox, Judaism, and Buddhism registries from Firestore
   useEffect(() => {
     loadOrthodoxCanons().catch(err => {
       console.warn("Notice: Failed to initialize Orthodox canons from Firestore:", err);
+    });
+    loadJudaismRegistry().catch(err => {
+      console.warn("Notice: Failed to initialize Judaism registry from Firestore:", err);
+    });
+    loadBuddhismRegistry().catch(err => {
+      console.warn("Notice: Failed to initialize Buddhism registry from Firestore:", err);
+    });
+    loadJainismRegistry().catch(err => {
+      console.warn("Notice: Failed to initialize Jainism registry from Firestore:", err);
     });
   }, []);
 
@@ -6150,6 +6133,37 @@ export default function App() {
   const [selectedBook, setSelectedBook] = useState<ScriptureBook | null>(null);
   const [selectedDivision, setSelectedDivision] = useState<number>(1);
   const [editionVerseDiffNotice, setEditionVerseDiffNotice] = useState<string | null>(null);
+  const [hebrewDisplayMode, setHebrewDisplayMode] = useState<"full" | "no-cantillation" | "consonants">(() => {
+    try {
+      return (localStorage.getItem("hebrew_display_mode") as any) || "full";
+    } catch {
+      return "full";
+    }
+  });
+  const handleSetHebrewDisplayMode = (mode: "full" | "no-cantillation" | "consonants") => {
+    setHebrewDisplayMode(mode);
+    try {
+      localStorage.setItem("hebrew_display_mode", mode);
+    } catch {}
+  };
+  const [paliDisplayMode, setPaliDisplayMode] = useState<"side-by-side" | "pali" | "english">(() => {
+    try {
+      const saved = localStorage.getItem("pali_display_mode");
+      if (saved === "side-by-side" || saved === "pali" || saved === "english") {
+        return saved;
+      }
+    } catch {}
+    return "side-by-side";
+  });
+  const handleSetPaliDisplayMode = (mode: "side-by-side" | "pali" | "english") => {
+    setPaliDisplayMode(mode);
+    try {
+      localStorage.setItem("pali_display_mode", mode);
+    } catch {}
+  };
+  const [showHebrewAboutPopover, setShowHebrewAboutPopover] = useState<boolean>(false);
+  const [activeKetivQereVerse, setActiveKetivQereVerse] = useState<string | number | null>(null);
+  const [dismissedJainNotices, setDismissedJainNotices] = useState<Record<string, boolean>>({});
 
   // Recent Playback of scriptures state
   const [recentScriptures, setRecentScriptures] = useState<Array<{ bookKey: string; division: number }>>(() => {
@@ -6795,7 +6809,7 @@ export default function App() {
 
   // Navigation back to reader view
   const handleNavigateToVerseFromCollection = (bookKey: string, chapter: number, verseNum: string | number) => {
-    const book = SCRIPTURE_BOOKS.find(b => b.key === bookKey);
+    const book = SCRIPTURE_BOOKS.find(b => b.key === bookKey) || JUDAISM_BOOKS.find(b => b.key === bookKey) || JUDAISM_PRAYER_BOOKS.find(b => b.key === bookKey);
     if (book) {
       handleSelectBook(book, String(chapter));
       setSelectedVerseInReader(Number(verseNum));
@@ -9631,6 +9645,10 @@ export default function App() {
   };
 
   const runSpeechSynthesis = (text: string, bcpCode: string, onEndedOverride?: () => void) => {
+    const isHebrewOnly = Boolean(readingData?.hebrewOnly || selectedBook?.hebrewSource);
+    if (isHebrewOnly) {
+      bcpCode = "he-IL";
+    }
     console.log("[runSpeechSynthesis] [ENTRY] Evaluating voice routing.", { bcpCode, textSnippet: text.substring(0, 60) + "..." });
     
     // Failsafe Voice Map: Check if Arabic or German represents requested locale but device has no appropriate voices natively configured.
@@ -9709,6 +9727,10 @@ export default function App() {
   };
 
   const runNativeSpeechSynthesis = (text: string, bcpCode: string, onEndedOverride?: () => void) => {
+    const isHebrewOnly = Boolean(readingData?.hebrewOnly || selectedBook?.hebrewSource);
+    if (isHebrewOnly) {
+      bcpCode = "he-IL";
+    }
     const safeSynth = getSafeSpeechSynthesis();
     if (!safeSynth) {
       console.warn("Text-to-speech is not supported or allowed in this environment browser.");
@@ -9861,6 +9883,12 @@ export default function App() {
         }
       }
 
+      if (!voice && bcpCode.toLowerCase().startsWith("he")) {
+        voice = (voices || []).find(v => {
+          const vLang = v.lang.toLowerCase().replace("_", "-");
+          return vLang === "he" || vLang.startsWith("he-") || v.name.toLowerCase().includes("hebrew");
+        });
+      }
       if (!voice && !forceStandard && bcpCode.toLowerCase().startsWith("de")) {
         console.log(`[runSpeechSynthesis] Selected language code "${bcpCode}" starts with 'de'. Selecting highest-quality German-specific voice via LocaleManager...`);
         voice = selectBestVoice(bcpCode, voices || []);
@@ -10723,20 +10751,37 @@ export default function App() {
   const handleSelectBook = (book: ScriptureBook, portionRef?: string, isAudioMode?: boolean) => {
     setReaderSearchQuery("");
     setEditionVerseDiffNotice(null);
-    const bookIdentifier = book.canonicalBook || book.key;
+    let resolvedBook = book;
+    if (book.religion === "jainism" && (!book.jainSource || !book.docId)) {
+      const jMatch = JAINISM_BOOKS.find(
+        b => b.key === book.key || b.docId === (book.docId || book.key) || isJainismMatch(b, book)
+      );
+      if (jMatch) {
+        resolvedBook = {
+          ...jMatch,
+          ...book,
+          docId: book.docId || jMatch.docId,
+          group: book.group || jMatch.group,
+          jainSource: book.jainSource || jMatch.jainSource,
+          divisionLabels: book.divisionLabels || jMatch.divisionLabels
+        };
+      }
+    }
+
+    const bookIdentifier = resolvedBook.canonicalBook || resolvedBook.key;
     let rememberedDocId: string | null = null;
     try {
       rememberedDocId = localStorage.getItem(`preferred_edition_${bookIdentifier}`);
     } catch (e) {}
 
-    const validRememberedDocId = (rememberedDocId && book.editions?.some(e => e.docId === rememberedDocId))
+    const validRememberedDocId = (rememberedDocId && resolvedBook.editions?.some(e => e.docId === rememberedDocId))
       ? rememberedDocId
       : undefined;
 
-    const exactDocId = validRememberedDocId || book.docId || (book.editions && book.editions[0]?.docId) || (book as any).id || book.key;
+    const exactDocId = validRememberedDocId || resolvedBook.docId || (resolvedBook.editions && resolvedBook.editions[0]?.docId) || (resolvedBook as any).id || resolvedBook.key;
     const canonicalBook: ScriptureBook = {
-      ...book,
-      canon: book.canon,
+      ...resolvedBook,
+      canon: resolvedBook.canon,
       docId: exactDocId
     };
     setSelectedBook(canonicalBook);
@@ -11046,21 +11091,50 @@ export default function App() {
     try {
       const cached = localStorage.getItem(cacheKey);
       if (cached) {
-        console.log(`[Offline Cache] Hit: Loaded cached portlet for ${cacheKey}`);
         const loadedData = JSON.parse(cached);
-        if (!loadedData.synchronizedAt) {
-          loadedData.synchronizedAt = new Date().toISOString();
+        const isMahayanaBook = Boolean((book as any).mahayanaSource) || book.group === "Mahayana Sutras" || loadedData.mahayanaSutra || loadedData.group === "Mahayana Sutras";
+        const isSanskritMahayanaBook = isMahayanaBook && ((loadedData.language || book.language || "").toLowerCase() === "sanskrit" || loadedData.script === "Devanagari");
+        const hasStaleSanskritCache = isSanskritMahayanaBook && (
+          !loadedData.text_quality ||
+          (Array.isArray(loadedData.verses) && loadedData.verses.length > 0 && loadedData.verses[0].page === undefined)
+        );
+        if (!hasStaleSanskritCache) {
+          console.log(`[Offline Cache] Hit: Loaded cached portlet for ${cacheKey}`);
+          if (!loadedData.synchronizedAt) {
+            loadedData.synchronizedAt = new Date().toISOString();
+          }
+          loadedData.syncSource = "cache";
+          if (isMahayanaBook) {
+            loadedData.mahayanaSutra = true;
+            loadedData.paliCanon = false;
+            loadedData.language = loadedData.language || book.language;
+            loadedData.text_quality = loadedData.text_quality || book.text_quality;
+            loadedData.credit = loadedData.credit || book.credit;
+            loadedData.license = loadedData.license || book.license;
+            loadedData.sourceVersion = loadedData.sourceVersion || book.sourceVersion;
+            loadedData.sourceUrl = loadedData.sourceUrl || book.sourceUrl;
+          }
+          if (loadedData.paliCanon && !loadedData.hasTranslation) {
+            setPaliDisplayMode("pali");
+          }
+          if (book.religion === "jainism") {
+            loadedData.text_quality = loadedData.text_quality || book.text_quality;
+            loadedData.license = loadedData.license || book.license;
+            loadedData.credit = loadedData.credit || book.credit;
+            loadedData.agama_class = loadedData.agama_class || book.agama_class;
+            loadedData.sourceVersion = loadedData.sourceVersion || book.sourceVersion;
+            loadedData.sourceUrl = loadedData.sourceUrl || book.sourceUrl;
+          }
+          setReadingData(loadedData);
+          setReadingLoading(false);
+          if (playAudio) {
+            const fullPassage = buildFullPassageText(book.title, book.divisionsName, divNum, loadedData.introSummary, loadedData.verses, lang, audioLanguageMode === "native");
+            setTimeout(() => {
+              handleSpeakText(fullPassage, "all");
+            }, 300);
+          }
+          return;
         }
-        loadedData.syncSource = "cache";
-        setReadingData(loadedData);
-        setReadingLoading(false);
-        if (playAudio) {
-          const fullPassage = buildFullPassageText(book.title, book.divisionsName, divNum, loadedData.introSummary, loadedData.verses, lang, audioLanguageMode === "native");
-          setTimeout(() => {
-            handleSpeakText(fullPassage, "all");
-          }, 300);
-        }
-        return;
       }
     } catch (err) {
       console.warn("Error reading from localStorage cache:", err);
@@ -11070,18 +11144,27 @@ export default function App() {
     try {
       console.log(`[Firestore Scripture Loader] Checking Firestore for ${book.key} Chapter/Section ${divNum}...`);
       const docId = (book as any).docId || (book.editions && book.editions[0]?.docId) || (book as any).id;
-      const dbData = await fetchScriptureFromFirestore(book.key, divNum, {
-        canon: book.canon,
+      const readOpts: any = {
         docId,
         bookName: book.title,
         book,
         ...readOptions
-      });
+      };
+      if (book.canon) {
+        readOpts.canon = book.canon;
+      }
+      const dbData = await fetchScriptureFromFirestore(book.key, divNum, readOpts);
       if (dbData) {
         console.log(`[Firestore Scripture Loader] Hit: Loaded custom scripture from Firestore database!`);
+        if (book.religion === "buddhism" || (book as any).paliSource || (book as any).mahayanaSource || dbData.paliCanon || dbData.mahayanaSutra) {
+          console.log(`[Buddhism] Book opened: ${book.title}, loaded chapter ${divNum} (${dbData.verses?.length || 0} verses)`);
+        }
+        if ((book as any).jainSource || dbData.jainText) {
+          console.log(`[Jainism] Book opened: ${book.title}, loaded chapter ${divNum} (${dbData.verses?.length || 0} verses)`);
+        }
         
         // Fill in missing translation/transliteration from local fallback (like REVERT_DEMO_READINGS) if empty in Firestore!
-        const fallbackSet = REVERT_DEMO_READINGS[book.key];
+        const fallbackSet = ((book as any).hebrewSource || (book as any).paliSource || (book as any).mahayanaSource || (book as any).jainSource || dbData.paliCanon || dbData.mahayanaSutra || dbData.jainText) ? null : REVERT_DEMO_READINGS[book.key];
         const localChapter = fallbackSet ? fallbackSet[String(divNum)] : null;
         
         const mergedVerses = dbData.verses.map((v: any) => {
@@ -11102,12 +11185,19 @@ export default function App() {
             translation: v.translation || localVerse?.translation || v.text || "",
             transliteration: v.transliteration || localVerse?.transliteration || v.itx || "",
             section: v.section,
+            section_title: v.section_title,
+            kind: v.kind,
+            ref: v.ref,
+            page: v.page,
+            footnotes: v.footnotes,
             commentary: v.commentary,
             itx: v.itx
           };
         });
 
+        const isMahayanaLoaded = Boolean(dbData.mahayanaSutra || dbData.group === "Mahayana Sutras" || (book as any).mahayanaSource);
         const loadedData = {
+          ...dbData,
           religion: book.religion,
           bookKey: book.key,
           bookTitle: dbData.bookTitle || book.title,
@@ -11130,16 +11220,44 @@ export default function App() {
           notes: dbData.notes,
           isPartial: dbData.isPartial,
           translationMethod: dbData.translationMethod,
-          language: dbData.language,
+          language: dbData.language || book.language,
+          script: dbData.script,
+          title_sanskrit: dbData.title_sanskrit,
+          ocr: dbData.ocr,
+          proofread: dbData.proofread,
           translation: dbData.translation,
           source: dbData.source,
           buildId: dbData.buildId,
           canonicalBook: dbData.canonicalBook,
           docId: dbData.docId || docId,
           canon: dbData.canon || book.canon,
+          hebrewOnly: dbData.hebrewOnly,
+          isRtl: dbData.isRtl,
+          bookTitleHebrew: dbData.bookTitleHebrew,
+          chapterTitleHebrew: dbData.chapterTitleHebrew,
+          group: dbData.group,
+          credit: dbData.credit || book.credit,
+          license: dbData.license || book.license,
+          text_quality: dbData.text_quality || book.text_quality,
+          agama_class: dbData.agama_class || book.agama_class,
+          sourceVersion: dbData.sourceVersion || book.sourceVersion,
+          sourceUrl: dbData.sourceUrl || book.sourceUrl,
+          chapterCount: dbData.chapterCount,
+          paliCanon: isMahayanaLoaded ? false : (dbData.paliCanon || Boolean((book as any).paliSource)),
+          mahayanaSutra: isMahayanaLoaded,
+          jainText: dbData.jainText || Boolean((book as any).jainSource),
+          hasTranslation: dbData.hasTranslation,
+          translationAuthor: dbData.translationAuthor || dbData.translator,
+          translator: dbData.translator || dbData.translationAuthor,
+          translationLicense: dbData.translationLicense || dbData.license,
+          chapterTitles: dbData.chapterTitles || book.divisionLabels,
           synchronizedAt: new Date().toISOString(),
           syncSource: "firestore"
         };
+        
+        if (loadedData.paliCanon && !loadedData.hasTranslation) {
+          setPaliDisplayMode("pali");
+        }
         
         // Save to cache
         try {
@@ -11168,6 +11286,17 @@ export default function App() {
       }
     } catch (err) {
       console.warn("Firestore scripture fetch failed or bypassed:", err);
+      if ((book as any).hebrewSource) {
+        setReadingError(`Hebrew text for ${book.title} (Chapter ${divNum}) could not be loaded from database.`);
+        setReadingLoading(false);
+        return;
+      }
+    }
+
+    if ((book as any).hebrewSource) {
+      setReadingError(`Hebrew text for ${book.title} (Chapter ${divNum}) was not found in the database.`);
+      setReadingLoading(false);
+      return;
     }
 
     if (offlineMode) {
@@ -11242,6 +11371,11 @@ export default function App() {
       }
     } catch (e: any) {
       console.warn("Could not load from API, testing demo fallback data...", e);
+      if ((book as any).hebrewSource) {
+        setReadingError(`Could not load Hebrew text for ${book.title}.`);
+        setReadingLoading(false);
+        return;
+      }
       // Fallback logic
       const fallbackSet = REVERT_DEMO_READINGS[book.key];
       let loadedData;
@@ -12422,7 +12556,7 @@ export default function App() {
                     {/* Section / Division Dropdown */}
                     <div className="relative group/div-drop">
                       <button className="hover:text-white text-slate-200 font-medium flex items-center gap-0.5 border border-white/5 hover:border-white/10 bg-white/[0.04] px-2 py-0.5 rounded transition-all cursor-pointer">
-                        <span>{selectedBook?.divisionsName} {selectedDivision}</span>
+                        <span>{selectedBook?.divisionLabels?.[selectedDivision - 1] || `${selectedBook?.divisionsName} ${selectedDivision}`}</span>
                         <ChevronDown className="w-3 h-3 text-slate-400 group-hover/div-drop:rotate-180 transition-transform" />
                       </button>
                       
@@ -12431,7 +12565,29 @@ export default function App() {
                         <div className="px-2 py-1 text-[9px] uppercase tracking-wider text-slate-500 border-b border-white/5 mb-1 font-bold">
                           Portion Index ({selectedBook?.divisionsCount} total)
                         </div>
-                        {Array.from({ length: selectedBook?.divisionsCount || 1 }, (_, i) => i + 1).map((n) => {
+                        {((selectedBook?.divisionsCount || 1) > 60) ? (
+                          <div className="p-1">
+                            <select
+                              value={selectedDivision}
+                              onChange={(e) => {
+                                const n = Number(e.target.value);
+                                setSelectedDivision(n);
+                                if (selectedBook) triggerRead(selectedBook, n, targetLanguage, chapterLengthMode);
+                              }}
+                              className="w-full bg-[#0a0b0e] text-slate-200 border border-white/10 rounded-lg p-2 text-xs font-mono outline-none focus:border-amber-500 cursor-pointer"
+                            >
+                              {Array.from({ length: selectedBook?.divisionsCount || 1 }, (_, i) => i + 1).map((n) => {
+                                const optionLabel = getOptionLabel(selectedBook, n);
+                                return (
+                                  <option key={n} value={n} className="bg-slate-900 text-slate-200 py-1">
+                                    {optionLabel}
+                                  </option>
+                                );
+                              })}
+                            </select>
+                          </div>
+                        ) : (
+                          Array.from({ length: selectedBook?.divisionsCount || 1 }, (_, i) => i + 1).map((n) => {
                           const isCurrent = n === selectedDivision;
                           const matchingPortion = selectedBook?.featuredPortions?.find(p => p.reference === String(n));
                           const optionLabel = getOptionLabel(selectedBook, n);
@@ -12456,7 +12612,8 @@ export default function App() {
                               )}
                             </button>
                           );
-                        })}
+                        })
+                        )}
                       </div>
                     </div>
 
@@ -13454,10 +13611,15 @@ export default function App() {
                             setSelectedDivision(div);
                             if (selectedBook) triggerRead(selectedBook, div, targetLanguage, chapterLengthMode);
                           }}
-                          className="bg-[#0f0f13] text-slate-200 border border-white/15 px-3 py-1.5 rounded-lg text-xs font-semibold focus:outline-none focus:border-amber-500 cursor-pointer"
+                          className={`bg-[#0f0f13] text-slate-200 border border-white/15 px-3 py-1.5 rounded-lg text-xs font-semibold focus:outline-none focus:border-amber-500 cursor-pointer ${
+                            selectedBook?.religion === "jainism" ? "font-diacritic" : ""
+                          }`}
                         >
                           {Array.from({ length: selectedBook?.divisionsCount || 1 }, (_, i) => i + 1).map((n) => {
-                            const optionLabel = getOptionLabel(selectedBook, n);
+                            const optionLabel =
+                              selectedBook?.divisionLabels?.[n - 1] ||
+                              (readingData?.bookKey === selectedBook?.key ? readingData?.chapterTitles?.[n - 1] : undefined) ||
+                              getOptionLabel(selectedBook, n);
                             return (
                               <option key={n} value={n}>
                                 {optionLabel}
@@ -14002,6 +14164,28 @@ export default function App() {
                       <h3 className="text-2xl font-serif font-bold text-white tracking-tight">
                         {selectedBook?.title} <span className="text-amber-400 font-sans text-base">({getOptionLabel(selectedBook, selectedDivision)})</span>
                       </h3>
+                      {readingData?.hebrewOnly && (readingData.credit || readingData.sourceUrl) && (
+                        <div className="flex items-center gap-2 mt-1 text-xs text-slate-400 font-mono flex-wrap">
+                          {readingData.credit && <span>{readingData.credit}</span>}
+                          {readingData.sourceUrl && (
+                            <a
+                              href={readingData.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-amber-400 hover:underline inline-flex items-center gap-0.5"
+                            >
+                              Source <ExternalLink className="w-3 h-3 inline" />
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setShowHebrewAboutPopover(prev => !prev)}
+                            className="text-amber-400 hover:underline cursor-pointer"
+                          >
+                            About this text
+                          </button>
+                        </div>
+                      )}
                       <p className="text-xs text-slate-400 italic font-serif leading-relaxed">
                         Currently listening to full chapter narratives, poems, and sacred verses in continuous high-contrast reading environment.
                       </p>
@@ -14479,11 +14663,266 @@ export default function App() {
                           <div className="w-1.5 h-7 bg-gradient-to-b from-amber-400 to-amber-600 rounded-full shrink-0" />
                           <div>
                             <div className="text-[9px] font-mono text-amber-500 uppercase tracking-widest font-bold leading-relaxed mb-0.5">
-                              Current Division
+                              {readingData?.hebrewOnly
+                                ? (readingData.group || "Hebrew Text")
+                                : (readingData?.mahayanaSutra || readingData?.group === "Mahayana Sutras")
+                                ? (`Mahayana Sutras — ${readingData.group || "Sūtra Piṭaka"}`)
+                                : readingData?.paliCanon
+                                ? (`Pali Canon — ${readingData.group || "Tipiṭaka"}`)
+                                : readingData?.jainText
+                                ? (`Jainism — ${readingData.group || "Sacred Texts"}`)
+                                : "Current Division"}
                             </div>
-                            <h2 className="text-lg font-serif font-extrabold text-white tracking-wide leading-relaxed">
-                              Section {selectedDivision}
+                            <h2 className={`text-lg font-serif font-extrabold text-white tracking-wide leading-relaxed ${readingData?.jainText ? "font-diacritic" : ""}`}>
+                              {selectedBook?.divisionLabels?.[selectedDivision - 1] ||
+                                (readingData?.bookKey === selectedBook?.key ? readingData?.chapterTitles?.[selectedDivision - 1] : undefined) ||
+                                `Section ${selectedDivision}`}
+                              {readingData?.chapterTitleHebrew && (
+                                <span className="ml-2 font-hebrew text-amber-300 font-normal text-base" dir="rtl">
+                                  {readingData.chapterTitleHebrew}
+                                </span>
+                              )}
+                              {readingData?.title_sanskrit && (
+                                <span className="ml-2.5 font-devanagari text-amber-300/90 font-normal text-base">
+                                  {readingData.title_sanskrit}
+                                </span>
+                              )}
                             </h2>
+                            {(readingData?.mahayanaSutra || readingData?.group === "Mahayana Sutras") && (() => {
+                              const isSanskritMahayana =
+                                (readingData.language || selectedBook?.language || "").toLowerCase() === "sanskrit" ||
+                                readingData.script === "Devanagari";
+                              const qualityNoticeText = (readingData.text_quality || "").trim();
+                              const qualityRemainder = qualityNoticeText
+                                .replace(/^Machine OCR,\s*unproofread\s*[;:.–—-]?\s*/i, "")
+                                .trim();
+                              return (
+                                <>
+                                  <div className="flex items-center gap-2 mt-1 text-[11px] font-mono text-slate-400 relative flex-wrap">
+                                    {isSanskritMahayana ? (
+                                      <>
+                                        <span>Language: <strong className="text-amber-300 font-semibold">Sanskrit (Devanagari)</strong></span>
+                                        {readingData.sourceVersion && (
+                                          <>
+                                            <span>•</span>
+                                            <span>Edition: <strong className="text-slate-200">{readingData.sourceVersion}</strong></span>
+                                          </>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <span>Translator: <strong className="text-amber-300 font-semibold">{readingData.translator || readingData.translationAuthor || "Sacred Books of the East"}</strong></span>
+                                    )}
+                                    <span>•</span>
+                                    <span>License: <strong className="text-slate-300">{readingData.license || readingData.translationLicense || "Public domain"}</strong></span>
+                                    {readingData.sourceUrl && (
+                                      <>
+                                        <span>•</span>
+                                        <a
+                                          href={readingData.sourceUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="text-amber-400 hover:text-amber-300 underline inline-flex items-center gap-0.5"
+                                        >
+                                          Source <ExternalLink className="w-3 h-3 inline" />
+                                        </a>
+                                      </>
+                                    )}
+                                  </div>
+                                  {qualityNoticeText && (
+                                    <div
+                                      id="mahayana-chapter-text-quality-notice"
+                                      role="status"
+                                      className="mt-2 inline-flex items-start gap-2 px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs leading-snug select-text"
+                                    >
+                                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-400 mt-0.5" />
+                                      <span>
+                                        <strong className="font-semibold text-amber-300">Machine OCR, unproofread</strong>
+                                        {qualityRemainder ? ` — ${qualityRemainder}` : ""}
+                                      </span>
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
+                            {readingData?.jainText && (
+                              <div className="flex items-center gap-2 mt-1 text-[11px] font-mono text-slate-400 relative flex-wrap">
+                                {readingData.language && (
+                                  <span>Language: <strong className="text-amber-300 font-semibold">{readingData.language}</strong></span>
+                                )}
+                                {readingData.agama_class && (
+                                  <>
+                                    <span>•</span>
+                                    <span>Class: <strong className="text-slate-200">{readingData.agama_class}</strong></span>
+                                  </>
+                                )}
+                                {readingData.parts && Number(readingData.parts) > 1 && readingData.part && (
+                                  <>
+                                    <span>•</span>
+                                    <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25">Part {readingData.part} of {readingData.parts}</span>
+                                  </>
+                                )}
+                                {readingData.adhyayana && (
+                                  <>
+                                    <span>•</span>
+                                    <span>Adhyayana {readingData.adhyayana}</span>
+                                  </>
+                                )}
+                                {readingData.stabaka && (
+                                  <>
+                                    <span>•</span>
+                                    <span>Stabaka {readingData.stabaka}</span>
+                                  </>
+                                )}
+                                {(readingData.kanda || readingData.sandhi) && (
+                                  <>
+                                    <span>•</span>
+                                    <span>{[readingData.kanda ? `Kanda ${readingData.kanda}` : "", readingData.sandhi ? `Sandhi ${readingData.sandhi}` : ""].filter(Boolean).join(" / ")}</span>
+                                  </>
+                                )}
+                                {readingData.akhyana && (
+                                  <>
+                                    <span>•</span>
+                                    <span>Akhyana {readingData.akhyana}</span>
+                                  </>
+                                )}
+                                {readingData.lecture && (
+                                  <>
+                                    <span>•</span>
+                                    <span>Lecture {readingData.lecture}</span>
+                                  </>
+                                )}
+                                {readingData.appendix && (
+                                  <>
+                                    <span>•</span>
+                                    <span>Appendix: {String(readingData.appendix)}</span>
+                                  </>
+                                )}
+                                {readingData.license && (
+                                  <>
+                                    <span>•</span>
+                                    <span>License: <strong className="text-slate-300">{readingData.license}</strong></span>
+                                  </>
+                                )}
+                                {readingData.sourceUrl && (
+                                  <>
+                                    <span>•</span>
+                                    <a
+                                      href={readingData.sourceUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-amber-400 hover:text-amber-300 underline inline-flex items-center gap-0.5"
+                                    >
+                                      Source <ExternalLink className="w-3 h-3 inline" />
+                                    </a>
+                                  </>
+                                )}
+                                {(() => {
+                                  const parallel = getJainismParallelBook(selectedBook?.docId || selectedBook?.title || readingData?.bookTitle);
+                                  if (!parallel) return null;
+                                  const targetBook = JAINISM_BOOKS.find(b => b.title === parallel.targetTitle || b.docId === parallel.targetTitle) ||
+                                    SCRIPTURE_BOOKS.find(b => b.religion === "jainism" && (b.title === parallel.targetTitle || b.docId === parallel.targetTitle));
+                                  if (!targetBook) return null;
+                                  return (
+                                    <>
+                                      <span>•</span>
+                                      <button
+                                        type="button"
+                                        id="jain-parallel-edition-link"
+                                        onClick={() => handleSelectBook(targetBook, "1")}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-amber-200 border border-amber-500/35 font-semibold transition-colors cursor-pointer"
+                                        title={`Open ${targetBook.title} (chapter numbering differs; opens at book level)`}
+                                      >
+                                        <BookOpen className="w-3 h-3" />
+                                        <span>{parallel.label}</span>
+                                        <ArrowRight className="w-3 h-3" />
+                                      </button>
+                                    </>
+                                  );
+                                })()}
+                              </div>
+                            )}
+                            {readingData?.paliCanon && !readingData?.mahayanaSutra && readingData?.group !== "Mahayana Sutras" && !(selectedBook as any)?.mahayanaSource && selectedBook?.group !== "Mahayana Sutras" && (
+                              <div className="flex items-center gap-2 mt-1 text-[11px] font-mono text-slate-400 relative flex-wrap">
+                                <span>Translation: <strong className="text-amber-300 font-semibold">{readingData.hasTranslation ? (readingData.translationAuthor || "Bhikkhu Sujato") : "Pali Traditional"}</strong></span>
+                                <span>•</span>
+                                <span>License: <strong className="text-slate-300">{readingData.translationLicense || "CC0 1.0 (public domain dedication)"}</strong></span>
+                                <span>•</span>
+                                <a
+                                  href={readingData.sourceUrl || "https://suttacentral.net"}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-amber-400 hover:text-amber-300 underline inline-flex items-center gap-0.5"
+                                >
+                                  SuttaCentral <ExternalLink className="w-3 h-3 inline" />
+                                </a>
+                              </div>
+                            )}
+                            {readingData?.hebrewOnly && (readingData.credit || readingData.sourceUrl) && (
+                              <div className="flex items-center gap-2 mt-1 text-[11px] font-mono text-slate-400 relative flex-wrap">
+                                {readingData.credit && <span>{readingData.credit}</span>}
+                                {readingData.sourceUrl && (
+                                  <a
+                                    href={readingData.sourceUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-amber-400 hover:text-amber-300 underline inline-flex items-center gap-0.5"
+                                  >
+                                    Source <ExternalLink className="w-3 h-3 inline" />
+                                  </a>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => setShowHebrewAboutPopover(prev => !prev)}
+                                  className="text-amber-400 hover:text-amber-300 underline cursor-pointer ml-1 inline-flex items-center gap-1"
+                                >
+                                  <Info className="w-3 h-3" />
+                                  <span>About this text</span>
+                                </button>
+                                {showHebrewAboutPopover && (
+                                  <div
+                                    className="absolute left-0 top-full mt-2 w-80 p-3.5 rounded-xl bg-slate-900/95 border border-amber-500/30 shadow-2xl text-xs z-50 font-sans space-y-2 text-slate-200 backdrop-blur-md"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
+                                      <span className="font-bold text-amber-400 font-mono text-[11px] uppercase tracking-wider">About this text</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setShowHebrewAboutPopover(false)}
+                                        className="text-slate-400 hover:text-white p-0.5 rounded cursor-pointer"
+                                      >
+                                        ✕
+                                      </button>
+                                    </div>
+                                    <div className="space-y-1.5 text-[11px] font-mono">
+                                      <div>
+                                        <span className="text-slate-400">Version:</span>{" "}
+                                        <span className="text-slate-200">{readingData.sourceVersion || "N/A"}</span>
+                                      </div>
+                                      <div>
+                                        <span className="text-slate-400">License:</span>{" "}
+                                        <span className="text-slate-200">{readingData.license || "N/A"}</span>
+                                      </div>
+                                      {readingData.sourceUrl && (
+                                        <div className="break-all">
+                                          <span className="text-slate-400">Source:</span>{" "}
+                                          <a
+                                            href={readingData.sourceUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-amber-400 hover:underline"
+                                          >
+                                            {readingData.sourceUrl}
+                                          </a>
+                                        </div>
+                                      )}
+                                      <div className="text-slate-400 italic pt-1.5 border-t border-white/5 font-serif text-xs">
+                                        Formatting cleaned and fields added for this app.
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                         <div className="text-right">
@@ -14495,6 +14934,49 @@ export default function App() {
                           </div>
                         </div>
                       </div>
+
+                    {/* Jainism Dismissible Notice for text_quality or UNVERIFIED license */}
+                    {readingData?.jainText && !isZenReader && (() => {
+                      const jainQuality = (readingData.text_quality || selectedBook?.text_quality || "").trim();
+                      const jainLic = (readingData.license || selectedBook?.license || "").trim();
+                      const isUnverifiedLic = jainLic.toUpperCase().startsWith("UNVERIFIED");
+                      if (!jainQuality && !isUnverifiedLic) return null;
+                      const noticeKey = selectedBook?.key || readingData.bookKey || readingData.docId || "jainism";
+                      if (dismissedJainNotices[noticeKey]) return null;
+                      return (
+                        <div
+                          id="jain-quality-license-notice"
+                          className="flex items-start justify-between gap-3 px-4 py-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/35 text-amber-200 text-xs shadow-md animate-fade-in"
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+                            <div className="space-y-1 font-diacritic leading-relaxed">
+                              {jainQuality && (
+                                <p className="text-slate-100">
+                                  <span className="font-mono text-[10px] uppercase tracking-wider font-bold text-amber-300 mr-1.5">Text Notice:</span>
+                                  {jainQuality}
+                                </p>
+                              )}
+                              {isUnverifiedLic && (
+                                <p className="text-amber-200/95">
+                                  <span className="font-mono text-[10px] uppercase tracking-wider font-bold text-amber-300 mr-1.5">Rights Status:</span>
+                                  {jainLic}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setDismissedJainNotices(prev => ({ ...prev, [noticeKey]: true }))}
+                            className="p-1 rounded-lg text-amber-300/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                            title="Dismiss notice"
+                            aria-label="Dismiss notice"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })()}
 
                     {/* Devotional Lyrics Quick Link Banner */}
                     {selectedBook?.religion === "prayers" && !isZenReader && (
@@ -14655,6 +15137,88 @@ export default function App() {
                             <h4 className="text-xs uppercase font-mono tracking-widest text-slate-400 font-bold">
                               Sacred Verses Selection
                             </h4>
+                            {readingData?.verses?.some((v: any) => v.textNoCantillation) && (
+                              <div className="flex items-center gap-1 bg-white/5 p-0.5 rounded-lg border border-white/10 text-[10px] font-mono">
+                                <span className="text-slate-500 px-1.5 uppercase font-semibold">Hebrew:</span>
+                                <button
+                                  onClick={() => handleSetHebrewDisplayMode("full")}
+                                  className={`px-2 py-0.5 rounded transition-all cursor-pointer ${
+                                    hebrewDisplayMode === "full"
+                                      ? "bg-amber-500 text-black font-bold shadow-sm"
+                                      : "text-slate-400 hover:text-white"
+                                  }`}
+                                >
+                                  Full
+                                </button>
+                                <button
+                                  onClick={() => handleSetHebrewDisplayMode("no-cantillation")}
+                                  className={`px-2 py-0.5 rounded transition-all cursor-pointer ${
+                                    hebrewDisplayMode === "no-cantillation"
+                                      ? "bg-amber-500 text-black font-bold shadow-sm"
+                                      : "text-slate-400 hover:text-white"
+                                  }`}
+                                >
+                                  No cantillation
+                                </button>
+                                <button
+                                  onClick={() => handleSetHebrewDisplayMode("consonants")}
+                                  className={`px-2 py-0.5 rounded transition-all cursor-pointer ${
+                                    hebrewDisplayMode === "consonants"
+                                      ? "bg-amber-500 text-black font-bold shadow-sm"
+                                      : "text-slate-400 hover:text-white"
+                                  }`}
+                                >
+                                  Consonants only
+                                </button>
+                              </div>
+                            )}
+                            {readingData?.paliCanon && !readingData?.mahayanaSutra && readingData?.group !== "Mahayana Sutras" && !(selectedBook as any)?.mahayanaSource && selectedBook?.group !== "Mahayana Sutras" && (
+                              <div className="flex items-center gap-1 bg-white/5 p-0.5 rounded-lg border border-white/10 text-[10px] font-mono">
+                                <span className="text-amber-400 px-1.5 uppercase font-semibold">View:</span>
+                                {readingData.hasTranslation ? (
+                                  <>
+                                    <button
+                                      id="pali-toggle-side-by-side"
+                                      onClick={() => handleSetPaliDisplayMode("side-by-side")}
+                                      className={`px-2 py-0.5 rounded transition-all cursor-pointer ${
+                                        paliDisplayMode === "side-by-side"
+                                          ? "bg-amber-500 text-black font-bold shadow-sm"
+                                          : "text-slate-400 hover:text-white"
+                                      }`}
+                                    >
+                                      Pali + English
+                                    </button>
+                                    <button
+                                      id="pali-toggle-pali"
+                                      onClick={() => handleSetPaliDisplayMode("pali")}
+                                      className={`px-2 py-0.5 rounded transition-all cursor-pointer ${
+                                        paliDisplayMode === "pali"
+                                          ? "bg-amber-500 text-black font-bold shadow-sm"
+                                          : "text-slate-400 hover:text-white"
+                                      }`}
+                                    >
+                                      Pali only
+                                    </button>
+                                    <button
+                                      id="pali-toggle-english"
+                                      onClick={() => handleSetPaliDisplayMode("english")}
+                                      className={`px-2 py-0.5 rounded transition-all cursor-pointer ${
+                                        paliDisplayMode === "english"
+                                          ? "bg-amber-500 text-black font-bold shadow-sm"
+                                          : "text-slate-400 hover:text-white"
+                                      }`}
+                                      title="Show English translation only"
+                                    >
+                                      English only
+                                    </button>
+                                  </>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30">
+                                    Pali root text (no English translation)
+                                  </span>
+                                )}
+                              </div>
+                            )}
                             <button
                               id="toggle-line-numbers-btn"
                               onClick={handleToggleLineNumbers}
@@ -14968,7 +15532,7 @@ export default function App() {
                     )}
 
                     {/* About this text Section */}
-                    {(readingData?.translation || readingData?.source || readingData?.language || (selectedBook?.canon && ["EasternOrthodox", "OrientalOrthodox"].includes(selectedBook.canon))) && (
+                    {(readingData?.translation || readingData?.source || readingData?.language || readingData?.hebrewOnly || readingData?.paliCanon || readingData?.jainText || (selectedBook?.canon && ["EasternOrthodox", "OrientalOrthodox"].includes(selectedBook.canon))) && (
                       <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.02] text-xs space-y-2.5 my-3 shadow-sm">
                         <div className="flex items-center justify-between border-b border-white/5 pb-2">
                           <div className="flex items-center gap-1.5 font-mono uppercase tracking-wider text-amber-400 font-bold text-[11px]">
@@ -14976,6 +15540,21 @@ export default function App() {
                             <span>About this text</span>
                           </div>
                           <div className="flex items-center gap-2">
+                            {readingData?.paliCanon && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-bold">
+                                {readingData.group || "Pali Canon"}
+                              </span>
+                            )}
+                            {readingData?.jainText && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-bold">
+                                {readingData.group || "Jain Sacred Text"}
+                              </span>
+                            )}
+                            {readingData?.hebrewOnly && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-bold">
+                                {readingData.group || "Hebrew Text"}
+                              </span>
+                            )}
                             {selectedBook?.canon && (
                               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-bold">
                                 {selectedBook.canon === "EasternOrthodox" ? "Eastern Orthodox" : selectedBook.canon === "OrientalOrthodox" ? "Oriental Orthodox" : selectedBook.canon} Canon
@@ -14989,46 +15568,260 @@ export default function App() {
                           </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1 text-slate-300 font-mono text-[11px]">
-                          {(readingData?.translation || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.translation) && (
-                            <div>
-                              <span className="text-slate-500 uppercase text-[9px] block">Translation:</span>
-                              <span className="text-amber-200 font-medium">
-                                {readingData?.translation || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.translation}
-                              </span>
-                            </div>
-                          )}
-                          {(readingData?.source || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.source) && (
-                            <div>
-                              <span className="text-slate-500 uppercase text-[9px] block">Source:</span>
-                              <span className="text-slate-200">
-                                {readingData?.source || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.source}
-                              </span>
-                            </div>
-                          )}
-                          {(readingData?.language || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.language) && (
-                            <div>
-                              <span className="text-slate-500 uppercase text-[9px] block">Language:</span>
-                              <span className="text-slate-200">
-                                {readingData?.language || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.language}
-                              </span>
-                            </div>
-                          )}
-                          {readingData?.translationMethod && (
-                            <div>
-                              <span className="text-slate-500 uppercase text-[9px] block">Method:</span>
-                              <span className="text-slate-300">{readingData.translationMethod}</span>
-                            </div>
-                          )}
-                          {readingData?.notes && (
-                            <div className="sm:col-span-2 lg:col-span-3 pt-1 border-t border-white/5">
-                              <span className="text-slate-500 uppercase text-[9px] block mb-0.5">Notes & Context:</span>
-                              <p className="text-slate-300 font-serif italic text-xs leading-relaxed">{readingData.notes}</p>
-                            </div>
+                          {readingData?.jainText ? (
+                            <>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Tradition & Group:</span>
+                                <span className="text-amber-200 font-medium">
+                                  {[readingData.tradition || "Jainism", readingData.group].filter(Boolean).join(" — ")}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Language:</span>
+                                <span className="text-slate-200">{readingData.language || "English"}</span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">License:</span>
+                                <span className="text-slate-200">{readingData.license || "Public domain"}</span>
+                              </div>
+                              {readingData.agama_class && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Agama Class:</span>
+                                  <span className="text-slate-200">{readingData.agama_class}</span>
+                                </div>
+                              )}
+                              {readingData.text_quality && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Text Quality:</span>
+                                  <span className="text-slate-200">{readingData.text_quality}</span>
+                                </div>
+                              )}
+                              {readingData.translator && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Translator:</span>
+                                  <span className="text-slate-200">{readingData.translator}</span>
+                                </div>
+                              )}
+                              <div className="sm:col-span-2 lg:col-span-3">
+                                <span className="text-slate-500 uppercase text-[9px] block">Source & Credit:</span>
+                                <span className="text-slate-300">
+                                  {readingData.credit || readingData.source || readingData.sourceVersion || "Jain Canonical Archives"}
+                                </span>
+                                {readingData.sourceUrl && (
+                                  <a
+                                    href={readingData.sourceUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-amber-400 hover:underline ml-2 inline-flex items-center gap-0.5"
+                                  >
+                                    {readingData.sourceUrl} <ExternalLink className="w-3 h-3 inline" />
+                                  </a>
+                                )}
+                              </div>
+                              {(readingData.bookNotes || readingData.notes) && (
+                                <div className="sm:col-span-2 lg:col-span-3 pt-1 border-t border-white/5">
+                                  <span className="text-slate-500 uppercase text-[9px] block mb-0.5">Scholarly Notes:</span>
+                                  <p className="text-slate-300 font-serif italic text-xs leading-relaxed whitespace-pre-line">
+                                    {readingData.bookNotes || readingData.notes}
+                                  </p>
+                                </div>
+                              )}
+                            </>
+                          ) : (readingData?.mahayanaSutra || readingData?.group === "Mahayana Sutras") ? (() => {
+                            const isSanskritMahayana =
+                              (readingData.language || selectedBook?.language || "").toLowerCase() === "sanskrit" ||
+                              readingData.script === "Devanagari";
+                            return (
+                              <>
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Tradition:</span>
+                                  <span className="text-amber-200 font-medium">Mahayana Buddhism (Sūtra Piṭaka)</span>
+                                </div>
+                                {isSanskritMahayana ? (
+                                  <div>
+                                    <span className="text-slate-500 uppercase text-[9px] block">Language / Script:</span>
+                                    <span className="text-slate-200">Sanskrit (Devanagari)</span>
+                                  </div>
+                                ) : (
+                                  <div>
+                                    <span className="text-slate-500 uppercase text-[9px] block">Translator:</span>
+                                    <span className="text-slate-200">{readingData.translator || readingData.translationAuthor || "Sacred Books of the East"}</span>
+                                  </div>
+                                )}
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">License:</span>
+                                  <span className="text-slate-200">{readingData?.license || readingData?.translationLicense || "Public domain"}</span>
+                                </div>
+                                {readingData.text_quality && (
+                                  <div className="sm:col-span-2 lg:col-span-3">
+                                    <span className="text-slate-500 uppercase text-[9px] block">Text Quality:</span>
+                                    <span className="text-amber-200">{readingData.text_quality}</span>
+                                  </div>
+                                )}
+                                <div className="sm:col-span-2 lg:col-span-3">
+                                  <span className="text-slate-500 uppercase text-[9px] block">Source:</span>
+                                  <span className="text-slate-300">
+                                    {readingData?.credit || readingData?.source || "Sacred Books of the East / Buddhist Mahayana Texts"}
+                                    {readingData?.sourceUrl && (
+                                      <>
+                                        {" "}
+                                        <a
+                                          href={readingData.sourceUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="text-amber-400 hover:text-amber-300 underline inline-flex items-center gap-0.5 ml-1"
+                                        >
+                                          View Source <ExternalLink className="w-3 h-3 inline" />
+                                        </a>
+                                      </>
+                                    )}
+                                  </span>
+                                </div>
+                              </>
+                            );
+                          })() : readingData?.paliCanon ? (
+                            <>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Tradition:</span>
+                                <span className="text-amber-200 font-medium">Theravada Pali Canon ({readingData.group || "Tipiṭaka"})</span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">English Translation:</span>
+                                <span className="text-slate-200">{readingData.hasTranslation ? (readingData.translationAuthor || "Bhikkhu Sujato") : "Pali Traditional Text Only"}</span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">License:</span>
+                                <span className="text-slate-200">{readingData?.translationLicense || readingData?.license || "CC0 1.0 (public domain dedication)"}</span>
+                              </div>
+                              <div className="sm:col-span-2 lg:col-span-3">
+                                <span className="text-slate-500 uppercase text-[9px] block">Source:</span>
+                                <span className="text-slate-300">{readingData?.source || "SuttaCentral (Pali Text Society)"}</span>
+                              </div>
+                            </>
+                          ) : readingData?.hebrewOnly ? (
+                            <>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Version:</span>
+                                <span className="text-amber-200 font-medium">
+                                  {readingData?.sourceVersion || "Standard Text"}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">License:</span>
+                                <span className="text-slate-200">
+                                  {readingData?.license || "Public Domain / CC"}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Source:</span>
+                                {readingData?.sourceUrl ? (
+                                  <a href={readingData.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-amber-400 hover:underline truncate block">
+                                    {readingData.sourceUrl}
+                                  </a>
+                                ) : (
+                                  <span className="text-slate-200">{readingData?.credit || "N/A"}</span>
+                                )}
+                              </div>
+                              {readingData?.credit && (
+                                <div className="sm:col-span-2 lg:col-span-3">
+                                  <span className="text-slate-500 uppercase text-[9px] block">Credit:</span>
+                                  <span className="text-slate-300">{readingData.credit}</span>
+                                </div>
+                              )}
+                              <div className="sm:col-span-2 lg:col-span-3 pt-1 border-t border-white/5">
+                                <span className="text-slate-500 uppercase text-[9px] block mb-0.5">Note:</span>
+                                <p className="text-slate-300 font-serif italic text-xs leading-relaxed">
+                                  Formatting cleaned and fields added for this app.
+                                </p>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              {(readingData?.translation || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.translation) && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Translation:</span>
+                                  <span className="text-amber-200 font-medium">
+                                    {readingData?.translation || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.translation}
+                                  </span>
+                                </div>
+                              )}
+                              {(readingData?.source || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.source) && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Source:</span>
+                                  <span className="text-slate-200">
+                                    {readingData?.source || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.source}
+                                  </span>
+                                </div>
+                              )}
+                              {(readingData?.language || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.language) && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Language:</span>
+                                  <span className="text-slate-200">
+                                    {readingData?.language || selectedBook?.editions?.find(e => e.docId === selectedBook.docId)?.language}
+                                  </span>
+                                </div>
+                              )}
+                              {readingData?.translationMethod && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Method:</span>
+                                  <span className="text-slate-300">{readingData.translationMethod}</span>
+                                </div>
+                              )}
+                              {readingData?.notes && (
+                                <div className="sm:col-span-2 lg:col-span-3 pt-1 border-t border-white/5">
+                                  <span className="text-slate-500 uppercase text-[9px] block mb-0.5">Notes & Context:</span>
+                                  <p className="text-slate-300 font-serif italic text-xs leading-relaxed">{readingData.notes}</p>
+                                </div>
+                              )}
+                            </>
                           )}
                         </div>
                       </div>
                     )}
                     
+                    {/* Jainism Optional Title Page & Introduction (above verses) */}
+                    {readingData?.jainText && (readingData.title_page || readingData.intro) && !isZenReader && (
+                      <div className="space-y-3 my-3">
+                        {readingData.title_page && (
+                          <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.015] text-xs text-slate-400 font-diacritic whitespace-pre-line leading-relaxed text-center">
+                            {readingData.title_page}
+                          </div>
+                        )}
+                        {readingData.intro && (
+                          <details className="rounded-2xl border border-amber-500/20 bg-white/[0.02] text-xs overflow-hidden group/jintro" open={readingData.intro.length < 1500}>
+                            <summary className="flex items-center justify-between px-4 py-3 cursor-pointer font-mono text-[11px] uppercase tracking-wider text-amber-300 hover:text-amber-200 select-none bg-white/[0.02]">
+                              <span className="flex items-center gap-2 font-bold">
+                                <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+                                Introduction
+                              </span>
+                              <ChevronDown className="w-3.5 h-3.5 transition-transform group-open/jintro:rotate-180 text-slate-400" />
+                            </summary>
+                            <div className="px-4 py-3.5 border-t border-white/5 text-slate-200 font-diacritic leading-relaxed whitespace-pre-line text-sm space-y-3">
+                              <div>{readingData.intro}</div>
+                              {readingData.intro_footnotes && readingData.intro_footnotes.length > 0 && (
+                                <div className="pt-2.5 border-t border-white/10 space-y-1 text-xs text-slate-400">
+                                  <span className="text-[10px] font-mono uppercase tracking-wider text-amber-400/80 font-bold block">
+                                    Introduction Footnotes
+                                  </span>
+                                  {readingData.intro_footnotes.map((fn: any, fnIdx: number) => (
+                                    <div key={fnIdx} className="leading-relaxed">
+                                      {typeof fn === "string"
+                                        ? fn
+                                        : [
+                                            fn.n !== undefined && fn.n !== null && fn.n !== "" ? `[${fn.n}]` : "",
+                                            fn.page !== undefined && fn.page !== null && fn.page !== "" ? `(p. ${fn.page})` : "",
+                                            fn.text || ""
+                                          ].filter(Boolean).join(" ")}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </details>
+                        )}
+                      </div>
+                    )}
+
                     <div className="space-y-4">
                       {(() => {
                         const filtered = readingData.verses.filter(v => {
@@ -15082,7 +15875,7 @@ export default function App() {
                                 <div className="pt-6 pb-2">
                                   <div className="flex items-center gap-3">
                                     <div className="h-[1px] flex-1 bg-gradient-to-r from-amber-500/40 via-amber-500/10 to-transparent" />
-                                    <span className="text-xs font-serif font-bold uppercase tracking-wider text-amber-300 px-3.5 py-1 bg-amber-500/10 rounded-full border border-amber-500/25 shadow-sm">
+                                    <span className={`text-xs font-serif font-bold uppercase tracking-wider text-amber-300 px-3.5 py-1 bg-amber-500/10 rounded-full border border-amber-500/25 shadow-sm ${readingData?.jainText ? "font-diacritic" : ""}`}>
                                       {v.section}
                                     </span>
                                     <div className="h-[1px] flex-1 bg-gradient-to-l from-amber-500/40 via-amber-500/10 to-transparent" />
@@ -15420,91 +16213,496 @@ export default function App() {
                               </div>
   
                               {/* Side-by-side Liturgical-to-Translation Compartments */}
-                              <div className={(isDistractionFree || readingLayoutMode === "single-column") ? "pt-4" : "grid grid-cols-1 md:grid-cols-2 gap-6 pt-2"}>
-                                {/* Left/Liturgical Side: Original sacred text & pronunciation */}
-                                {!(isDistractionFree || readingLayoutMode === "single-column") && (
-                                  <div className="space-y-3.5 border-b md:border-b-0 md:border-r border-white/5 pb-4 md:pb-0 md:pr-6 flex flex-col justify-between">
-                                  <div className="space-y-2">
-                                    <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/50 pb-1 border-b border-white/[0.04] flex items-center justify-between">
-                                      <span>Original script / Liturgical</span>
-                                      <span className="text-[9px] lowercase font-light opacity-60">untranslated</span>
-                                    </div>
-                                    {v.originalText || v.original ? (
-                                      (() => {
-                                        const origStr = v.originalText || v.original || "";
-                                        const scriptInfo = detectScriptAndFont(origStr, readingData?.language, selectedBook?.docId);
-                                        return (
-                                          <p
-                                            dir={scriptInfo.isRtl ? "rtl" : "ltr"}
-                                            className={`${scriptInfo.isRtl ? "text-right" : "text-left sm:text-right"} text-amber-200/95 ${scriptInfo.fontClass} ${
-                                              scriptInfo.script === "hindi" 
-                                                ? "font-hindi !leading-[2.15] !tracking-[0.03em] pt-2.5 pb-2.5" 
-                                                : "leading-relaxed tracking-wide pt-1.5 pb-1.5"
-                                            } ${
-                                              scriptureFontSize === 12 ? "text-sm" :
-                                              scriptureFontSize === 14 ? "text-base" :
-                                              scriptureFontSize === 16 ? "text-lg" :
-                                              scriptureFontSize === 18 ? "text-xl" :
-                                              scriptureFontSize === 20 ? "text-2xl" :
-                                              scriptureFontSize === 24 ? "text-3xl" :
-                                              scriptureFontSize === 28 ? "text-4xl" :
-                                              scriptureFontSize === 32 ? "text-5xl" : "text-lg sm:text-xl"
-                                            }`}>
-                                            {highlightText(origStr, readerSearchQuery)}
-                                          </p>
-                                        );
-                                      })()
-                                    ) : (
-                                      <p className="text-xs italic text-slate-500 font-serif pt-1">
-                                        Original script not available
-                                      </p>
+                              {readingData?.hebrewOnly ? (
+                                <div className="space-y-3 pt-2">
+                                  <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/50 pb-1 border-b border-white/[0.04] flex items-center justify-between">
+                                    <span>Hebrew (original)</span>
+                                    {v.markers && v.markers.length > 0 && (
+                                      <span className="text-[9px] text-slate-500 font-mono">
+                                        {v.markers.join(", ")}
+                                      </span>
                                     )}
                                   </div>
-                                  
-                                  {v.transliteration && !(selectedBook?.key === "mahapuranas" || selectedBook?.key?.includes("purana")) && (
-                                    <div className="pt-2 border-t border-white/[0.02]">
-                                      <span className="text-[9px] font-mono uppercase text-slate-500 block mb-0.5">Phonetic Transliteration</span>
-                                      <p className="text-xs font-mono text-slate-300 italic font-light leading-relaxed">
-                                        {highlightText(v.transliteration, readerSearchQuery)}
-                                      </p>
-                                    </div>
-                                  )}
-                                </div>
-                                )}
+                                  <div className="relative">
+                                    <div
+                                      dir="rtl"
+                                      style={{
+                                        fontFamily: '"Frank Ruhl Libre", "SBL Hebrew", "Ezra SIL", "Noto Serif Hebrew", serif',
+                                        fontSize: `${(scriptureFontSize || 16) * 1.4}px`,
+                                        lineHeight: "2.1"
+                                      }}
+                                      className={`text-right text-amber-100 font-normal tracking-wide select-text ${
+                                        selectedBook?.faith === "Judaism" || selectedBook?.religion === "prayers"
+                                          ? "[&_small]:text-slate-400 [&_small]:text-[0.8em] [&_small]:font-normal [&_em]:text-slate-400 [&_em]:text-[0.85em] [&_em]:not-italic [&_em]:font-normal"
+                                          : ""
+                                      }`}
+                                      onMouseUp={handleTextSelection}
+                                    >
+                                      {(() => {
+                                        let textToRender = v.originalText || v.text || "";
+                                        if (hebrewDisplayMode === "no-cantillation" && v.textNoCantillation) {
+                                          textToRender = v.textNoCantillation;
+                                        } else if (hebrewDisplayMode === "consonants" && v.textConsonantal) {
+                                          textToRender = v.textConsonantal;
+                                        }
 
-                                {/* Right/Translation Side: The target translation */}
-                                <div className="space-y-3 flex flex-col justify-start">
-                                  {!(isDistractionFree || readingLayoutMode === "single-column") && (
-                                    <div className="text-[10px] font-mono uppercase tracking-widest text-emerald-400/50 pb-1 border-b border-white/[0.04]">
-                                      Translation / {targetLanguage}
+                                        if (hebrewDisplayMode === "full" && v.html) {
+                                          const cleanHtml = sanitizeHebrewHtml(v.html);
+                                          return (
+                                            <span
+                                              dangerouslySetInnerHTML={{ __html: cleanHtml }}
+                                              className="inline"
+                                            />
+                                          );
+                                        }
+
+                                        return (
+                                          <span className="inline">
+                                            {highlightText(textToRender, readerSearchQuery)}
+                                          </span>
+                                        );
+                                      })()}
+
+                                      {/* Section markers after verse */}
+                                      {v.markers && v.markers.length > 0 && (
+                                        v.markers.map((m: string, mIdx: number) => {
+                                          const MARKER_CHARS: Record<string, string> = {
+                                            "setumah": "ס",
+                                            "petuchah": "פ",
+                                            "nun-hafukha": "׆"
+                                          };
+                                          const char = MARKER_CHARS[m] || m;
+                                          return (
+                                            <span
+                                              key={mIdx}
+                                              className="inline-block mx-2 text-xs font-serif font-bold text-slate-500 opacity-70 select-none"
+                                              title={m === "setumah" ? "Closed section (Setumah)" : m === "petuchah" ? "Open section (Petuchah)" : "Inverted Nun"}
+                                            >
+                                              {char}
+                                            </span>
+                                          );
+                                        })
+                                      )}
+
+                                      {/* Ketiv / Qere marker */}
+                                      {v.ketivQere && v.ketivQere.length > 0 && (
+                                        <span className="relative inline-block mx-1.5 align-super">
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setActiveKetivQereVerse(activeKetivQereVerse === v.number ? null : v.number);
+                                            }}
+                                            className="w-4 h-4 rounded-full text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/25 flex items-center justify-center cursor-pointer inline-flex leading-none"
+                                            title="Ketiv/Qere footnote"
+                                          >
+                                            *
+                                          </button>
+                                          {activeKetivQereVerse === v.number && (
+                                            <div
+                                              className="absolute right-0 top-full mt-1.5 z-50 p-2.5 rounded-xl bg-slate-900/95 border border-amber-500/30 shadow-2xl text-xs font-mono text-slate-200 min-w-[210px] text-right"
+                                              dir="rtl"
+                                              onClick={(e) => e.stopPropagation()}
+                                            >
+                                              <div className="text-[10px] text-amber-400 font-bold uppercase tracking-wider mb-1.5 border-b border-white/5 pb-1">
+                                                קרי וכתיב (Ketiv / Qere)
+                                              </div>
+                                              {v.ketivQere.map((kq: any, kqIdx: number) => (
+                                                <div key={kqIdx} className="py-0.5">
+                                                  Written: <span className="text-amber-200 font-bold">{kq.ketiv}</span> / Read: <span className="text-emerald-300 font-bold">{kq.reading}</span>
+                                                </div>
+                                              ))}
+                                            </div>
+                                          )}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              ) : (readingData?.mahayanaSutra || readingData?.group === "Mahayana Sutras") ? (() => {
+                                const unitText = v.text || v.translation || "";
+                                const isSanskritDevanagari =
+                                  (readingData.language || selectedBook?.language || "").toLowerCase() === "sanskrit" ||
+                                  readingData.script === "Devanagari" ||
+                                  /[\u0900-\u097F]/.test(unitText);
+                                const hasPage = v.page !== undefined && v.page !== null && String(v.page).trim() !== "";
+                                return (
+                                  <div className="space-y-4 pt-2">
+                                    {/* Page label (Lefmann p. {page}), ref, or title if present */}
+                                    {(hasPage || v.title || v.ref) && (
+                                      <div className="flex flex-wrap items-center gap-2 pb-1.5 border-b border-amber-500/15">
+                                        {hasPage && (
+                                          <span className="text-[11px] font-mono tracking-wide px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                            Lefmann p. {v.page}
+                                          </span>
+                                        )}
+                                        {v.ref && (
+                                          <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 text-amber-300/80 border border-amber-500/20">
+                                            {v.ref}
+                                          </span>
+                                        )}
+                                        {v.title && (
+                                          <h4 className="text-sm font-semibold text-amber-200/90 font-serif italic">
+                                            {v.title}
+                                          </h4>
+                                        )}
+                                      </div>
+                                    )}
+
+                                    {/* Single-column text */}
+                                    <div className="space-y-2">
+                                      {!(isDistractionFree || readingLayoutMode === "single-column") && (
+                                        <div className="text-[10px] font-mono uppercase tracking-widest text-emerald-400/60 pb-1 border-b border-white/[0.04] flex items-center justify-between">
+                                          <span>{isSanskritDevanagari ? "Sanskrit (Devanagari)" : "English Translation"}</span>
+                                          <span className="text-[9px] font-sans opacity-70">
+                                            {isSanskritDevanagari
+                                              ? (readingData.sourceVersion || "S. Lefmann (ed., 1902)")
+                                              : (readingData.translator || readingData.translationAuthor || "Sacred Books of the East")}
+                                          </span>
+                                        </div>
+                                      )}
+                                      {isSanskritDevanagari ? (
+                                        <div
+                                          style={{
+                                            fontFamily: '"Noto Sans Devanagari", "Mangal", sans-serif',
+                                            whiteSpace: "pre-line",
+                                            fontSize: `${scriptureFontSize}px`,
+                                            lineHeight: "1.95"
+                                          }}
+                                          className="font-devanagari whitespace-pre-line text-slate-100 leading-relaxed select-text"
+                                          onMouseUp={handleTextSelection}
+                                        >
+                                          {highlightText(unitText, readerSearchQuery)}
+                                        </div>
+                                      ) : (
+                                        <div
+                                          style={{
+                                            fontFamily: '"Gentium Plus", "Noto Serif", "Georgia", "Times New Roman", serif',
+                                            whiteSpace: "pre-line",
+                                            fontSize: `${scriptureFontSize}px`,
+                                            lineHeight: "1.9"
+                                          }}
+                                          className="text-slate-100 font-serif leading-relaxed select-text"
+                                          onMouseUp={handleTextSelection}
+                                        >
+                                          {highlightText(unitText, readerSearchQuery)}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })() : readingData?.jainText ? (
+                                <div className="space-y-3 pt-2">
+                                  {(v.ref || v.kind || v.section_title) && (
+                                    <div className="flex flex-wrap items-center gap-2 pb-1 border-b border-amber-500/10">
+                                      {v.ref && (
+                                        <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 text-amber-300/90 border border-amber-500/20">
+                                          {v.ref}
+                                        </span>
+                                      )}
+                                      {v.kind && (
+                                        <span className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">
+                                          {v.kind}
+                                        </span>
+                                      )}
+                                      {v.section_title && (
+                                        <h4 className="text-xs font-semibold text-amber-200/90 font-diacritic italic">
+                                          {v.section_title}
+                                        </h4>
+                                      )}
                                     </div>
                                   )}
-                                  {(() => {
-                                    const translStr = v.translation || "";
-                                    const scriptInfo = detectScriptAndFont(translStr, readingData?.language, selectedBook?.docId);
-                                    return (
-                                      <p
-                                        dir={scriptInfo.isRtl ? "rtl" : "ltr"}
-                                        className={`text-slate-100 ${scriptInfo.isRtl ? "text-right" : ""} ${scriptInfo.fontClass} ${
-                                          scriptInfo.script === "hindi" 
-                                            ? "font-hindi !leading-[1.95] !tracking-[0.03em] pt-1.5 pb-1.5" 
-                                            : "font-serif font-semibold pt-1 leading-relaxed"
-                                        } ${
-                                          scriptureFontSize === 12 ? "text-xs" :
-                                          scriptureFontSize === 14 ? "text-sm" :
-                                          scriptureFontSize === 16 ? "text-base" :
-                                          scriptureFontSize === 18 ? "text-lg" :
-                                          scriptureFontSize === 20 ? "text-xl" :
-                                          scriptureFontSize === 24 ? "text-2xl" :
-                                          scriptureFontSize === 28 ? "text-3xl" :
-                                          scriptureFontSize === 32 ? "text-4xl" : "text-sm sm:text-base"
-                                        }`} onMouseUp={handleTextSelection}>
-                                        &ldquo;{renderAnnotatableTranslation(translStr, selectedBook?.key || "", selectedDivision, v.number, readerSearchQuery)}&rdquo;
-                                      </p>
-                                    );
-                                  })()}
+
+                                  <div className="space-y-2">
+                                    {!(isDistractionFree || readingLayoutMode === "single-column") && (
+                                      <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/60 pb-1 border-b border-white/[0.04] flex items-center justify-between">
+                                        <span>{readingData.language || "Jain Scripture"}</span>
+                                        {readingData.source && (
+                                          <span className="text-[9px] font-sans opacity-70 truncate max-w-[260px]">
+                                            {readingData.source}
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                    {v.kind === "prose" ? (
+                                      <div
+                                        style={{
+                                          fontSize: `${scriptureFontSize}px`,
+                                          lineHeight: "1.85"
+                                        }}
+                                        className="text-slate-100 font-diacritic space-y-3 leading-relaxed select-text"
+                                        onMouseUp={handleTextSelection}
+                                      >
+                                        {String(v.text || v.translation || "")
+                                          .split(/\n\s*\n/)
+                                          .map((para, pIdx) => (
+                                            <p key={pIdx} className="whitespace-pre-line">
+                                              {highlightText(para, readerSearchQuery)}
+                                            </p>
+                                          ))}
+                                      </div>
+                                    ) : (
+                                      <div
+                                        style={{
+                                          whiteSpace: "pre-line",
+                                          fontSize: `${scriptureFontSize}px`,
+                                          lineHeight: "1.95"
+                                        }}
+                                        className={`text-slate-100 font-diacritic leading-relaxed select-text ${
+                                          v.kind === "verse" ? "pl-3 border-l-2 border-amber-500/25" : ""
+                                        }`}
+                                        onMouseUp={handleTextSelection}
+                                      >
+                                        {highlightText(v.text || v.translation || "", readerSearchQuery)}
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {v.footnotes && v.footnotes.length > 0 && (
+                                    <details
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="mt-2.5 rounded-xl border border-indigo-500/25 bg-indigo-500/[0.04] text-xs overflow-hidden group/vfn"
+                                    >
+                                      <summary className="flex items-center justify-between px-3 py-2 cursor-pointer font-mono text-[11px] uppercase tracking-wider text-indigo-300 hover:text-indigo-200 select-none bg-white/[0.02]">
+                                        <span className="font-bold">
+                                          Footnotes ({v.footnotes.length})
+                                        </span>
+                                        <ChevronDown className="w-3.5 h-3.5 transition-transform group-open/vfn:rotate-180 text-slate-400" />
+                                      </summary>
+                                      <div className="px-3.5 py-2.5 border-t border-indigo-500/15 space-y-1.5 text-xs text-slate-300 font-diacritic">
+                                        {v.footnotes.map((fn: any, fnIdx: number) => {
+                                          if (typeof fn === "string") {
+                                            return (
+                                              <p key={fnIdx} className="leading-relaxed text-slate-300 whitespace-pre-line">
+                                                {fn}
+                                              </p>
+                                            );
+                                          }
+                                          const hasN = fn.n !== undefined && fn.n !== null && String(fn.n).trim() !== "";
+                                          const hasPage = fn.page !== undefined && fn.page !== null && String(fn.page).trim() !== "";
+                                          return (
+                                            <p key={fnIdx} className="leading-relaxed text-slate-300 whitespace-pre-line">
+                                              {(hasN || hasPage) && (
+                                                <span className="font-mono text-[10px] text-amber-300 mr-1.5 font-semibold inline-flex items-center gap-1">
+                                                  {hasN && <span>[{fn.n}]</span>}
+                                                  {hasPage && <span>(p. {fn.page})</span>}
+                                                </span>
+                                              )}
+                                              <span>{fn.text || ""}</span>
+                                            </p>
+                                          );
+                                        })}
+                                      </div>
+                                    </details>
+                                  )}
                                 </div>
-                              </div>
+                              ) : readingData?.paliCanon ? (
+                                <div className="space-y-4 pt-2">
+                                  {/* Verse title or ref if present */}
+                                  {(v.title || v.ref) && (
+                                    <div className="flex items-center gap-2 pb-1 border-b border-amber-500/10">
+                                      {v.ref && (
+                                        <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 text-amber-300/80 border border-amber-500/20">
+                                          {v.ref}
+                                        </span>
+                                      )}
+                                      {v.title && (
+                                        <h4 className="text-sm font-semibold text-amber-200/90 font-serif italic">
+                                          {v.title}
+                                        </h4>
+                                      )}
+                                    </div>
+                                  )}
+
+                                  {/* Layout based on effective Pali mode: forced to "pali" when no translation */}
+                                  {((!readingData?.hasTranslation) ? "pali" : paliDisplayMode) === "side-by-side" ? (
+                                    <div className={(isDistractionFree || readingLayoutMode === "single-column") ? "space-y-4" : "grid grid-cols-1 md:grid-cols-2 gap-6"}>
+                                      {/* Left: Pali original */}
+                                      <div className="space-y-2 border-b md:border-b-0 md:border-r border-white/5 pb-4 md:pb-0 md:pr-6 flex flex-col justify-start">
+                                        {!(isDistractionFree || readingLayoutMode === "single-column") && (
+                                          <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/60 pb-1 border-b border-white/[0.04] flex items-center justify-between">
+                                            <span>Pāḷi (Romanized)</span>
+                                            <span className="text-[9px] lowercase font-light opacity-60">root text</span>
+                                          </div>
+                                        )}
+                                        <div
+                                          style={{
+                                            fontFamily: '"Gentium Plus", "Noto Serif", "DejaVu Serif", "Charis SIL", "Times New Roman", serif',
+                                            whiteSpace: "pre-line",
+                                            fontSize: `${scriptureFontSize}px`,
+                                            lineHeight: "1.9"
+                                          }}
+                                          className="text-amber-100/95 font-serif select-text"
+                                          onMouseUp={handleTextSelection}
+                                        >
+                                          {highlightText(v.originalText || v.text || "", readerSearchQuery)}
+                                        </div>
+                                      </div>
+
+                                      {/* Right: English translation */}
+                                      <div className="space-y-2 flex flex-col justify-start">
+                                        {!(isDistractionFree || readingLayoutMode === "single-column") && (
+                                          <div className="text-[10px] font-mono uppercase tracking-widest text-emerald-400/60 pb-1 border-b border-white/[0.04] flex items-center justify-between">
+                                            <span>English Translation</span>
+                                            <span className="text-[9px] font-sans opacity-70">Bhikkhu Sujato</span>
+                                          </div>
+                                        )}
+                                        {v.translation ? (
+                                          <div
+                                            style={{
+                                              whiteSpace: "pre-line",
+                                              fontSize: `${scriptureFontSize}px`,
+                                              lineHeight: "1.85"
+                                            }}
+                                            className="text-slate-100 font-serif leading-relaxed select-text"
+                                            onMouseUp={handleTextSelection}
+                                          >
+                                            {highlightText(v.translation, readerSearchQuery)}
+                                          </div>
+                                        ) : (
+                                          <p className="text-xs italic text-slate-500 font-serif pt-1">
+                                            English translation not available for this segment.
+                                          </p>
+                                        )}
+                                      </div>
+                                    </div>
+                                  ) : (((!readingData?.hasTranslation) ? "pali" : paliDisplayMode) === "pali") ? (
+                                    /* Single column Pali */
+                                    <div className="space-y-2">
+                                      {!(isDistractionFree || readingLayoutMode === "single-column") && (
+                                        <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/60 pb-1 border-b border-white/[0.04]">
+                                          Pāḷi (Romanized Root Text)
+                                        </div>
+                                      )}
+                                      <div
+                                        style={{
+                                          fontFamily: '"Gentium Plus", "Noto Serif", "DejaVu Serif", "Charis SIL", "Times New Roman", serif',
+                                          whiteSpace: "pre-line",
+                                          fontSize: `${(scriptureFontSize || 16) * 1.15}px`,
+                                          lineHeight: "2.0"
+                                        }}
+                                        className="text-amber-100 font-serif select-text max-w-4xl"
+                                        onMouseUp={handleTextSelection}
+                                      >
+                                        {highlightText(v.originalText || v.text || "", readerSearchQuery)}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    /* Single column English */
+                                    <div className="space-y-2">
+                                      {!(isDistractionFree || readingLayoutMode === "single-column") && (
+                                        <div className="text-[10px] font-mono uppercase tracking-widest text-emerald-400/60 pb-1 border-b border-white/[0.04] flex items-center justify-between">
+                                          <span>English Translation</span>
+                                          <span className="text-[9px] font-sans opacity-70">Bhikkhu Sujato</span>
+                                        </div>
+                                      )}
+                                      {v.translation ? (
+                                        <div
+                                          style={{
+                                            whiteSpace: "pre-line",
+                                            fontSize: `${(scriptureFontSize || 16) * 1.1}px`,
+                                            lineHeight: "1.9"
+                                          }}
+                                          className="text-slate-100 font-serif leading-relaxed select-text max-w-4xl"
+                                          onMouseUp={handleTextSelection}
+                                        >
+                                          {highlightText(v.translation, readerSearchQuery)}
+                                        </div>
+                                      ) : (
+                                        <p className="text-xs italic text-slate-500 font-serif pt-1">
+                                          English translation not available for this segment.
+                                        </p>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className={(isDistractionFree || readingLayoutMode === "single-column") ? "pt-4" : "grid grid-cols-1 md:grid-cols-2 gap-6 pt-2"}>
+                                  {/* Left/Liturgical Side: Original sacred text & pronunciation */}
+                                  {!(isDistractionFree || readingLayoutMode === "single-column") && (
+                                    <div className="space-y-3.5 border-b md:border-b-0 md:border-r border-white/5 pb-4 md:pb-0 md:pr-6 flex flex-col justify-between">
+                                    <div className="space-y-2">
+                                      <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/50 pb-1 border-b border-white/[0.04] flex items-center justify-between">
+                                        <span>Original script / Liturgical</span>
+                                        <span className="text-[9px] lowercase font-light opacity-60">untranslated</span>
+                                      </div>
+                                      {v.originalText || v.original ? (
+                                        (() => {
+                                          const origStr = v.originalText || v.original || "";
+                                          const scriptInfo = detectScriptAndFont(origStr, readingData?.language, selectedBook?.docId);
+                                          return (
+                                            <p
+                                              dir={scriptInfo.isRtl ? "rtl" : "ltr"}
+                                              className={`${scriptInfo.isRtl ? "text-right" : "text-left sm:text-right"} text-amber-200/95 ${scriptInfo.fontClass} ${
+                                                scriptInfo.script === "hindi" 
+                                                  ? "font-hindi !leading-[2.15] !tracking-[0.03em] pt-2.5 pb-2.5" 
+                                                  : "leading-relaxed tracking-wide pt-1.5 pb-1.5"
+                                              } ${
+                                                scriptureFontSize === 12 ? "text-sm" :
+                                                scriptureFontSize === 14 ? "text-base" :
+                                                scriptureFontSize === 16 ? "text-lg" :
+                                                scriptureFontSize === 18 ? "text-xl" :
+                                                scriptureFontSize === 20 ? "text-2xl" :
+                                                scriptureFontSize === 24 ? "text-3xl" :
+                                                scriptureFontSize === 28 ? "text-4xl" :
+                                                scriptureFontSize === 32 ? "text-5xl" : "text-lg sm:text-xl"
+                                              }`}>
+                                              {highlightText(origStr, readerSearchQuery)}
+                                            </p>
+                                          );
+                                        })()
+                                      ) : (
+                                        <p className="text-xs italic text-slate-500 font-serif pt-1">
+                                          Original script not available
+                                        </p>
+                                      )}
+                                    </div>
+                                    
+                                    {v.transliteration && !(selectedBook?.key === "mahapuranas" || selectedBook?.key?.includes("purana")) && (
+                                      <div className="pt-2 border-t border-white/[0.02]">
+                                        <span className="text-[9px] font-mono uppercase text-slate-500 block mb-0.5">Phonetic Transliteration</span>
+                                        <p className="text-xs font-mono text-slate-300 italic font-light leading-relaxed">
+                                          {highlightText(v.transliteration, readerSearchQuery)}
+                                        </p>
+                                      </div>
+                                    )}
+                                  </div>
+                                  )}
+
+                                  {/* Right/Translation Side: The target translation */}
+                                  <div className="space-y-3 flex flex-col justify-start">
+                                    {!(isDistractionFree || readingLayoutMode === "single-column") && (
+                                      <div className="text-[10px] font-mono uppercase tracking-widest text-emerald-400/50 pb-1 border-b border-white/[0.04]">
+                                        Translation / {targetLanguage}
+                                      </div>
+                                    )}
+                                    {(() => {
+                                      const translStr = v.translation || "";
+                                      const scriptInfo = detectScriptAndFont(translStr, readingData?.language, selectedBook?.docId);
+                                      return (
+                                        <p
+                                          dir={scriptInfo.isRtl ? "rtl" : "ltr"}
+                                          className={`text-slate-100 ${scriptInfo.isRtl ? "text-right" : ""} ${scriptInfo.fontClass} ${
+                                            scriptInfo.script === "hindi" 
+                                              ? "font-hindi !leading-[1.95] !tracking-[0.03em] pt-1.5 pb-1.5" 
+                                              : "font-serif font-semibold pt-1 leading-relaxed"
+                                          } ${
+                                            scriptureFontSize === 12 ? "text-xs" :
+                                            scriptureFontSize === 14 ? "text-sm" :
+                                            scriptureFontSize === 16 ? "text-base" :
+                                            scriptureFontSize === 18 ? "text-lg" :
+                                            scriptureFontSize === 20 ? "text-xl" :
+                                            scriptureFontSize === 24 ? "text-2xl" :
+                                            scriptureFontSize === 28 ? "text-3xl" :
+                                            scriptureFontSize === 32 ? "text-4xl" : "text-sm sm:text-base"
+                                          }`} onMouseUp={handleTextSelection}>
+                                          &ldquo;{renderAnnotatableTranslation(translStr, selectedBook?.key || "", selectedDivision, v.number, readerSearchQuery)}&rdquo;
+                                        </p>
+                                      );
+                                    })()}
+                                  </div>
+                                </div>
+                              )}
 
                               {/* Verse Notes under the verse */}
                               {v.notes && v.notes.length > 0 && (
@@ -15559,17 +16757,34 @@ export default function App() {
 
                               {/* Verse Commentary & Scholarly Exegesis in Collapsible Block */}
                               {v.commentary && (
-                                <details className="mt-3 rounded-xl border border-amber-500/20 bg-amber-950/20 text-xs transition-all overflow-hidden group/vcomm">
+                                <details
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="mt-3 rounded-xl border border-amber-500/20 bg-amber-950/20 text-xs transition-all overflow-hidden group/vcomm"
+                                >
                                   <summary className="flex items-center justify-between px-3 py-2 cursor-pointer font-mono text-[11px] uppercase tracking-wider text-amber-300/90 hover:text-amber-200 select-none bg-white/[0.02]">
                                     <span className="flex items-center gap-1.5 font-semibold">
                                       <BookOpen className="w-3.5 h-3.5 text-amber-400" />
-                                      Verse Commentary & Scholarly Exegesis
+                                      {readingData?.jainText ? "Commentary" : "Verse Commentary & Scholarly Exegesis"}
                                     </span>
                                     <ChevronDown className="w-3.5 h-3.5 transition-transform group-open/vcomm:rotate-180 text-slate-400" />
                                   </summary>
-                                  <div className="px-3.5 py-3 border-t border-amber-500/10 text-slate-200 font-serif leading-relaxed whitespace-pre-line text-xs bg-black/30">
-                                    {v.commentary}
-                                  </div>
+                                  {readingData?.jainText ? (
+                                    <div className="px-3.5 py-3 border-t border-amber-500/10 text-slate-200 font-diacritic leading-relaxed text-xs bg-black/30 space-y-2.5">
+                                      {String(v.commentary)
+                                        .split(/\n\s*\n/)
+                                        .map((para) => para.trim())
+                                        .filter(Boolean)
+                                        .map((para, pIdx) => (
+                                          <p key={pIdx} className="whitespace-pre-line">
+                                            {para}
+                                          </p>
+                                        ))}
+                                    </div>
+                                  ) : (
+                                    <div className="px-3.5 py-3 border-t border-amber-500/10 text-slate-200 font-serif leading-relaxed whitespace-pre-line text-xs bg-black/30">
+                                      {v.commentary}
+                                    </div>
+                                  )}
                                 </details>
                               )}
 
@@ -15588,6 +16803,52 @@ export default function App() {
                       });
                     })()}
                   </div>
+
+                  {/* Jainism End-of-Chapter Epilogue, Notes & Colophon */}
+                  {readingData?.jainText && (readingData.epilogue || (readingData.chapterNotes && readingData.chapterNotes.length > 0) || readingData.notes || (readingData.colophon && readingData.colophon.length > 0)) && !isZenReader && (
+                    <div className="space-y-3 pt-2">
+                      {readingData.epilogue && (
+                        <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.02] space-y-1.5 text-xs">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
+                            Epilogue
+                          </span>
+                          <p className="font-diacritic text-slate-200 leading-relaxed whitespace-pre-line text-sm">
+                            {readingData.epilogue}
+                          </p>
+                        </div>
+                      )}
+                      {((readingData.chapterNotes && readingData.chapterNotes.length > 0) || readingData.notes) && (
+                        <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.02] space-y-1.5 text-xs">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold block">
+                            Notes
+                          </span>
+                          {readingData.chapterNotes && readingData.chapterNotes.length > 0 ? (
+                            readingData.chapterNotes.map((cn: string, cnIdx: number) => (
+                              <p key={cnIdx} className="font-diacritic text-slate-300 leading-relaxed whitespace-pre-line">
+                                {cn}
+                              </p>
+                            ))
+                          ) : (
+                            <p className="font-diacritic text-slate-300 leading-relaxed whitespace-pre-line">
+                              {readingData.notes}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      {readingData.colophon && readingData.colophon.length > 0 && (
+                        <div className="p-4 rounded-2xl border border-amber-500/20 bg-amber-950/15 space-y-1.5 text-xs">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold block">
+                            Colophon
+                          </span>
+                          {readingData.colophon.map((col: string, colIdx: number) => (
+                            <p key={colIdx} className="font-diacritic italic text-amber-100/90 leading-relaxed whitespace-pre-line">
+                              {col}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Load More Verses for paginated Hindu scripture chapters */}
                   {readingData.hasMore && (
@@ -16945,7 +18206,7 @@ export default function App() {
                             }
 
                             return filteredSources.map((source, index) => {
-                              const matchedBook = SCRIPTURE_BOOKS.find(b => b.key === source.bookKey);
+                              const matchedBook = SCRIPTURE_BOOKS.find(b => b.key === source.bookKey) || JUDAISM_BOOKS.find(b => b.key === source.bookKey) || JUDAISM_PRAYER_BOOKS.find(b => b.key === source.bookKey);
                               const parsedChapter = parseInt(source.citation.match(/\d+/)?.[0] || "1") || 1;
                               
                               return (
@@ -20293,7 +21554,7 @@ export default function App() {
         onRenameFavorite={handleRenameFavorite}
         onDeleteFavorite={handleDeleteFavorite}
         onNavigateToBook={(bookKey) => {
-          const bk = SCRIPTURE_BOOKS.find((b) => b.key === bookKey);
+          const bk = SCRIPTURE_BOOKS.find((b) => b.key === bookKey) || JUDAISM_BOOKS.find(b => b.key === bookKey) || JUDAISM_PRAYER_BOOKS.find(b => b.key === bookKey);
           if (bk) {
             handleSelectBook(bk);
           }
