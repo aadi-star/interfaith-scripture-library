@@ -203,7 +203,14 @@ export const KeyTermsSidebar: React.FC<KeyTermsSidebarProps> = ({
       });
 
       if (!response.ok) {
-        throw new Error("Unable to contact theological translation server.");
+        let serverMessage = "Unable to contact theological translation server.";
+        try {
+          const errBody = await response.json();
+          if (errBody?.error) serverMessage = errBody.error;
+        } catch {
+          // keep default message
+        }
+        throw new Error(serverMessage);
       }
 
       const data = await response.json();
@@ -235,16 +242,16 @@ export const KeyTermsSidebar: React.FC<KeyTermsSidebarProps> = ({
 
   // Trigger default selection if matched terms exist and none is chosen
   useEffect(() => {
-    if (matchedTerms.length > 0 && !selectedTerm) {
+    if (matchedTerms.length > 0 && !selectedTerm && !loading && !error) {
       const firstCurated = matchedTerms.find(t => t.source === "curated");
       if (firstCurated) {
         handleSelectCuratedTerm(firstCurated.id);
       } else {
-        // Look up first scholarly
+        // Look up first scholarly term once
         handleDefineTerm(matchedTerms[0].term);
       }
     }
-  }, [matchedTerms, selectedTerm]);
+  }, [matchedTerms, selectedTerm, loading, error]);
 
   // Handle external requested selection overrides
   useEffect(() => {

@@ -176,7 +176,14 @@ export default function GlossaryModal({
       });
 
       if (!response.ok) {
-        throw new Error("API failed to generate scholarly definition.");
+        let serverMessage = "API failed to generate scholarly definition.";
+        try {
+          const errBody = await response.json();
+          if (errBody?.error) serverMessage = errBody.error;
+        } catch {
+          // keep default message
+        }
+        throw new Error(serverMessage);
       }
 
       const data = await response.json();

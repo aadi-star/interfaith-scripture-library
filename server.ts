@@ -5485,36 +5485,40 @@ Provide the output strictly structured as a JSON object containing:
 5. "usage": Where this term primarily appears in canonical sacred books, and what it indicates in those scriptures.
 6. "interfaithComparative": A 2-sentence comparative parallel illustrating how this virtue or philosophical motif connects to parallel concepts in other world cultures or scripture traditions (e.g. comparing Dharma's duty/virtue to Torah, Logos, or Wu Wei).`;
 
-    const response = await callGeminiWithRetry(() => ai.models.generateContent({
-      model: "gemini-3.5-flash",
-      contents: prompt,
-      config: {
-        systemInstruction,
-        temperature: 0.2,
-        responseMimeType: "application/json",
-        thinkingConfig: { thinkingLevel: (highThinking ? "HIGH" : "LOW") as any },
-        responseSchema: {
-          type: Type.OBJECT,
+    const response = await callGeminiWithRetry(() => ai.interactions.create({
+      model: "gemini-helium",
+      input: prompt,
+      system_instruction: systemInstruction,
+      generation_config: {
+        thinking_level: highThinking ? "high" : "low"
+      },
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: {
+          type: "object",
           properties: {
-            term: { type: Type.STRING },
-            origin: { type: Type.STRING },
-            pronunciation: { type: Type.STRING },
-            definition: { type: Type.STRING },
-            usage: { type: Type.STRING },
-            interfaithComparative: { type: Type.STRING }
+            term: { type: "string" },
+            origin: { type: "string" },
+            pronunciation: { type: "string" },
+            definition: { type: "string" },
+            usage: { type: "string" },
+            interfaithComparative: { type: "string" }
           },
           required: ["term", "origin", "pronunciation", "definition", "usage", "interfaithComparative"]
         }
-      }
+      },
+      store: false
     }));
 
-    const data = cleanAndParseJSON(response.text || "{}");
+    const data = cleanAndParseJSON(response.output_text || "{}");
     glossaryCache.set(cacheKey, data);
     res.json(data);
   } catch (err: any) {
-    console.log(`[Offline Core Engine] Servicing locally cached glossary definition for: "${term}"`);
-    const fallbackPayload = getOfflineGlossaryDefineFallback(term || "Dharma", bookContext);
-    res.json(fallbackPayload);
+    console.error(`[Glossary Define Error] Failed to define "${term}":`, err?.message || err);
+    const message = err?.message || "Failed to generate glossary definition.";
+    const status = message.includes("STANDBY") || message.includes("429") || message.includes("RESOURCE_EXHAUSTED") ? 503 : 500;
+    res.status(status).json({ error: message });
   }
 });
 

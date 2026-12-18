@@ -2165,35 +2165,160 @@ export const JAINISM_GROUP_SUBCOLLECTIONS = [
   "Jain Narrative and Poetry",
   "Jain Philosophy",
   "Pan-Jain Texts",
-  "Pre-Jain Texts"
+  "Digambara Later Works",
+  "About Jainism",
+  "Jain Inscriptions"
 ] as const;
 
-// Cache for Jainism Books
+const JAINISM_GROUP_ORDER: Record<string, number> = JAINISM_GROUP_SUBCOLLECTIONS.reduce(
+  (acc, grp, idx) => {
+    acc[grp] = idx + 1;
+    return acc;
+  },
+  {} as Record<string, number>
+);
+
+const JAIN_BOOKS_CACHE_KEY = "jainism_books_v5";
+
+// Small in-memory caches and loading/error state for Jainism scriptures
 const jainismBooksCache = new Map<string, any[]>();
+const jainChapterCache = new Map<string, any>();
+
+export interface JainLoadingState {
+  booksLoading: boolean;
+  chapterLoading: boolean;
+  error: string | null;
+}
+
+const jainLoadingState: JainLoadingState = {
+  booksLoading: false,
+  chapterLoading: false,
+  error: null
+};
+
+export function getJainLoadingState(): JainLoadingState {
+  return { ...jainLoadingState };
+}
+
+export function getJainLastError(): string | null {
+  return jainLoadingState.error;
+}
+
+export function clearJainCache(): void {
+  jainismBooksCache.clear();
+  jainChapterCache.clear();
+  jainLoadingState.error = null;
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      window.sessionStorage.removeItem(JAIN_BOOKS_CACHE_KEY);
+    }
+  } catch {
+    // sessionStorage optional
+  }
+}
+
+function sortJainVersesNumerically(rawVerses: any[]): any[] {
+  return [...rawVerses].sort((a: any, b: any) => {
+    const vA = Number(a?.verse !== undefined ? a.verse : (a?.verse_number ?? 0));
+    const vB = Number(b?.verse !== undefined ? b.verse : (b?.verse_number ?? 0));
+    if (Number.isFinite(vA) && Number.isFinite(vB) && vA !== vB) {
+      return vA - vB;
+    }
+    return 0;
+  });
+}
+
+function normalizeJainChapterParts(chData: any): {
+  rawVerses: any[];
+  orderedParts: any[] | undefined;
+  partNumber: number | undefined;
+  totalParts: number | undefined;
+} {
+  // Case 1: Array of part objects embedded on the chapter document
+  if (Array.isArray(chData.parts) && chData.parts.length > 0) {
+    const orderedParts = [...chData.parts].sort((a: any, b: any) => {
+      const pA = Number(a?.part ?? a?.order ?? a?.part_number ?? 0);
+      const pB = Number(b?.part ?? b?.order ?? b?.part_number ?? 0);
+      return pA - pB;
+    });
+
+    const combined: any[] = [];
+    for (let pIdx = 0; pIdx < orderedParts.length; pIdx++) {
+      const p = orderedParts[pIdx] || {};
+      const pLabel = p.title || (p.part !== undefined ? `Part ${p.part}` : `Part ${pIdx + 1}`);
+      const pVerses = Array.isArray(p.verses) ? sortJainVersesNumerically(p.verses) : [];
+      for (const pv of pVerses) {
+        combined.push({
+          ...pv,
+          part: pv?.part ?? p.part ?? pIdx + 1,
+          section: pv?.section || (orderedParts.length > 1 ? pLabel : "")
+        });
+      }
+    }
+
+    if (combined.length > 0) {
+      return {
+        rawVerses: combined,
+        orderedParts: orderedParts.map((p: any, idx: number) => ({
+          ...p,
+          part: p?.part ?? idx + 1,
+          verses: Array.isArray(p?.verses) ? sortJainVersesNumerically(p.verses) : []
+        })),
+        partNumber: chData.part !== undefined ? Number(chData.part) : undefined,
+        totalParts: orderedParts.length
+      };
+    }
+  }
+
+  // Case 2: Standard verses array (with optional numeric part / parts metadata)
+  const rawVerses = Array.isArray(chData.verses) ? sortJainVersesNumerically(chData.verses) : [];
+  const totalParts =
+    chData.parts !== undefined && chData.parts !== null && Number.isFinite(Number(chData.parts))
+      ? Number(chData.parts)
+      : undefined;
+  const partNumber =
+    chData.part !== undefined && chData.part !== null && Number.isFinite(Number(chData.part))
+      ? Number(chData.part)
+      : undefined;
+
+  return {
+    rawVerses,
+    orderedParts: Array.isArray(chData.parts) ? chData.parts : undefined,
+    partNumber,
+    totalParts
+  };
+}
 
 /**
  * Dedicated loader for Jainism sacred texts.
- * Reads all group subcollections under Holy Scripture Books / Jainism / {group},
- * preserves exact document IDs, sorts by Number(order) ascending then name,
+ * Reads all 7 group subcollections under Holy Scripture Books / Jainism / {group},
+ * treats empty groups as [] (not an error), preserves exact document IDs,
+ * sorts by group order and then by the Firestore "order" field,
  * and caches in a module-level Map and sessionStorage.
  */
-export async function fetchJainismBooks(): Promise<any[]> {
-  const cacheKey = "jainism_books_v2";
-  if (jainismBooksCache.has(cacheKey)) {
-    return jainismBooksCache.get(cacheKey)!;
+export async function fetchJainBooks(): Promise<any[]> {
+  if (jainismBooksCache.has(JAIN_BOOKS_CACHE_KEY)) {
+    jainLoadingState.error = null;
+    return jainismBooksCache.get(JAIN_BOOKS_CACHE_KEY)!;
   }
   try {
     if (typeof window !== "undefined" && window.sessionStorage) {
-      const stored = window.sessionStorage.getItem(cacheKey);
+      const stored = window.sessionStorage.getItem(JAIN_BOOKS_CACHE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        jainismBooksCache.set(cacheKey, parsed);
-        return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          jainismBooksCache.set(JAIN_BOOKS_CACHE_KEY, parsed);
+          jainLoadingState.error = null;
+          return parsed;
+        }
       }
     }
-  } catch (e) {
+  } catch {
     // sessionStorage optional
   }
+
+  jainLoadingState.booksLoading = true;
+  jainLoadingState.error = null;
 
   try {
     const groupResults = await Promise.all(
@@ -2235,10 +2360,16 @@ export async function fetchJainismBooks(): Promise<any[]> {
       return true;
     });
 
-    // Sort by group minOrder / Number(order), then by name
+    // Sort by the 7-group display order, then by Firestore numeric "order", then by title/id
     books.sort((a, b) => {
-      const aOrder = (a.order !== undefined && a.order !== null && !isNaN(Number(a.order))) ? Number(a.order) : null;
-      const bOrder = (b.order !== undefined && b.order !== null && !isNaN(Number(b.order))) ? Number(b.order) : null;
+      const grpA = JAINISM_GROUP_ORDER[a._collectionGroup || a.group] ?? 99;
+      const grpB = JAINISM_GROUP_ORDER[b._collectionGroup || b.group] ?? 99;
+      if (grpA !== grpB) {
+        return grpA - grpB;
+      }
+
+      const aOrder = (a.order !== undefined && a.order !== null && a.order !== "" && !isNaN(Number(a.order))) ? Number(a.order) : null;
+      const bOrder = (b.order !== undefined && b.order !== null && b.order !== "" && !isNaN(Number(b.order))) ? Number(b.order) : null;
 
       if (aOrder !== null && bOrder !== null) {
         if (aOrder !== bOrder) {
@@ -2250,86 +2381,96 @@ export async function fetchJainismBooks(): Promise<any[]> {
         return 1;
       }
 
-      const nameA = String(a.name || a.book_title || a.title || a.id || "").toLowerCase();
-      const nameB = String(b.name || b.book_title || b.title || b.id || "").toLowerCase();
+      const nameA = String(a.title || a.book_title || a.name || a.id || "").toLowerCase();
+      const nameB = String(b.title || b.book_title || b.name || b.id || "").toLowerCase();
       return nameA.localeCompare(nameB);
     });
 
-    jainismBooksCache.set(cacheKey, books);
+    jainismBooksCache.set(JAIN_BOOKS_CACHE_KEY, books);
     try {
       if (typeof window !== "undefined" && window.sessionStorage) {
-        window.sessionStorage.setItem(cacheKey, JSON.stringify(books));
+        window.sessionStorage.setItem(JAIN_BOOKS_CACHE_KEY, JSON.stringify(books));
       }
-    } catch (e) {
+    } catch {
       // sessionStorage optional
     }
 
     return books;
   } catch (err) {
-    console.warn("[Firestore] Failed to fetch Jainism books:", err);
+    const msg = `Failed to load Jainism book catalog from Firestore: ${err instanceof Error ? err.message : String(err)}`;
+    jainLoadingState.error = msg;
+    console.warn(`[Firestore] ${msg}`);
     return [];
+  } finally {
+    jainLoadingState.booksLoading = false;
   }
+}
+
+/** Backwards-compatible alias for fetchJainBooks(). */
+export async function fetchJainismBooks(): Promise<any[]> {
+  return fetchJainBooks();
 }
 
 /**
  * Dedicated loader for Jainism chapter documents.
- * Reads Holy Scripture Books / Jainism / {group} / {docId} / chapters / {chapter}.
- * Preserves exact docId (with parentheses/spaces), sorts verses numerically by Number(v.verse),
- * and surfaces optional verse & chapter metadata fields.
+ * Reads Holy Scripture Books / Jainism / {group} / {bookTitle} / chapters / {chapterNumber}.
+ * Uses the EXACT bookTitle as the Firestore document ID (never a slug),
+ * sorts verses ascending numerically by Number(v.verse), handles part/parts in order,
+ * caches chapters in memory, tracks loading state, and sets a clear error message if missing.
  */
-export async function fetchJainismChapter(
+export async function fetchJainChapter(
   group: string,
-  docId: string,
-  chapter: number
+  bookTitle: string,
+  chapterNumber: number
 ): Promise<any | null> {
+  const exactTitle = String(bookTitle || "").trim();
+  const targetChNum = Number(chapterNumber);
+  if (!exactTitle || !Number.isFinite(targetChNum) || targetChNum < 1) {
+    const msg = `Invalid Jainism chapter request: book="${bookTitle}", chapter="${chapterNumber}".`;
+    jainLoadingState.error = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+
+  let resolvedGroup = String(group || "").trim();
+  const directCacheKey = resolvedGroup ? `${resolvedGroup}::${exactTitle}::${targetChNum}` : "";
+  if (directCacheKey && jainChapterCache.has(directCacheKey)) {
+    jainLoadingState.error = null;
+    return jainChapterCache.get(directCacheKey)!;
+  }
+
+  jainLoadingState.chapterLoading = true;
+  jainLoadingState.error = null;
+
   try {
     let bookData: any = null;
-    let resolvedGroup = group;
 
-    const normStr = (s: string) =>
-      String(s || "")
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]/g, "");
-
-    const matchJainDoc = (list: any[], target: string, grpFilter?: string) => {
-      const exact = list.find(
+    const findExactJainDoc = (list: any[], target: string, grpFilter?: string) =>
+      list.find(
         (b: any) =>
           (b.id === target || b.docId === target || b.title === target || b.book_title === target) &&
           (!grpFilter || b.group === grpFilter || b._collectionGroup === grpFilter)
-      ) || list.find((b: any) => b.id === target || b.docId === target || b.title === target || b.book_title === target);
-      if (exact) return exact;
+      ) ||
+      list.find((b: any) => b.id === target || b.docId === target || b.title === target || b.book_title === target);
 
-      const normTarget = normStr(target).replace(/^jainism/, "");
-      return list.find((b: any) => {
-        if (grpFilter && b.group !== grpFilter && b._collectionGroup !== grpFilter) return false;
-        const bId = String(b.id || b.docId || "");
-        const bTitle = String(b.title || b.book_title || b.name || bId);
-        if (normStr(bId) === normTarget || normStr(bTitle) === normTarget) return true;
-        const parenMatch = bTitle.match(/^(.*?)\s*\((.*?)\)$/);
-        if (parenMatch) {
-          if (normStr(parenMatch[1]) === normTarget || normStr(parenMatch[2]) === normTarget) return true;
-          const subParts = parenMatch[2].split(",").map(p => normStr(p)).filter(Boolean);
-          if (subParts.includes(normTarget)) return true;
-        }
-        return false;
-      });
-    };
-
-    if (jainismBooksCache.has("jainism_books_v2")) {
-      const list = jainismBooksCache.get("jainism_books_v2")!;
-      bookData = matchJainDoc(list, docId, resolvedGroup) || matchJainDoc(list, docId);
+    // 1. Check cached book metadata using EXACT title first (never fuzzy match across books)
+    const cachedBooks = jainismBooksCache.get(JAIN_BOOKS_CACHE_KEY);
+    if (cachedBooks) {
+      bookData = findExactJainDoc(cachedBooks, exactTitle, resolvedGroup);
     }
 
     if (!bookData && typeof window !== "undefined" && window.sessionStorage) {
       try {
-        const stored = window.sessionStorage.getItem("jainism_books_v2");
+        const stored = window.sessionStorage.getItem(JAIN_BOOKS_CACHE_KEY);
         if (stored) {
           const list = JSON.parse(stored);
-          bookData = matchJainDoc(list, docId, resolvedGroup) || matchJainDoc(list, docId);
+          if (Array.isArray(list)) {
+            bookData = findExactJainDoc(list, exactTitle, resolvedGroup);
+          }
         }
-      } catch (e) {}
+      } catch {
+        // sessionStorage optional
+      }
     }
 
     if (bookData && bookData._collectionGroup) {
@@ -2339,37 +2480,35 @@ export async function fetchJainismChapter(
     }
 
     if (!bookData || !resolvedGroup) {
-      const allBooks = await fetchJainismBooks();
-      const matched = matchJainDoc(allBooks, docId, resolvedGroup) || matchJainDoc(allBooks, docId);
+      const allBooks = await fetchJainBooks();
+      const matched = findExactJainDoc(allBooks, exactTitle, resolvedGroup);
       if (matched) {
         bookData = matched;
         resolvedGroup = bookData._collectionGroup || bookData.group || resolvedGroup;
       }
     }
 
-    if (!resolvedGroup) {
-      resolvedGroup = "Svetambara Agamas";
+    // Check cache again now that group may have been resolved
+    const resolvedCacheKey = resolvedGroup ? `${resolvedGroup}::${exactTitle}::${targetChNum}` : "";
+    if (resolvedCacheKey && jainChapterCache.has(resolvedCacheKey)) {
+      return jainChapterCache.get(resolvedCacheKey)!;
     }
 
-    const exactDocId = bookData?.docId || bookData?.id || docId;
+    // Use the exact bookTitle (or matched doc's exact Firestore id) as document ID
+    const exactDocId = bookData?.docId || bookData?.id || exactTitle;
 
-    if (!bookData) {
-      const bookRef = (doc as any)(db, "Holy Scripture Books", "Jainism", resolvedGroup, exactDocId);
-      const bookSnap = await safeGetDoc(bookRef);
-      if (bookSnap && bookSnap.exists()) {
-        bookData = { id: bookSnap.id, docId: bookSnap.id, ...bookSnap.data() };
-      } else {
-        bookData = { id: exactDocId, docId: exactDocId, group: resolvedGroup };
-      }
+    // 2. Fetch the chapter document using the exact group + exactDocId
+    let chSnap: any = null;
+    if (resolvedGroup) {
+      const chRef = (doc as any)(db, "Holy Scripture Books", "Jainism", resolvedGroup, exactDocId, "chapters", String(targetChNum));
+      chSnap = await safeGetDoc(chRef);
     }
 
-    let chRef = (doc as any)(db, "Holy Scripture Books", "Jainism", resolvedGroup, exactDocId, "chapters", String(chapter));
-    let chSnap = await safeGetDoc(chRef);
+    // 3. If not found in the supplied/cached group, check the remaining 7 groups with the EXACT doc ID
     if (!chSnap || !chSnap.exists()) {
-      // Fallback across candidate group subcollections if Firestore stores this book under another group name (e.g. Pre-Jain Texts vs Pan-Jain Texts)
       for (const candidateGroup of JAINISM_GROUP_SUBCOLLECTIONS) {
         if (candidateGroup === resolvedGroup) continue;
-        const altChRef = (doc as any)(db, "Holy Scripture Books", "Jainism", candidateGroup, exactDocId, "chapters", String(chapter));
+        const altChRef = (doc as any)(db, "Holy Scripture Books", "Jainism", candidateGroup, exactDocId, "chapters", String(targetChNum));
         const altChSnap = await safeGetDoc(altChRef);
         if (altChSnap && altChSnap.exists()) {
           resolvedGroup = candidateGroup;
@@ -2383,17 +2522,56 @@ export async function fetchJainismChapter(
         }
       }
     }
+
     if (!chSnap || !chSnap.exists()) {
+      const whereLabel = resolvedGroup ? `"${resolvedGroup}"` : "any Jainism group";
+      const msg = `Chapter ${targetChNum} of "${exactDocId}" was not found in Firestore under ${whereLabel}.`;
+      jainLoadingState.error = msg;
+      console.warn(`[Firestore] ${msg}`);
       return null;
     }
-    const chData = chSnap.data() || {};
 
-    const rawVerses = Array.isArray(chData.verses) ? chData.verses : [];
-    const sortedVerses = [...rawVerses].sort((a: any, b: any) => {
-      const vA = Number(a.verse !== undefined ? a.verse : 0);
-      const vB = Number(b.verse !== undefined ? b.verse : 0);
-      return vA - vB;
-    });
+    if (!bookData) {
+      const bookRef = (doc as any)(db, "Holy Scripture Books", "Jainism", resolvedGroup, exactDocId);
+      const bookSnap = await safeGetDoc(bookRef);
+      if (bookSnap && bookSnap.exists()) {
+        bookData = { id: bookSnap.id, docId: bookSnap.id, _collectionGroup: resolvedGroup, ...bookSnap.data() };
+      } else {
+        bookData = { id: exactDocId, docId: exactDocId, group: resolvedGroup };
+      }
+    }
+
+    const chData = chSnap.data() || {};
+    let { rawVerses, orderedParts, partNumber, totalParts } = normalizeJainChapterParts(chData);
+
+    // If chapter indicates split numeric parts (> 1) and no embedded parts array, gather sibling part docs in order
+    if (!orderedParts && totalParts && totalParts > 1 && chData.chapter_number !== undefined) {
+      try {
+        const chColRef = (collection as any)(db, "Holy Scripture Books", "Jainism", resolvedGroup, exactDocId, "chapters");
+        const chColSnap = await safeGetDocs(chColRef);
+        if (chColSnap && !chColSnap.empty) {
+          const siblingParts = chColSnap.docs
+            .map((d: any) => ({ id: d.id, ...(d.data() || {}) }))
+            .filter((d: any) => Number(d.chapter_number) === Number(chData.chapter_number))
+            .sort((a: any, b: any) => Number(a.part ?? 1) - Number(b.part ?? 1));
+          if (siblingParts.length > 1) {
+            orderedParts = siblingParts.map((sp: any, idx: number) => ({
+              part: Number(sp.part ?? idx + 1),
+              title: sp.title || `Part ${sp.part ?? idx + 1}`,
+              verses: Array.isArray(sp.verses) ? sortJainVersesNumerically(sp.verses) : []
+            }));
+            rawVerses = orderedParts.flatMap((sp: any) =>
+              sp.verses.map((v: any) => ({ ...v, part: v?.part ?? sp.part }))
+            );
+            totalParts = orderedParts.length;
+          }
+        }
+      } catch (partErr) {
+        console.warn(`[Firestore] Could not load split parts for '${exactDocId}' chapter ${targetChNum}:`, partErr);
+      }
+    }
+
+    const sortedVerses = sortJainVersesNumerically(rawVerses);
 
     const formattedVerses = sortedVerses.map((jv: any, idx: number) => {
       const vNum = jv.verse !== undefined ? jv.verse : idx + 1;
@@ -2409,7 +2587,9 @@ export async function fetchJainismChapter(
         kind: jv.kind || undefined,
         section: jv.section || "",
         section_title: jv.section_title || "",
+        part: jv.part !== undefined ? Number(jv.part) : undefined,
         commentary: jv.commentary || "",
+        question: typeof jv.question === "string" && jv.question.trim() ? jv.question : undefined,
         footnotes: Array.isArray(jv.footnotes) ? jv.footnotes : (jv.footnotes ? [jv.footnotes] : undefined),
         title: jv.title || "",
         cross_refs: [],
@@ -2418,11 +2598,12 @@ export async function fetchJainismChapter(
       };
     });
 
-    const targetChNum = Number(chapter);
     const totalChapters = Number(
-      bookData.chapterCount ||
-      chData.chapterCount ||
-      (Array.isArray(bookData.chapterTitles) ? bookData.chapterTitles.length : targetChNum) ||
+      bookData.chapterCount ??
+      bookData.chapter_count ??
+      chData.chapterCount ??
+      chData.chapter_count ??
+      (Array.isArray(bookData.chapterTitles) ? bookData.chapterTitles.length : targetChNum) ??
       1
     );
     const chapterList = Array.from({ length: totalChapters }, (_, i) => i + 1);
@@ -2445,7 +2626,7 @@ export async function fetchJainismChapter(
 
     const chapters = [
       {
-        id: String(chapter),
+        id: String(targetChNum),
         chapter: targetChNum,
         verseCount: chData.verseCount ?? formattedVerses.length,
         notes: Array.isArray(chData.notes) ? chData.notes.join("\n") : (chData.notes || ""),
@@ -2465,9 +2646,9 @@ export async function fetchJainismChapter(
       ? chData.intro_footnotes
       : (chData.intro_footnotes ? [chData.intro_footnotes] : undefined);
 
-    console.log(`[Jainism] Book opened: ${bTitle} (${groupVal}), loaded chapter ${chapter} (${formattedVerses.length} verses)`);
+    console.log(`[Jainism] Book opened: ${bTitle} (${groupVal}), loaded chapter ${targetChNum} (${formattedVerses.length} verses)`);
 
-    return {
+    const result = {
       docId: exactDocId,
       id: exactDocId,
       name: bTitle,
@@ -2478,6 +2659,7 @@ export async function fetchJainismChapter(
       chapterCount: totalChapters,
       chapter: targetChNum,
       chapterNumber: targetChNum,
+      chapter_number: chData.chapter_number ?? targetChNum,
       chapterTitle: chTitle,
       chapterTitles,
       notes: Array.isArray(chData.notes) ? chData.notes.join("\n") : (chData.notes || bookData.notes || ""),
@@ -2513,17 +2695,18 @@ export async function fetchJainismChapter(
       ],
       jainText: true,
       hasTranslation: false,
-      tradition: bookData.tradition || "",
+      tradition: bookData.tradition || "Jainism",
       agama_class: bookData.agama_class || "",
       text_quality: textQuality,
       credit: bookData.credit || chData.attribution || bookData.attribution || "",
+      attribution: chData.attribution || bookData.attribution || undefined,
       intro: chData.intro || undefined,
       intro_footnotes: introFootnotes,
       epilogue: chData.epilogue || undefined,
       title_page: chData.title_page || undefined,
       colophon,
-      part: chData.part,
-      parts: chData.parts,
+      part: partNumber ?? chData.part,
+      parts: orderedParts ?? totalParts ?? chData.parts,
       lecture: chData.lecture,
       appendix: chData.appendix,
       adhyayana: chData.adhyayana,
@@ -2532,10 +2715,31 @@ export async function fetchJainismChapter(
       kanda: chData.kanda,
       stabaka: chData.stabaka
     };
+
+    const finalCacheKey = `${groupVal}::${exactDocId}::${targetChNum}`;
+    jainChapterCache.set(finalCacheKey, result);
+    if (directCacheKey && directCacheKey !== finalCacheKey) {
+      jainChapterCache.set(directCacheKey, result);
+    }
+
+    return result;
   } catch (err) {
-    console.warn(`[Firestore] Failed to fetch Jainism chapter '${chapter}' for '${docId}' (${group}):`, err);
+    const msg = `Failed to load chapter ${targetChNum} of "${exactTitle}" (${resolvedGroup || "unknown group"}): ${err instanceof Error ? err.message : String(err)}`;
+    jainLoadingState.error = msg;
+    console.warn(`[Firestore] ${msg}`);
     return null;
+  } finally {
+    jainLoadingState.chapterLoading = false;
   }
+}
+
+/** Backwards-compatible alias for fetchJainChapter(). */
+export async function fetchJainismChapter(
+  group: string,
+  docId: string,
+  chapter: number
+): Promise<any | null> {
+  return fetchJainChapter(group, docId, chapter);
 }
 
 /**
@@ -2583,21 +2787,26 @@ export async function fetchScriptureFromFirestore(
     }
   }
 
-  // Direct Jainism text loader route
+  // Direct Jainism text loader route (matches tradition "Jainism", religion "jainism", jainSource, or jainism_ key)
   const jns = options?.book?.jainSource ?? options?.jainSource;
   if (jns?.docId) {
     const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
-    return fetchJainismChapter(jns.group || options?.book?.group || "", jns.docId, chapter);
+    return fetchJainChapter(jns.group || options?.group || options?.book?.group || "", jns.docId, chapter);
   }
 
-  if (canonOrBookKey.startsWith("jainism_") || options?.book?.religion === "jainism") {
-    const exactDocId = options?.docId || options?.book?.docId || options?.canonicalBook || options?.bookName || options?.book?.title || canonOrBookKey;
+  if (
+    options?.book?.tradition === "Jainism" ||
+    options?.tradition === "Jainism" ||
+    canonOrBookKey.startsWith("jainism_") ||
+    options?.book?.religion === "jainism"
+  ) {
+    const exactDocId = options?.book?.docId || options?.docId || options?.book?.title || options?.bookName || options?.canonicalBook || canonOrBookKey;
     const jainGroup = options?.group || options?.book?.group || "";
     const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
     if (exactDocId) {
-      const res = await fetchJainismChapter(jainGroup, exactDocId, chapter);
-      if (res) return res;
+      return fetchJainChapter(jainGroup, exactDocId, chapter);
     }
+    return null;
   }
 
   // Direct Hebrew text loader route
@@ -2696,7 +2905,11 @@ async function _fetchScriptureFromFirestoreUncached(
     const hs = options?.book?.hebrewSource ?? options?.hebrewSource;
     if (hs?.basePath && hs?.docId) { return await fetchHebrewChapter(hs.basePath, hs.docId, divisionNumber); }
     const jns = options?.book?.jainSource ?? options?.jainSource;
-    if (jns?.docId) { return await fetchJainismChapter(jns.group || options?.book?.group || "", jns.docId, divisionNumber); }
+    if (jns?.docId) { return await fetchJainChapter(jns.group || options?.group || options?.book?.group || "", jns.docId, divisionNumber); }
+    if (options?.book?.tradition === "Jainism" || options?.tradition === "Jainism" || options?.book?.religion === "jainism" || bookKey.startsWith("jainism_")) {
+      const exactDocId = options?.book?.docId || options?.docId || options?.book?.title || options?.bookName || options?.canonicalBook || bookKey;
+      return await fetchJainChapter(options?.group || options?.book?.group || "", exactDocId, divisionNumber);
+    }
 
     const k = bookKey.toLowerCase();
     const div = Number(divisionNumber);
@@ -5595,7 +5808,7 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
 
   // Register Jainism Collections dynamically in Master Registry
   try {
-    const liveJainBooks = await fetchJainismBooks();
+    const liveJainBooks = await fetchJainBooks();
     for (const groupName of JAINISM_GROUP_SUBCOLLECTIONS) {
       const groupBooks = liveJainBooks.filter(
         b => (b._collectionGroup || b.group) === groupName

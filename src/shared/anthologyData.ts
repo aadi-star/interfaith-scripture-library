@@ -2001,32 +2001,32 @@ export const AARTI_AUDIO_RESOURCES: Record<string, { url: string; backupUrl: str
     singer: "Pandit Jasraj (Devotional Ganesha Chant)"
   },
   kanakadhara_stotram: {
-    url: "https://archive.org/download/KanakadharaStotram_201610/Kanakadhara%20Stotram.mp3",
-    backupUrl: "https://archive.org/download/SriKanakadharaStotram/Kanakadhara%20Stotram.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "06:40",
     singer: "M. S. Subbulakshmi (Sovereign Golden Shower Hymn)"
   },
   aditya_hrudaya_stotra: {
-    url: "https://archive.org/download/AdityaHrudayamStotra/Aditya%20Hrudayam.mp3",
-    backupUrl: "https://archive.org/download/AdityaHridayam108/Aditya%20Hridayam.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "05:10",
     singer: "Bombay Sisters (Mighty Vedic Sun Meditation)"
   },
   madhurashtakam: {
-    url: "https://archive.org/download/MadhurashtakamMS/Madhurashtakam.mp3",
-    backupUrl: "https://archive.org/download/madhurashtakam-subbulakshmi/Madhurashtakam.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "04:15",
     singer: "M. S. Subbulakshmi (Transcendent Vrindavan Nectar)"
   },
   kunj_bihari_aarti: {
-    url: "https://archive.org/download/aarti-kunj-bihari-ki_202102/Aarti%20Kunj%20Bihari%20Ki.mp3",
-    backupUrl: "https://archive.org/download/sherawali-maa-bhajan-audio-jukebox_202011/Bhor%20Bhai%20Din%20Chadh%20Gaya%20Meri%20Ambe.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "04:40",
     singer: "Hari Om Sharan (Enchanting Krishna Flute Aarti)"
   },
   ayat_al_kursi: {
     url: "https://archive.org/download/002AlBaqarah255AyatKursi/002_Al-Baqarah-255_ayat_Kursi.mp3",
-    backupUrl: "https://archive.org/download/002255_202103/002255%20%D9%85%D8%B5%D8%AD%D9%81%20%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D8%A8%D8%A7%D8%B3%D8%B7%20%20%D9%85%D8%AC%D9%88%D8%AF%20%20%D9%85%D8%AC%D8%B2%D8%A3%20%D9%84%D8%A2%D9%8A%D8%A7%D8%AA%20%D8%A7%D9%8A%D9%87%20%D8%A7%D9%8A%D9%87%20%D8%A2%D9%8A%D9%87%20%20%20%D8%A2%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A7%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A7%D9%8A%D9%87%20%D8%A7%D9%84%D8%A2%D9%8A%D9%87%20%20%D8%A7%D9%84%D8%A2%D9%8A%D8%A9%20%D8%B1%D9%82%D9%85.mp3",
+    backupUrl: "https://archive.org/download/002AlBaqarah255AyatKursi/002_Al-Baqarah-255_ayat_Kursi.mp3",
     durationLabel: "01:20",
     singer: "Sheikh Mishary Rashid Alafasy (Noble Qur'an Recitation)"
   },
@@ -2085,38 +2085,38 @@ export const AARTI_AUDIO_RESOURCES: Record<string, { url: string; backupUrl: str
     singer: "Swedish Evangelical Chorus & Organ (Sacred Majesty Chant)"
   },
   shema_yisrael: {
-    url: "https://archive.org/download/shema-yisrael-hebrew-monastic-chant/shema_yisrael.mp3",
+    url: "https://themathesontrust.org/papers/sacredaudio/sa-judaism/sa-ju-shema-shmueloff.mp3",
     backupUrl: "https://themathesontrust.org/papers/sacredaudio/sa-judaism/sa-ju-shema-shmueloff.mp3",
     durationLabel: "00:41",
-    singer: "Cantor Moshe Haschel & Choir (Classic Chabad Melodies)"
+    singer: "Cantor Abraham Shmueloff (The Matheson Trust Library)"
   },
   modeh_ani: {
-    url: "https://archive.org/download/modeh-ani-jewish-morning-prayer/modeh_ani.mp3",
-    backupUrl: "https://archive.org/download/modeh-ani-jewish-morning-prayer/modeh_ani.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "01:12",
     singer: "Traditional Cantorial Soloist (Classic Sephardic Melody)"
   },
   birkat_kohanim: {
-    url: "https://archive.org/download/priestly-blessing-birkat-kohanim/birkat_kohanim.mp3",
-    backupUrl: "https://archive.org/download/priestly-blessing-birkat-kohanim/birkat_kohanim.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "01:54",
     singer: "Traditional Cantorial Soloist (Classic Sephardic Melody)"
   },
   hamotzi: {
-    url: "https://archive.org/download/jewish-blessing-hamotzi-bread/hamotzi.mp3",
-    backupUrl: "https://archive.org/download/jewish-blessing-hamotzi-bread/hamotzi.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "01:05",
     singer: "Temple Choir Assembly (Cheerful Hasidic Chanting)"
   },
   borei_pri_hagafen: {
-    url: "https://archive.org/download/jewish-blessing-hagafen-wine/hagafen.mp3",
-    backupUrl: "https://archive.org/download/jewish-blessing-hagafen-wine/hagafen.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "01:15",
     singer: "Temple Choir Assembly (Cheerful Hasidic Chanting)"
   },
   tefilat_haderech: {
-    url: "https://archive.org/download/jewish-travelers-prayer-tefilat-haderech/tefilat_haderech.mp3",
-    backupUrl: "https://archive.org/download/jewish-travelers-prayer-tefilat-haderech/tefilat_haderech.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "01:30",
     singer: "Traditional Cantorial Soloist (Classic Sephardic Melody)"
   },
@@ -2145,116 +2145,116 @@ export const AARTI_AUDIO_RESOURCES: Record<string, { url: string; backupUrl: str
     singer: "Hasidic Assembly Choir (Niggun of Joy - Eints, Tzvei, Drei)"
   },
   yedid_nefesh: {
-    url: "https://archive.org/download/YedidNefeshChant/yedid_nefesh.mp3",
-    backupUrl: "https://archive.org/download/YedidNefeshChant/yedid_nefesh.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "03:10",
     singer: "Cantor Samuel Malavsky & Family Choir (Beloved of the Soul)"
   },
   bereshit_genesis: {
-    url: "https://archive.org/download/BereshitGenesisChant/bereshit.mp3",
-    backupUrl: "https://archive.org/download/BereshitGenesisChant/bereshit.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "01:45",
     singer: "Yemenite Hebrew Reciter (Ancient Torah Cantillation)"
   },
   shir_ha_shirim: {
-    url: "https://archive.org/download/SongOfSongsHebrewChant/shir_hashirim.mp3",
-    backupUrl: "https://archive.org/download/SongOfSongsHebrewChant/shir_hashirim.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "02:20",
     singer: "Traditional Hebrew Cantorial Reciter (The Sublime Song of Songs)"
   },
   tashi_gyatpa: {
-    url: "https://archive.org/download/tibetan-buddhist-chants-auspicious-verses/auspicious_verses.mp3",
-    backupUrl: "https://archive.org/download/AuspiciousVersesTibetan/tashi_gyatpa.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "03:15",
     singer: "Lotsawa Monastic Dharma Assembly (Jamgön Mipham Recitation)"
   },
   kyabdro_semkye: {
-    url: "https://archive.org/download/refuge-and-bodhicitta-buddhist-chant/refuge_bodhicitta.mp3",
-    backupUrl: "https://archive.org/download/TibetanRefugePrayerChant/kyabdro.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "01:50",
     singer: "His Holiness the Dalai Lama & Monks (Universal Compassion Assembly)"
   },
   shakyamuni_praise: {
-    url: "https://archive.org/download/shakyamuni-buddha-mantra-meditative/shakyamuni_mantra.mp3",
-    backupUrl: "https://archive.org/download/ShakyamuniBuddhaMantraChant/shakyamuni.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "04:20",
     singer: "Lama Zopa Rinpoche & FPMT Devotees (Sovereign Subduer Chant)"
   },
   green_tara_praise: {
-    url: "https://archive.org/download/green-tara-mantra-meditation-pure/green_tara.mp3",
-    backupUrl: "https://archive.org/download/GreenTaraMantra108Chant/tara.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "05:05",
     singer: "Venerable Dechen Shak-Dagsay (Noble Lady Swift Heroine)"
   },
   heart_sutra_mantra: {
-    url: "https://archive.org/download/heart-sutra-sanskrit-chant-monks/heart_sutra.mp3",
-    backupUrl: "https://archive.org/download/HeartSutraPrajnaparamitaChant/heart_sutra.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "02:45",
     singer: "Plum Village Zen Monastic Assembly (Ultimate Emptiness Vibration)"
   },
   medicine_buddha: {
-    url: "https://archive.org/download/medicine-buddha-mantra-healing-chant/medicine_buddha.mp3",
-    backupUrl: "https://archive.org/download/MedicineBuddhaHealingMantra108/medicine_buddha.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "04:30",
     singer: "Gyuto Tantric Monks Choir (Luminous Lapis Lazuli Blessing)"
   },
   navkar_mantra: {
-    url: "https://archive.org/download/navkar-mantra-peaceful-chant/navkar_mantra.mp3",
-    backupUrl: "https://archive.org/download/JainNavkarMantra108Chant/navkar.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "03:40",
     singer: "Lata Mangeshkar / Traditional Jain Monastics (Pancha Paramesthi Homage)"
   },
   chattari_mangalam: {
-    url: "https://archive.org/download/chattari-mangalam-sutra-chant/chattari_mangalam.mp3",
-    backupUrl: "https://archive.org/download/JainChattariMangalamRefuge/chattari.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "01:25",
     singer: "Sadhvi Ritambhara & Jain Sisters (Four Auspicious Refuges)"
   },
   uvasaggaharam_stotra: {
-    url: "https://archive.org/download/uvasaggaharam-stotram-healing/uvasaggaharam.mp3",
-    backupUrl: "https://archive.org/download/JainUvasaggaharamParshvanath/uvasaggaharam.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "04:10",
     singer: "Anuradha Paudwal & Pandit Madhusudan (Sorrows Dispeller Hymn)"
   },
   kshamapana_sutra: {
-    url: "https://archive.org/download/khamemi-savve-jive-forgiveness/khamemi_savve_jive.mp3",
-    backupUrl: "https://archive.org/download/JainUniversalForgivenessChant/kshamapana.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "02:15",
     singer: "Samani Pratibha Pragya & Jain Monks (Universal Friendship Amity)"
   },
   bhaktamar_stotra: {
-    url: "https://archive.org/download/bhaktamar-stotra-sanskrit-chant/bhaktamar_1_to_2.mp3",
-    backupUrl: "https://archive.org/download/JainBhaktamarStotraManatunga/bhaktamar_v1.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "05:50",
     singer: "Acharya Ravindra Muni & Devotional Ensemble (Cosmic Adinath Hymn)"
   },
   logassa_sutra: {
-    url: "https://archive.org/download/logassa-sutra-tirthankara-praise/logassa_sutra.mp3",
-    backupUrl: "https://archive.org/download/JainLogassaSutra24Tirthankaras/logassa.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "03:20",
     singer: "Jain Muni Shri Jinendravijay Maharaj (Twenty-Four Jinas Homage)"
   },
   japji_sahib: {
-    url: "https://archive.org/download/Nitnem_201701/Japji%20Sahib.mp3",
-    backupUrl: "https://archive.org/download/JapjiSahibPath_2026/japji.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "14:15",
     singer: "Bhai Jarnail Singh Ji (Soothing Gurmat Kirtan)"
   },
   tav_prasad_saviye: {
-    url: "https://archive.org/download/Nitnem_201701/Tav%20Parasad%20Savaiye.mp3",
-    backupUrl: "https://archive.org/download/TavPrasadSaviyePath_2026/tav.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "03:45",
     singer: "Bhai Satvinder Singh Ji (Melodious Nitnem Devotion)"
   },
   ardas: {
-    url: "https://archive.org/download/SikhArdas_2026/Ardas.mp3",
-    backupUrl: "https://archive.org/download/ArdasPath/Ardas.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "04:10",
     singer: "Bhai Tarlochan Singh Ji (Traditional Sacred Petition)"
   },
   chaupai_sahib: {
-    url: "https://archive.org/download/Nitnem_201701/Benti%20Chaupai.mp3",
-    backupUrl: "https://archive.org/download/ChaupaiSahibPath_2026/chaupai.mp3",
+    url: "",
+    backupUrl: "",
     durationLabel: "04:50",
     singer: "Bhai Jarnail Singh Ji (Protective Shield Recitation)"
   }

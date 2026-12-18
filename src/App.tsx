@@ -156,6 +156,7 @@ import {
   getAdminAuditLogs,
   createAdminAuditLog,
   fetchScriptureFromFirestore,
+  getJainLastError,
   AdminAuditLog,
   FirestoreFavorite,
   FirestoreNote
@@ -246,9 +247,9 @@ export async function validateAudioSource(
   const checkUrl = async (urlToCheck: string): Promise<CheckResult> => {
     if (!urlToCheck) return { success: false, status: "error", errorType: "404_ERROR" };
     
-    // 1. Try Service Worker Headless check first
+    // 1. Try Service Worker Headless check first (only short-circuit on success so proxy fallback can still run)
     const swResult = await checkViaServiceWorker(urlToCheck);
-    if (swResult) {
+    if (swResult && swResult.success) {
       console.log(`[validateAudioSource] Prioritized Service Worker headless validation result:`, swResult);
       return swResult;
     }
@@ -257,7 +258,8 @@ export async function validateAudioSource(
     let hasFormatError = false;
     let has503OrTransient = false;
 
-    const inspectResponse = (status: number, headers: Headers | null) => {
+    const inspectResponse = (status: number, headers: Headers | null): { isFormatError: boolean } => {
+      let currentFormatError = false;
       if (status === 404) {
         has404 = true;
       }
@@ -268,16 +270,18 @@ export async function validateAudioSource(
         const contentType = headers.get("content-type") || "";
         const isAudio = !contentType || contentType.includes("audio") || contentType.includes("octet-stream") || contentType.includes("video") || contentType.includes("audio/mpeg") || contentType.includes("audio/ogg") || contentType.includes("audio/wav");
         if (contentType && !isAudio && (contentType.includes("text/html") || contentType.includes("application/json") || contentType.includes("text/plain"))) {
+          currentFormatError = true;
           hasFormatError = true;
         }
       }
+      return { isFormatError: currentFormatError };
     };
 
     // 2. Direct HEAD check
     try {
       const directResponse = await fetch(urlToCheck, { method: "HEAD" });
-      inspectResponse(directResponse.status, directResponse.headers);
-      if (directResponse.status >= 200 && directResponse.status < 400 && !hasFormatError) {
+      const { isFormatError } = inspectResponse(directResponse.status, directResponse.headers);
+      if (directResponse.status >= 200 && directResponse.status < 400 && !isFormatError) {
         return { success: true, status: "ok" };
       }
       console.log(`[validateAudioSource] Direct HEAD check status: ${directResponse.status}, continuing checks...`);
@@ -289,8 +293,8 @@ export async function validateAudioSource(
     try {
       const proxyUrl = `/api/audio-proxy?url=${encodeURIComponent(urlToCheck)}`;
       const proxyResponse = await fetch(proxyUrl, { method: "HEAD" });
-      inspectResponse(proxyResponse.status, proxyResponse.headers);
-      if (proxyResponse.status >= 200 && proxyResponse.status < 400 && !hasFormatError) {
+      const { isFormatError } = inspectResponse(proxyResponse.status, proxyResponse.headers);
+      if (proxyResponse.status >= 200 && proxyResponse.status < 400 && !isFormatError) {
         return { success: true, status: "ok" };
       }
       console.log(`[validateAudioSource] Proxy HEAD check status: ${proxyResponse.status}, continuing checks...`);
@@ -304,8 +308,8 @@ export async function validateAudioSource(
         method: "GET",
         headers: { "Range": "bytes=0-0" }
       });
-      inspectResponse(directGetResponse.status, directGetResponse.headers);
-      if (directGetResponse.status >= 200 && directGetResponse.status < 400 && !hasFormatError) {
+      const { isFormatError } = inspectResponse(directGetResponse.status, directGetResponse.headers);
+      if (directGetResponse.status >= 200 && directGetResponse.status < 400 && !isFormatError) {
         return { success: true, status: "ok" };
       }
       console.log(`[validateAudioSource] Direct GET check status: ${directGetResponse.status}, continuing checks...`);
@@ -320,8 +324,8 @@ export async function validateAudioSource(
         method: "GET",
         headers: { "Range": "bytes=0-0" }
       });
-      inspectResponse(proxyGetResponse.status, proxyGetResponse.headers);
-      if (proxyGetResponse.status >= 200 && proxyGetResponse.status < 400 && !hasFormatError) {
+      const { isFormatError } = inspectResponse(proxyGetResponse.status, proxyGetResponse.headers);
+      if (proxyGetResponse.status >= 200 && proxyGetResponse.status < 400 && !isFormatError) {
         return { success: true, status: "ok" };
       }
       console.log(`[validateAudioSource] Proxy GET check status: ${proxyGetResponse.status}`);
@@ -381,7 +385,7 @@ export async function validateAudioSource(
     }
   }
 
-  console.error(`[validateAudioSource] All available URLs failed validation. Alerting offline status.`);
+  console.warn(`[validateAudioSource] Audio source unavailable for ${normalizedPrimary}. Falling back to offline/reciter state.`);
   
   let friendlyMessage = "The audio stream is currently offline or unreachable.";
   if (primaryResult.errorType === "404_ERROR") {
@@ -10752,15 +10756,20 @@ export default function App() {
     setReaderSearchQuery("");
     setEditionVerseDiffNotice(null);
     let resolvedBook = book;
-    if (book.religion === "jainism" && (!book.jainSource || !book.docId)) {
-      const jMatch = JAINISM_BOOKS.find(
-        b => b.key === book.key || b.docId === (book.docId || book.key) || isJainismMatch(b, book)
-      );
+    if ((book.tradition === "Jainism" || book.religion === "jainism") && (!book.jainSource || !book.docId || !book.group)) {
+      const jMatch =
+        JAINISM_BOOKS.find(
+          b =>
+            b.docId === (book.docId || book.title) ||
+            b.title === book.title ||
+            b.key === book.key
+        ) || JAINISM_BOOKS.find(b => isJainismMatch(b, book));
       if (jMatch) {
         resolvedBook = {
           ...jMatch,
           ...book,
           docId: book.docId || jMatch.docId,
+          tradition: book.tradition || jMatch.tradition,
           group: book.group || jMatch.group,
           jainSource: book.jainSource || jMatch.jainSource,
           divisionLabels: book.divisionLabels || jMatch.divisionLabels
@@ -11121,6 +11130,8 @@ export default function App() {
             loadedData.text_quality = loadedData.text_quality || book.text_quality;
             loadedData.license = loadedData.license || book.license;
             loadedData.credit = loadedData.credit || book.credit;
+            loadedData.attribution = loadedData.attribution || book.attribution;
+            loadedData.translator = loadedData.translator || book.translator;
             loadedData.agama_class = loadedData.agama_class || book.agama_class;
             loadedData.sourceVersion = loadedData.sourceVersion || book.sourceVersion;
             loadedData.sourceUrl = loadedData.sourceUrl || book.sourceUrl;
@@ -11148,6 +11159,8 @@ export default function App() {
         docId,
         bookName: book.title,
         book,
+        group: book.group,
+        tradition: book.tradition,
         ...readOptions
       };
       if (book.canon) {
@@ -11189,6 +11202,7 @@ export default function App() {
             kind: v.kind,
             ref: v.ref,
             page: v.page,
+            question: v.question,
             footnotes: v.footnotes,
             commentary: v.commentary,
             itx: v.itx
@@ -11237,6 +11251,7 @@ export default function App() {
           chapterTitleHebrew: dbData.chapterTitleHebrew,
           group: dbData.group,
           credit: dbData.credit || book.credit,
+          attribution: dbData.attribution || book.attribution,
           license: dbData.license || book.license,
           text_quality: dbData.text_quality || book.text_quality,
           agama_class: dbData.agama_class || book.agama_class,
@@ -11248,7 +11263,7 @@ export default function App() {
           jainText: dbData.jainText || Boolean((book as any).jainSource),
           hasTranslation: dbData.hasTranslation,
           translationAuthor: dbData.translationAuthor || dbData.translator,
-          translator: dbData.translator || dbData.translationAuthor,
+          translator: dbData.translator || dbData.translationAuthor || book.translator,
           translationLicense: dbData.translationLicense || dbData.license,
           chapterTitles: dbData.chapterTitles || book.divisionLabels,
           synchronizedAt: new Date().toISOString(),
@@ -11291,10 +11306,27 @@ export default function App() {
         setReadingLoading(false);
         return;
       }
+      if (book.tradition === "Jainism" || book.religion === "jainism" || (book as any).jainSource) {
+        setReadingError(
+          getJainLastError() ||
+            `Could not load Chapter ${divNum} of "${book.title}" from Firestore.`
+        );
+        setReadingLoading(false);
+        return;
+      }
     }
 
     if ((book as any).hebrewSource) {
       setReadingError(`Hebrew text for ${book.title} (Chapter ${divNum}) was not found in the database.`);
+      setReadingLoading(false);
+      return;
+    }
+
+    if (book.tradition === "Jainism" || book.religion === "jainism" || (book as any).jainSource) {
+      setReadingError(
+        getJainLastError() ||
+          `Chapter ${divNum} of "${book.title}" was not found in Firestore.`
+      );
       setReadingLoading(false);
       return;
     }
@@ -14755,12 +14787,17 @@ export default function App() {
                                     <span>Class: <strong className="text-slate-200">{readingData.agama_class}</strong></span>
                                   </>
                                 )}
-                                {readingData.parts && Number(readingData.parts) > 1 && readingData.part && (
+                                {Array.isArray(readingData.parts) && readingData.parts.length > 1 ? (
+                                  <>
+                                    <span>•</span>
+                                    <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25">{readingData.parts.length} parts</span>
+                                  </>
+                                ) : readingData.parts && Number(readingData.parts) > 1 && readingData.part ? (
                                   <>
                                     <span>•</span>
                                     <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25">Part {readingData.part} of {readingData.parts}</span>
                                   </>
-                                )}
+                                ) : null}
                                 {readingData.adhyayana && (
                                   <>
                                     <span>•</span>
@@ -15852,7 +15889,12 @@ export default function App() {
                           const isThisVerseSpeaking = (speakingTextType === "verse" || speakingTextType === "all") && currentlySpeakingVerse === v.number;
                           const verseKey = `${selectedBook?.key || ''}_${selectedDivision}_${v.number}`;
                           const isDistractionFree = !!distractionFreeVerses[verseKey];
-                          const showSectionHeader = v.section && (i === 0 || filtered[i - 1]?.section !== v.section);
+                          const hasPartArray = readingData?.jainText && Array.isArray(readingData.parts) && readingData.parts.length > 1;
+                          const showPartHeader = hasPartArray && v.part !== undefined && (i === 0 || filtered[i - 1]?.part !== v.part);
+                          const matchedPartMeta = showPartHeader
+                            ? (readingData.parts as any[]).find((p: any) => Number(p?.part) === Number(v.part))
+                            : null;
+                          const showSectionHeader = v.section && (i === 0 || filtered[i - 1]?.section !== v.section) && (!showPartHeader || (matchedPartMeta?.title && matchedPartMeta.title !== v.section));
                           
                           // Determine persistent highlight background/border styles
                           const hColor = verseHighlights[verseKey];
@@ -15871,6 +15913,17 @@ export default function App() {
 
                           return (
                             <React.Fragment key={i}>
+                              {showPartHeader && (
+                                <div className="pt-6 pb-1">
+                                  <div className="flex items-center gap-3">
+                                    <div className="h-[1px] flex-1 bg-gradient-to-r from-sky-500/40 via-sky-500/10 to-transparent" />
+                                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-sky-300 px-3.5 py-1 bg-sky-500/10 rounded-full border border-sky-500/25 shadow-sm">
+                                      {matchedPartMeta?.title || `Part ${v.part}`}
+                                    </span>
+                                    <div className="h-[1px] flex-1 bg-gradient-to-l from-sky-500/40 via-sky-500/10 to-transparent" />
+                                  </div>
+                                </div>
+                              )}
                               {showSectionHeader && (
                                 <div className="pt-6 pb-2">
                                   <div className="flex items-center gap-3">
@@ -15899,7 +15952,7 @@ export default function App() {
                                 <div className="flex items-center space-x-2">
                                   {showLineNumbers && (
                                     <span className="text-xs font-bold text-amber-400 font-mono">
-                                      Verse {v.number}
+                                      Verse {readingData?.jainText && v.ref ? v.ref : v.number}
                                     </span>
                                   )}
                                   {v.notes && v.notes.length > 0 && (
@@ -16393,13 +16446,8 @@ export default function App() {
                                 );
                               })() : readingData?.jainText ? (
                                 <div className="space-y-3 pt-2">
-                                  {(v.ref || v.kind || v.section_title) && (
+                                  {(v.kind || v.section_title) && (
                                     <div className="flex flex-wrap items-center gap-2 pb-1 border-b border-amber-500/10">
-                                      {v.ref && (
-                                        <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 text-amber-300/90 border border-amber-500/20">
-                                          {v.ref}
-                                        </span>
-                                      )}
                                       {v.kind && (
                                         <span className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">
                                           {v.kind}
@@ -16422,6 +16470,16 @@ export default function App() {
                                             {readingData.source}
                                           </span>
                                         )}
+                                      </div>
+                                    )}
+                                    {v.question && (
+                                      <div className="rounded-xl bg-amber-500/[0.08] border border-amber-500/25 px-3.5 py-2.5 text-amber-100 font-diacritic leading-relaxed select-text">
+                                        <span className="font-mono text-[10px] uppercase tracking-wider font-bold text-amber-300 mr-2">
+                                          Question:
+                                        </span>
+                                        <strong className="font-bold whitespace-pre-line">
+                                          {highlightText(v.question, readerSearchQuery)}
+                                        </strong>
                                       </div>
                                     )}
                                     {v.kind === "prose" ? (

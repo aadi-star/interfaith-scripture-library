@@ -1014,11 +1014,11 @@ export function FullLyricsAnthology({
 
       const isLocal = cachedItems.some((item) => item.key === k);
       
-      const hashUrl = getMD5Hash(resource.url);
+      const hashUrl = resource.url ? getMD5Hash(resource.url) : "";
       const hashBackup = resource.backupUrl ? getMD5Hash(resource.backupUrl) : "";
       
       const serverEntry = serverCachedFiles.find(
-        (f) => f.hash === hashUrl || (hashBackup && f.hash === hashBackup)
+        (f) => (hashUrl && f.hash === hashUrl) || (hashBackup && f.hash === hashBackup)
       );
       const isServer = !!serverEntry;
 
@@ -1665,6 +1665,11 @@ export function FullLyricsAnthology({
     if (!trackUrl) {
       setIsSourceOffline(false);
       setIsSourceChecking(false);
+      setValidationResultDetail(null);
+      setAudioError(null);
+      if (!useCustomAudio) {
+        setAudioSource("ai");
+      }
       return;
     }
 
@@ -2906,28 +2911,46 @@ export function FullLyricsAnthology({
           {AARTI_AUDIO_RESOURCES[selectedHymnKey] && (
             <button
               onClick={handleTogglePlayAudio}
-              disabled={isSourceOffline || isSourceChecking}
+              disabled={audioSource === "professional" && (isSourceOffline || isSourceChecking)}
               className={`p-2 px-3 border rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer transition-all active:scale-95 shadow-md ${
-                isSourceOffline
+                audioSource === "professional" && isSourceOffline
                   ? "bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-50"
-                  : isSourceChecking
+                  : audioSource === "professional" && isSourceChecking
                   ? "bg-amber-500/5 border-amber-500/20 text-amber-300 cursor-wait opacity-80 animate-pulse"
-                  : isPlaying 
+                  : (audioSource === "professional" ? isPlaying : isAiSequencePlaying) 
                   ? "bg-amber-500 border-amber-500 text-black font-extrabold animate-pulse ring-2 ring-amber-500/30" 
                   : "bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20"
               }`}
-              title={isSourceOffline ? "Audio is Offline/Unavailable" : isSourceChecking ? "Validating Audio Source..." : isPlaying ? "Pause professional recording" : "Play professional recording"}
+              title={
+                audioSource === "professional" && isSourceOffline
+                  ? "Audio is Offline/Unavailable"
+                  : audioSource === "professional" && isSourceChecking
+                  ? "Validating Audio Source..."
+                  : (audioSource === "professional" ? isPlaying : isAiSequencePlaying)
+                  ? "Pause recitation"
+                  : audioSource === "professional"
+                  ? "Play professional recording"
+                  : "Play voice recitation"
+              }
             >
-              {isSourceChecking ? (
+              {audioSource === "professional" && isSourceChecking ? (
                 <span className="w-3.5 h-3.5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></span>
-              ) : isAudioLoading ? (
+              ) : audioSource === "professional" && isAudioLoading ? (
                 <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
-              ) : isPlaying ? (
+              ) : (audioSource === "professional" ? isPlaying : isAiSequencePlaying) ? (
                 <Pause className="w-3.5 h-3.5 fill-current" />
               ) : (
                 <Play className="w-3.5 h-3.5 fill-current" />
               )}
-              <span>{isSourceOffline ? "Offline" : isSourceChecking ? "Validating..." : isPlaying ? "Pause Audio" : "Play Audio"}</span>
+              <span>
+                {audioSource === "professional" && isSourceOffline
+                  ? "Offline"
+                  : audioSource === "professional" && isSourceChecking
+                  ? "Validating..."
+                  : (audioSource === "professional" ? isPlaying : isAiSequencePlaying)
+                  ? "Pause Audio"
+                  : "Play Audio"}
+              </span>
             </button>
           )}
 

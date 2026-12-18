@@ -74,8 +74,13 @@ export interface ScriptureBook {
   text_quality?: string;
   notes?: string;
   language?: string;
+  lang?: "English" | "Prakrit" | "Sanskrit";
+  hasQuestions?: boolean;
+  optional?: boolean;
   sourceVersion?: string;
   sourceUrl?: string;
+  translator?: string;
+  attribution?: string;
   editions?: {
     docId: string;
     editionName: string;
@@ -118,7 +123,9 @@ export interface VerseItem {
   ref?: string;
   kind?: "verse" | "prose" | string;
   page?: number | string;
+  question?: string;
   footnotes?: (string | { n?: string | number; page?: string | number; text: string })[];
+  part?: string | number;
 }
 
 export interface ScriptureReading {
@@ -183,7 +190,7 @@ export interface ScriptureReading {
   chapterNotes?: string[];
   colophon?: string[];
   part?: string | number;
-  parts?: string | number;
+  parts?: string | number | any[];
   lecture?: string | number;
   appendix?: string | number;
   adhyayana?: string | number;
@@ -198,6 +205,7 @@ export interface ScriptureReading {
   ocr?: boolean;
   proofread?: boolean;
   bookNotes?: string;
+  attribution?: string;
 }
 
 export interface SearchResultItem {
