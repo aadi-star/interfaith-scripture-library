@@ -109,6 +109,7 @@ import { SCRIPTURE_BOOKS, RELIGION_LABELS, RELIGION_COLORS } from "./scripturesR
 import { loadOrthodoxCanons } from "./data/christianityRegistry";
 import { loadJudaismRegistry, JUDAISM_BOOKS, JUDAISM_PRAYER_BOOKS } from "./data/judaismRegistry";
 import { loadBuddhismRegistry, BUDDHISM_BOOKS } from "./data/buddhismRegistry";
+import { loadIslamRegistry } from "./data/islamRegistry";
 import { loadJainismRegistry, JAINISM_BOOKS, isJainismMatch, getJainismParallelBook } from "./data/jainismRegistry";
 import { detectScriptAndFont } from "./utils/scriptDetect";
 import { SACRED_CHARACTERS } from "./charactersRegistry";
@@ -5643,6 +5644,10 @@ export default function App() {
     });
     loadJainismRegistry().catch(err => {
       console.warn("Notice: Failed to initialize Jainism registry from Firestore:", err);
+    });
+    // ...
+    loadIslamRegistry().catch(err => {
+      console.warn("Notice: Failed to initialize Islam registry from Firestore:", err);
     });
   }, []);
 

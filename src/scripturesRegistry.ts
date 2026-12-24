@@ -14,6 +14,10 @@ import {
   ORIENTAL_ORTHODOX_CANON_BOOKS,
   registerOrthodoxRegistryListener
 } from "./data/christianityRegistry";
+import { 
+  registerIslamRegistryListener, 
+  syncIslamIntoBooks 
+} from "./data/islamRegistry";
 import {
   JUDAISM_BOOKS,
   JUDAISM_PRAYER_BOOKS,
@@ -2100,6 +2104,9 @@ export function syncScriptureBooksWithChristianCanons(christianBooks: ScriptureB
 // Register listener to keep SCRIPTURE_BOOKS in sync with dynamic Orthodox registry
 registerOrthodoxRegistryListener((updatedChristianBooks) => {
   syncScriptureBooksWithChristianCanons(updatedChristianBooks);
+});
+registerIslamRegistryListener(() => {
+  syncIslamIntoBooks(SCRIPTURE_BOOKS);
 });
 
 export function syncScriptureBooksWithJudaism() {

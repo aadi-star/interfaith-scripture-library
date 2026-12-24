@@ -1666,7 +1666,7 @@ export async function fetchHebrewChapter(
       lesson: "Torah study brings wisdom, peace, and righteous action to everyday life."
     }],
       hebrewOnly: true,
-      isRtl: true,
+      isRtl: String(langVal).toLowerCase() !== "english",
       bookTitle: bTitle,
       bookTitleHebrew: bTitleHebrew,
       chapterTitle: chTitle,
