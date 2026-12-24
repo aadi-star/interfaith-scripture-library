@@ -52,17 +52,20 @@ function srcText(doc: any, label: string): string {
     : "";
 }
 
-// The Quran (Arabic, Tanzil Uthmani). Replaces the static "quran" card; surah labels come from the book's own chapterTitles.
+// The Quran: the Arabic book keeps the static "quran" key; each English translation is its own card with its own key.
 function buildQuranBook(doc: any): ScriptureBook {
   const basePath = [...ROOT, "Quran"];
   const docId = String(doc.id || doc.docId || doc.name);
   const chapterCount = Number(doc.chapterCount) || 114;
+  const english = String(doc.language || "").toLowerCase() === "english";
   return {
-    key: "quran",
+    key: english ? `islam_quran_${cleanId(docId)}` : "quran",
     title: doc.book_title || doc.name || docId,
     originalTitle: doc.title_ar || "",
     religion: "islam" as ReligionType,
-    description: `The Holy Quran - ${chapterCount} surahs.${srcText(doc, "Arabic text")}`,
+    description: english
+      ? `The Holy Quran, English translation - ${chapterCount} surahs.${srcText(doc, "English text")}`
+      : `The Holy Quran - ${chapterCount} surahs.${srcText(doc, "Arabic text")}`,
     divisionsName: "Surah (Chapter)",
     divisionsCount: chapterCount,
     featuredPortions: [
@@ -77,7 +80,7 @@ function buildQuranBook(doc: any): ScriptureBook {
     group: doc.group || "Quran",
     order: 500 + (Number(doc.order) || 0),
     collection: "Quran",
-    textDirection: "rtl",
+    textDirection: english ? "ltr" : "rtl",
     credit: doc.credit || "",
     license: doc.license || "",
     divisionLabels: labelsFrom(doc, chapterCount),
