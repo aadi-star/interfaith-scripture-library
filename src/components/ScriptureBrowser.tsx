@@ -11,10 +11,11 @@ import WordOfTheDayComponent from "./WordOfTheDay";
 import { ReligiousIcon } from "./ReligiousIcon";
 import { GitaFirestoreView, ScriptureBookSelection } from "./GitaFirestoreView";
 import { DynamicCanonNavigator } from "./DynamicCanonNavigator";
-import { fetchMasterCanonsAndRoute, MasterCanonBook, fetchHebrewBooks } from "../firebase";
+import { fetchMasterCanonsAndRoute, MasterCanonBook, fetchHebrewBooks, fetchSikhBooks, fetchSikhNitnemPrayers, SikhNitnemMeta, SikhScriptureMeta, fetchGreekMythologyBooks, GREEK_MYTHOLOGY_COLLECTIONS, GreekMythologyBookMeta } from "../firebase";
 import { JUDAISM_BOOKS, JUDAISM_PRAYER_BOOKS } from "../data/judaismRegistry";
 import { BUDDHISM_BOOKS, isBuddhismMatch } from "../data/buddhismRegistry";
 import { JAINISM_BOOKS, JAINISM_GROUPS, isJainismMatch } from "../data/jainismRegistry";
+import { ISLAM_DYNAMIC_BOOKS } from "../data/islamRegistry";
 
 const JAIN_GROUP_ORDER: Record<string, number> = {
   "Svetambara Agamas": 1,
@@ -241,6 +242,7 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
         caption: "The sacred Dharma Wheel, symbolizing transcendent wisdom and the realization of emptiness (Sunyata)."
       };
     case "guru_granth":
+    case "kabit_savaiye_bhai_gurdas":
       return {
         url: "https://www.worldreligionsphotolibrary.com/images/gallery/harmandir_sahib_amritsar.jpg",
         caption: "The absolute radiance of Sri Harmandir Sahib (the Golden Temple) reflecting in the Pool of Nectar under starlight."
@@ -255,10 +257,30 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
         url: "https://images.unsplash.com/photo-1608988220025-a74ef43d463e?auto=format&fit=crop&w=600&q=80",
         caption: "Ancestral environmental runestones and cold high cliffs under starlight, housing Norse mythological secrets."
       };
-    case "the_odyssey":
+    case "greek_myth_odyssey":
+      return {
+        url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80",
+        caption: "Glistening canvas sails guiding a classic ship across deep blue Hellenic seas."
+      };
+    case "greek_myth_theogony":
+      return {
+        url: "https://images.unsplash.com/photo-1564399579883-451a5d44ff08?auto=format&fit=crop&w=600&q=80",
+        caption: "Classical Greek marble sculpture and temple columns."
+      };
+    case "greek_myth_works-and-days":
+      return {
+        url: "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=600&q=80",
+        caption: "Golden fields symbolizing labor, seasons, and daily life."
+      };
+    case "greek_myth_homeric-hymns":
       return {
         url: "https://images.unsplash.com/photo-1533158326339-7f3cf2404354?auto=format&fit=crop&w=600&q=80",
-        caption: "The mathematical symmetry of classical Greek Doric columns pointing upward into clear bright skies."
+        caption: "Classical Greek Doric columns and ancient sanctuary architecture."
+      };
+    case "greek_myth_bibliotheca":
+      return {
+        url: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=600&q=80",
+        caption: "Ancient library shelves preserving classical Greek mythological scholarship."
       };
     case "mahabharata":
       return {
@@ -280,9 +302,9 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
         url: "https://images.unsplash.com/photo-1533158326339-7f3cf2404354?auto=format&fit=crop&w=600&q=80",
         caption: "Stately towering columns and ancient foundations, representing the epic history and achievements of King Gilgamesh."
       };
-    case "homers_iliad":
+    case "greek_myth_iliad":
       return {
-        url: "https://images.unsplash.com/photo-1533158326339-7f3cf2404354?auto=format&fit=crop&w=600&q=80",
+        url: "https://images.unsplash.com/photo-1531572753726-0fd02dd4245c?auto=format&fit=crop&w=600&q=80",
         caption: "Classic Greek Doric columns and ancient temple lines standing through history, representing heroic epics of Ilium."
       };
     case "journey_west":
@@ -624,6 +646,129 @@ export default function ScriptureBrowser({
     return () => { isMounted = false; };
   }, []);
 
+  // Dynamic Sikhism Scripture metadata & Nitnem Prayers from Firestore
+  // Path: Holy Scripture Books / Sikhism / Scriptures (4 docs) & Nitnem (6 docs)
+  const [sikhBookMetaMap, setSikhBookMetaMap] = useState<Record<string, SikhScriptureMeta>>({});
+  const [sikhNitnemPrayers, setSikhNitnemPrayers] = useState<ScriptureBook[]>([]);
+  const [collapsedNitnemTimes, setCollapsedNitnemTimes] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadSikhMetadata() {
+      try {
+        const [booksMeta, nitnemMeta] = await Promise.all([
+          fetchSikhBooks(),
+          fetchSikhNitnemPrayers()
+        ]);
+        if (!isMounted) return;
+        if (booksMeta && booksMeta.length > 0) {
+          const map: Record<string, SikhScriptureMeta> = {};
+          for (const m of booksMeta) {
+            map[m.docId] = m;
+          }
+          setSikhBookMetaMap(map);
+        }
+        if (nitnemMeta && nitnemMeta.length > 0) {
+          const sorted = [...nitnemMeta].sort((a: SikhNitnemMeta, b: SikhNitnemMeta) => (Number(a.order) || 0) - (Number(b.order) || 0));
+          const mapped: ScriptureBook[] = sorted.map((p: SikhNitnemMeta) => ({
+            key: `sikh_nitnem_${p.docId}`,
+            docId: p.docId,
+            title: p.title,
+            originalTitle: "",
+            religion: "prayers" as ReligionType,
+            faith: "Sikhism",
+            tradition: "Sikhism",
+            language: "Punjabi (Gurmukhi)",
+            group: p.time,
+            order: Number(p.order) || 0,
+            description: `Nitnem daily Sikh prayer (${p.time})${p.source ? ` — Source: ${p.source}.` : "."}`,
+            divisionsName: "Prayer",
+            divisionsCount: 1,
+            chapterCount: 1,
+            credit: p.source || "Shabad OS",
+            sikhSource: {
+              kind: "nitnem",
+              docId: p.docId,
+              time: p.time,
+              order: Number(p.order) || 0,
+              totalVerses: p.totalVerses
+            },
+            featuredPortions: []
+          }));
+          setSikhNitnemPrayers(mapped);
+        }
+      } catch (err) {
+        console.warn("Notice: Could not load Sikhism metadata from Firestore:", err);
+      }
+    }
+    loadSikhMetadata();
+    return () => { isMounted = false; };
+  }, []);
+
+  // Dynamic Greek Mythology books from Firestore
+  // Path: Holy Scripture Books / Greek Mythology / {"Gods and Cosmos" | "Hymns"} / {docId}
+  const [greekMythologyBooks, setGreekMythologyBooks] = useState<ScriptureBook[]>([]);
+  const [greekMythLoading, setGreekMythLoading] = useState<boolean>(false);
+  const [greekMythCollectionFilter, setGreekMythCollectionFilter] = useState<string>("all");
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadGreekMythology() {
+      setGreekMythLoading(true);
+      try {
+        const raw = await fetchGreekMythologyBooks();
+        if (!isMounted || !raw) return;
+        const mapped: ScriptureBook[] = raw.map((b: GreekMythologyBookMeta) => {
+          const isHymns = b.collection === "Hymns";
+          const isEpics = b.collection === "Epics";
+          const unitSingular = isHymns ? "hymn" : isEpics ? "book" : "chapter";
+          const unitPlural = isHymns ? "hymns" : isEpics ? "books" : "chapters";
+          return {
+            key: `greek_myth_${b.slug || b.docId}`,
+            docId: b.docId,
+            slug: b.slug,
+            title: b.title,
+            originalTitle: "",
+            religion: "greek_mythology" as ReligionType,
+            faith: "Greek Mythology",
+            tradition: "Greek Mythology",
+            language: "Ancient Greek & English",
+            collection: b.collection,
+            group: b.collection,
+            order: Number(b.number) || 999,
+            description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? unitSingular : unitPlural} in Ancient Greek with English translation.`,
+            divisionsName: isHymns ? "Hymn" : isEpics ? "Book" : "Chapter",
+            divisionsCount: b.chapterCount,
+            chapterCount: b.chapterCount,
+            divisionLabels: b.chapterTitles,
+            translator: b.translator,
+            credit: b.source,
+            license: b.license,
+            sourceVersion: b.source,
+            greekSource: {
+              collection: b.collection,
+              docId: b.docId,
+              chapterCount: b.chapterCount,
+              translator: b.translator,
+              source: b.source,
+              license: b.license,
+              slug: b.slug,
+              number: b.number
+            },
+            featuredPortions: []
+          };
+        });
+        setGreekMythologyBooks(mapped);
+      } catch (err) {
+        console.warn("Notice: Could not load Greek Mythology books from Firestore:", err);
+      } finally {
+        if (isMounted) setGreekMythLoading(false);
+      }
+    }
+    loadGreekMythology();
+    return () => { isMounted = false; };
+  }, []);
+
   // States for the newly added Bible chapters and verses Quick Jump shortcut
   const [bibleReference, setBibleReference] = useState("");
   const [bibleError, setBibleError] = useState("");
@@ -780,7 +925,7 @@ export default function ScriptureBrowser({
   const handleSelectBookAction = (book: ScriptureBook, portionRef?: string, isAudioMode?: boolean) => {
     let resolvedBook = book;
     const isJain = resolvedBook.tradition === "Jainism" || resolvedBook.religion === "jainism";
-    if (!resolvedBook.docId || !resolvedBook.canon || !resolvedBook.hebrewSource || !resolvedBook.paliSource || !resolvedBook.mahayanaSource || !resolvedBook.jainSource) {
+    if (!resolvedBook.docId || !resolvedBook.canon || !resolvedBook.hebrewSource || !resolvedBook.paliSource || !resolvedBook.mahayanaSource || !resolvedBook.jainSource || !resolvedBook.sikhSource || !resolvedBook.greekSource) {
       const exactJainMatch = isJain
         ? JAINISM_BOOKS.find(
             b =>
@@ -794,7 +939,9 @@ export default function ScriptureBrowser({
                     BUDDHISM_BOOKS.find(b => b.key === resolvedBook.key || b.docId === (resolvedBook.docId || resolvedBook.key) || isBuddhismMatch(b, resolvedBook)) ||
                     JAINISM_BOOKS.find(b => b.docId === (resolvedBook.docId || resolvedBook.title) || b.title === resolvedBook.title || b.key === resolvedBook.key || isJainismMatch(b, resolvedBook)) ||
                     JUDAISM_BOOKS.find(b => b.key === resolvedBook.key || b.docId === (resolvedBook.docId || resolvedBook.key)) ||
-                    JUDAISM_PRAYER_BOOKS.find(b => b.key === resolvedBook.key || b.docId === (resolvedBook.docId || resolvedBook.key));
+                    JUDAISM_PRAYER_BOOKS.find(b => b.key === resolvedBook.key || b.docId === (resolvedBook.docId || resolvedBook.key)) ||
+                    sikhNitnemPrayers.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
+                    greekMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId);
       if (match) {
         resolvedBook = {
           ...match,
@@ -806,6 +953,8 @@ export default function ScriptureBrowser({
           paliSource: resolvedBook.paliSource || match.paliSource,
           mahayanaSource: resolvedBook.mahayanaSource || match.mahayanaSource,
           jainSource: resolvedBook.jainSource || match.jainSource,
+          sikhSource: resolvedBook.sikhSource || match.sikhSource,
+          greekSource: resolvedBook.greekSource || match.greekSource,
           group: resolvedBook.group || match.group,
           editions: resolvedBook.editions || match.editions,
           divisionLabels: resolvedBook.divisionLabels || match.divisionLabels
@@ -929,13 +1078,25 @@ export default function ScriptureBrowser({
     onSelectBook(customBook, String(chapterNum));
   };
 
-  const filteredBooks = SCRIPTURE_BOOKS.filter((b) => {
+  const allCombinedBooks = useMemo(
+    () => [...SCRIPTURE_BOOKS, ...greekMythologyBooks],
+    [greekMythologyBooks]
+  );
+
+  const filteredBooks = allCombinedBooks.filter((b) => {
     // Religion filter
     if (selectedReligion !== "all" && b.religion !== selectedReligion) {
       return false;
     }
 
     const isSearching = searchQuery.trim() !== "";
+
+    // Greek Mythology collection filter
+    if (b.religion === "greek_mythology" && selectedReligion === "greek_mythology" && !isSearching) {
+      if (greekMythCollectionFilter !== "all" && b.collection !== greekMythCollectionFilter) {
+        return false;
+      }
+    }
 
     // Judaism-specific collection & group handling
     if (b.religion === "judaism") {
@@ -1042,6 +1203,9 @@ export default function ScriptureBrowser({
       (b.originalTitle && (b.originalTitle.toLowerCase().includes(rawQuery) || normText(b.originalTitle).includes(normQuery))) ||
       b.description.toLowerCase().includes(rawQuery) ||
       (b.group && (b.group.toLowerCase().includes(rawQuery) || normText(b.group).includes(normQuery))) ||
+      (b.translator && b.translator.toLowerCase().includes(rawQuery)) ||
+      (b.credit && b.credit.toLowerCase().includes(rawQuery)) ||
+      (b.license && b.license.toLowerCase().includes(rawQuery)) ||
       (b.canon && b.canon.toLowerCase().includes(rawQuery)) ||
       (b.testament && `${b.testament.toLowerCase()} testament`.includes(rawQuery)) ||
       RELIGION_LABELS[b.religion]?.toLowerCase().includes(rawQuery);
@@ -1410,6 +1574,7 @@ export default function ScriptureBrowser({
               const isPrayers = mc.religion.toLowerCase() === "prayers";
               const isBuddhism = mc.religion.toLowerCase() === "buddhism";
               const isJainism = mc.religion.toLowerCase() === "jainism";
+              const isIslam = mc.religion.toLowerCase() === "islam";
               return (
                 <div
                   key={mc.id}
@@ -1507,6 +1672,15 @@ export default function ScriptureBrowser({
                         return;
                       }
                     }
+                    if (isIslam) {
+                      const targetBook =
+                        ISLAM_DYNAMIC_BOOKS.find(b => b.key === mc.key || b.docId === (mc.docId || mc.id)) ||
+                        SCRIPTURE_BOOKS.find(b => b.religion === "islam" && (b.key === mc.key || b.docId === (mc.docId || mc.id)));
+                      if (targetBook) {
+                        handleSelectBookAction(targetBook, "1");
+                        return;
+                      }
+                    }
 
                     const isGita = mc.key === "bhagavad_gita" || mc.key.includes("gita") || mc.title.toLowerCase().includes("gita");
                     const isRig = mc.key === "rigveda" || mc.key.includes("rigveda") || mc.title.toLowerCase().includes("rigveda");
@@ -1581,15 +1755,28 @@ export default function ScriptureBrowser({
                         isChristian ? "bg-amber-500/15 text-amber-300 border border-amber-500/30" :
                         isJudaism ? "bg-amber-500/15 text-amber-300 border border-amber-500/30" :
                         isJainism ? "bg-amber-500/15 text-amber-300 border border-amber-500/30" :
+                        isIslam ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" :
                         isPrayers ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" :
                         isMultiTier ? "bg-purple-500/15 text-purple-300 border border-purple-500/30" : "bg-blue-500/15 text-blue-300 border border-blue-500/30"
                       }`}>
-                        {isChristian ? `${mc.canon || "Biblical"} Canon` : isJudaism ? "Hebrew Sacred Text" : isJainism ? "Jain Sacred Canon" : isPrayers ? "Liturgy & Hymns" : isMultiTier ? "Kandas & Prashanas" : "Chapters & Verses"}
+                        {isChristian ? `${mc.canon || "Biblical"} Canon` : isJudaism ? "Hebrew Sacred Text" : isJainism ? "Jain Sacred Canon" : isIslam ? (mc.collection || "Islam") : isPrayers ? "Liturgy & Hymns" : isMultiTier ? "Kandas & Prashanas" : "Chapters & Verses"}
                       </span>
                     </div>
                     <h4 className="text-sm font-serif font-bold text-slate-100 group-hover:text-amber-300 transition-colors">
                       {mc.title}
                     </h4>
+                    {isIslam && mc.license && (
+                      <div className="pt-0.5">
+                        <span className="inline-block text-[10px] font-mono px-2 py-0.5 rounded-md border font-semibold bg-emerald-500/10 text-emerald-300 border-emerald-500/25">
+                          {mc.license}
+                        </span>
+                      </div>
+                    )}
+                    {isIslam && mc.credit && (
+                      <p className="text-[11px] text-slate-400 leading-snug line-clamp-2" title={mc.credit}>
+                        {mc.credit}
+                      </p>
+                    )}
                     {mc.branches && mc.branches.length > 0 && !isNewHinduCollection && (
                       <div className="text-[11px] text-amber-400/80 font-mono flex items-center gap-1">
                         <Layers className="w-3 h-3 text-amber-400" />
@@ -1977,14 +2164,73 @@ export default function ScriptureBrowser({
         );
       })()}
 
+      {/* Greek Mythology Toolbar: Collection Filter Ribbon */}
+      {selectedReligion === "greek_mythology" && (
+        <div className="bg-[#12131a] border border-sky-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
+              <h4 className="text-xs font-mono uppercase tracking-widest text-sky-300 font-bold">
+                Greek Mythology (Ancient Greek &amp; English)
+              </h4>
+            </div>
+            <span className="text-[11px] font-mono text-slate-400">
+              Holy Scripture Books / Greek Mythology
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+              Filter by Collection:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                id="greek-myth-collection-all"
+                onClick={() => setGreekMythCollectionFilter("all")}
+                className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                  greekMythCollectionFilter === "all"
+                    ? "bg-sky-500/20 border-sky-500/60 text-sky-300 font-bold shadow-sm"
+                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                }`}
+              >
+                All Collections ({greekMythologyBooks.length})
+              </button>
+              {GREEK_MYTHOLOGY_COLLECTIONS.map((colName) => {
+                const count = greekMythologyBooks.filter((b) => b.collection === colName).length;
+                const isActive = greekMythCollectionFilter === colName;
+                return (
+                  <button
+                    key={colName}
+                    type="button"
+                    id={`greek-myth-collection-${colName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                    onClick={() => setGreekMythCollectionFilter(colName)}
+                    className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                      isActive
+                        ? "bg-sky-500/20 border-sky-500/60 text-sky-300 font-bold shadow-sm"
+                        : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    {colName} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Books Display Grid or Empty State */}
       {(() => {
         const renderBookCard = (book: ScriptureBook) => {
           const bookImg = resolveBookImage(book);
           const isBookmarked = favorites ? favorites.some((f) => f.itemKey === book.key) : false;
           const liveData = masterCanons.find(mc => mc.key === book.key);
+          const sikhMeta = book.sikhSource?.kind === "scripture" ? sikhBookMetaMap[book.sikhSource.docId] : undefined;
           const displayCount = book.religion === "jainism"
             ? (book.chapterCount ?? book.divisionsCount)
+            : sikhMeta
+            ? sikhMeta.totalChapters
             : (liveData?.chapterCount ?? book.divisionsCount);
           const displayDivisionName = book.divisionsName || (liveData ? "Chapter" : "Section");
           return (
@@ -2079,6 +2325,11 @@ export default function ScriptureBrowser({
                           </span>
                         );
                       })()}
+                      {book.religion === "greek_mythology" && book.license && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md border font-semibold bg-sky-500/10 text-sky-300 border-sky-500/25">
+                          {book.license}
+                        </span>
+                      )}
                     </div>
                     <span className="text-xs text-slate-400 font-mono shrink-0">
                       {displayCount} {displayDivisionName}{displayCount === 1 ? "" : "s"}
@@ -2088,17 +2339,29 @@ export default function ScriptureBrowser({
                   {/* Title */}
                   <div>
                     <h3
-                      onClick={book.religion === "jainism" ? () => handleSelectBookAction(book) : undefined}
-                      className={`text-xl sm:text-2xl font-serif font-bold text-white group-hover:text-amber-400 transition-colors inline-flex items-center gap-2.5 ${
-                        book.religion === "jainism" ? "cursor-pointer" : ""
-                      } ${/[\u0900-\u097F]/.test(book.title) ? "leading-relaxed" : "leading-snug"}`}
+                      onClick={book.religion === "jainism" || book.greekSource ? () => handleSelectBookAction(book) : undefined}
+                      className={`text-xl sm:text-2xl font-bold text-white group-hover:text-amber-400 transition-colors inline-flex items-center gap-2.5 ${
+                        book.religion === "jainism" || book.sikhSource || book.greekSource ? "cursor-pointer" : ""
+                      } ${
+                        /[\u0A00-\u0A7F]/.test(book.title)
+                          ? "font-gurmukhi leading-relaxed"
+                          : /[\u0370-\u03FF\u1F00-\u1FFF]/.test(book.title)
+                          ? "font-greek leading-relaxed"
+                          : /[\u0900-\u097F]/.test(book.title)
+                          ? "font-serif leading-relaxed"
+                          : "font-serif leading-snug"
+                      }`}
                     >
                       <ReligiousIcon bookKey={book.key} religion={book.religion} className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
                       <span>{book.title}</span>
                     </h3>
                     {book.originalTitle && (
-                      <span className={`text-sm block mt-0.5 ml-1 italic font-light ${
-                        /[\u0900-\u097F]/.test(book.originalTitle) ? "font-hindi text-slate-400/90 leading-relaxed py-0.5" : "font-serif text-slate-400"
+                      <span className={`text-sm block mt-0.5 ml-1 ${
+                        /[\u0A00-\u0A7F]/.test(book.originalTitle)
+                          ? "font-gurmukhi not-italic font-normal text-amber-200/80 leading-relaxed py-0.5"
+                          : /[\u0900-\u097F]/.test(book.originalTitle)
+                          ? "font-hindi italic font-light text-slate-400/90 leading-relaxed py-0.5"
+                          : "font-serif italic font-light text-slate-400"
                       }`}>
                         {book.originalTitle}
                       </span>
@@ -2109,6 +2372,28 @@ export default function ScriptureBrowser({
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-serif">
                     {book.description}
                   </p>
+                  {book.religion === "greek_mythology" && (book.translator || book.credit || book.license) && (
+                    <div className="pt-2 border-t border-white/5 space-y-1 text-[11px] font-mono text-slate-300">
+                      {book.translator && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Translator:</span>
+                          <span>{book.translator}</span>
+                        </div>
+                      )}
+                      {book.credit && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Source:</span>
+                          <span>{book.credit}</span>
+                        </div>
+                      )}
+                      {book.license && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
+                          <span className="text-sky-300">{book.license}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Jainism Per-Book Source & Attribution Info Panel */}
                   {book.religion === "jainism" && (
@@ -2268,13 +2553,41 @@ export default function ScriptureBrowser({
             );
           };
 
+          const filterNitnemPrayer = (b: ScriptureBook) => {
+            if (!searchQuery.trim()) return true;
+            const q = searchQuery.trim().toLowerCase();
+            return (
+              b.title.toLowerCase().includes(q) ||
+              (b.docId && b.docId.toLowerCase().includes(q)) ||
+              (b.group && b.group.toLowerCase().includes(q)) ||
+              (b.description && b.description.toLowerCase().includes(q)) ||
+              "nitnem sikh gurbani prayers".includes(q)
+            );
+          };
+
           const staticPrayerBooks = filteredBooks.filter(b => b.faith !== "Judaism");
           const matchingJewishPrayers = (
             jewishPrayerBooks.length > 0
               ? jewishPrayerBooks
               : JUDAISM_PRAYER_BOOKS
           ).filter(filterJewishPrayer);
-          const totalMatches = staticPrayerBooks.length + matchingJewishPrayers.length;
+          const matchingNitnemPrayers = sikhNitnemPrayers
+            .filter(filterNitnemPrayer)
+            .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+          // Group Nitnem prayers by `time`, preserving order of earliest `order` in each group
+          const nitnemGroups: { time: string; minOrder: number; prayers: ScriptureBook[] }[] = [];
+          for (const prayer of matchingNitnemPrayers) {
+            const timeLabel = prayer.sikhSource?.time || prayer.group || "Daily";
+            let grp = nitnemGroups.find((g) => g.time === timeLabel);
+            if (!grp) {
+              grp = { time: timeLabel, minOrder: Number(prayer.order) || 0, prayers: [] };
+              nitnemGroups.push(grp);
+            }
+            grp.prayers.push(prayer);
+          }
+          nitnemGroups.sort((a, b) => a.minOrder - b.minOrder);
+
+          const totalMatches = staticPrayerBooks.length + matchingJewishPrayers.length + matchingNitnemPrayers.length;
 
           if (totalMatches === 0) {
             return (
@@ -2375,6 +2688,102 @@ export default function ScriptureBrowser({
                             <div className="p-5 pt-0 border-t border-white/5">
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
                                 {groupBooks.map(renderBookCard)}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* 3. Nitnem (Sikh Daily Prayers) from Holy Scripture Books/Sikhism/Nitnem */}
+              {matchingNitnemPrayers.length > 0 && (
+                <div className="pt-8 border-t border-white/10 space-y-6">
+                  <div className="flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                      <h3 className="text-2xl font-serif font-bold text-white tracking-tight flex items-center gap-2.5">
+                        <ReligiousIcon bookKey="sikh_prayers" religion="sikhism" className="w-6 h-6 text-amber-500" />
+                        <span>Nitnem (Sikh Daily Prayers)</span>
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-1 font-serif">
+                        Daily Sikh devotional compositions ordered by recitation sequence and grouped by time of day.
+                      </p>
+                    </div>
+                    <span className="text-xs font-mono bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2.5 py-1 rounded-full font-bold">
+                      {matchingNitnemPrayers.length} {matchingNitnemPrayers.length === 1 ? "Prayer" : "Prayers"}
+                    </span>
+                  </div>
+
+                  <div className="space-y-4">
+                    {nitnemGroups.map(({ time, prayers }) => {
+                      const isCollapsed = collapsedNitnemTimes[time] ?? false;
+                      return (
+                        <div
+                          key={time}
+                          className="border border-white/10 rounded-xl bg-white/[0.02] overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCollapsedNitnemTimes((prev) => ({
+                                ...prev,
+                                [time]: !isCollapsed
+                              }))
+                            }
+                            className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-white/[0.04] transition-colors cursor-pointer group"
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className="font-serif font-semibold text-lg text-white group-hover:text-amber-300 transition-colors">
+                                {time}
+                              </span>
+                              <span className="text-xs font-mono bg-white/5 border border-white/10 px-2 py-0.5 rounded-full text-slate-300 font-semibold">
+                                ({prayers.length})
+                              </span>
+                            </div>
+                            <div className="text-slate-400 group-hover:text-amber-300 transition-colors">
+                              {isCollapsed ? (
+                                <ChevronRight className="w-5 h-5" />
+                              ) : (
+                                <ChevronDown className="w-5 h-5" />
+                              )}
+                            </div>
+                          </button>
+
+                          {!isCollapsed && (
+                            <div className="p-5 pt-2 border-t border-white/5">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                                {prayers.map((prayer) => (
+                                  <button
+                                    key={prayer.key}
+                                    type="button"
+                                    onClick={() => handleSelectBookAction(prayer, "1")}
+                                    className="text-left p-5 rounded-xl border border-white/10 bg-white/[0.03] hover:border-amber-500/40 hover:bg-white/[0.06] transition-all cursor-pointer group flex flex-col justify-between gap-3"
+                                  >
+                                    <div className="space-y-1.5">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full border border-amber-500/25 bg-amber-500/10 text-amber-300 font-semibold">
+                                          Order {prayer.order}
+                                        </span>
+                                        {prayer.sikhSource?.totalVerses !== undefined && (
+                                          <span className="text-[11px] font-mono text-slate-400">
+                                            {prayer.sikhSource.totalVerses} {prayer.sikhSource.totalVerses === 1 ? "verse" : "verses"}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <h4 className="text-lg font-gurmukhi font-semibold text-white group-hover:text-amber-300 transition-colors leading-relaxed">
+                                        {prayer.title}
+                                      </h4>
+                                    </div>
+                                    <div className="flex items-center justify-between text-xs font-mono text-amber-400/90 pt-2 border-t border-white/5">
+                                      <span>{prayer.sikhSource?.time || time}</span>
+                                      <span className="inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                                        Read <ArrowRight className="w-3.5 h-3.5" />
+                                      </span>
+                                    </div>
+                                  </button>
+                                ))}
                               </div>
                             </div>
                           )}
@@ -2641,6 +3050,72 @@ export default function ScriptureBrowser({
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       {booksInGroup.map(renderBookCard)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        }
+
+        if (selectedReligion === "greek_mythology") {
+          if (greekMythLoading && greekMythologyBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-sky-500/20 rounded-2xl space-y-3">
+                <Loader2 className="w-8 h-8 text-sky-400 animate-spin mx-auto" />
+                <p className="text-sm font-mono text-slate-400">Loading Greek Mythology collections from Firestore...</p>
+              </div>
+            );
+          }
+
+          if (filteredBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl space-y-2">
+                <Search className="w-10 h-10 text-slate-600 mx-auto mb-2" />
+                <h3 className="font-serif text-lg text-slate-200">No Greek Mythology books found</h3>
+                <p className="text-sm text-slate-400 max-w-sm mx-auto">
+                  Try clearing your search or selecting another collection.
+                </p>
+              </div>
+            );
+          }
+
+          const collectionsToShow = GREEK_MYTHOLOGY_COLLECTIONS.filter(
+            (colName) => filteredBooks.some((b) => b.collection === colName)
+          );
+
+          return (
+            <div className="space-y-10">
+              {collectionsToShow.map((colName) => {
+                const booksInCol = filteredBooks
+                  .filter((b) => b.collection === colName)
+                  .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+                const subtitle =
+                  colName === "Hymns"
+                    ? "Homeric Hymns in Ancient Greek & English with hymn titles"
+                    : colName === "Mythological Handbook"
+                    ? "Systematic handbook of Greek myths with chapter titles and section references"
+                    : colName === "Epics"
+                    ? "Homeric epics in Ancient Greek & English with line numbers"
+                    : "Ancient Greek cosmogony and didactic poetry with English translation";
+                return (
+                  <div key={colName} className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-sky-500/25 pb-2.5 flex-wrap gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+                        <h3 className="font-serif text-xl font-bold text-sky-200">
+                          {colName}
+                        </h3>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/25">
+                          {booksInCol.length} {booksInCol.length === 1 ? "Book" : "Books"}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+                        {subtitle}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {booksInCol.map(renderBookCard)}
                     </div>
                   </div>
                 );

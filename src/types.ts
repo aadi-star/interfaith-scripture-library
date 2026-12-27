@@ -11,6 +11,7 @@ export type ReligionType =
   | "buddhism"
   | "jainism"
   | "sikhism"
+  | "greek_mythology"
   | "mythology"
   | "history"
   | "space"
@@ -62,6 +63,24 @@ export interface ScriptureBook {
     basePath?: string[];
     group: string;
     docId: string;
+  };
+  sikhSource?: {
+    kind: "scripture" | "nitnem";
+    docId: string;
+    totalChapters?: number;
+    totalVerses?: number;
+    time?: string;
+    order?: number;
+  };
+  greekSource?: {
+    collection: string;
+    docId: string;
+    chapterCount?: number;
+    translator?: string;
+    source?: string;
+    license?: string;
+    slug?: string;
+    number?: number;
   };
   collection?: string;
   divisionLabels?: string[];
@@ -126,6 +145,11 @@ export interface VerseItem {
   question?: string;
   footnotes?: (string | { n?: string | number; page?: string | number; text: string })[];
   part?: string | number;
+  line?: number | string | null;
+  line_number?: number | string | null;
+  sourceId?: string;
+  shabad?: string;
+  authorCode?: string;
 }
 
 export interface ScriptureReading {
@@ -183,6 +207,12 @@ export interface ScriptureReading {
   mahayanaSutra?: boolean;
   translator?: string;
   jainText?: boolean;
+  sikhText?: boolean;
+  sikhKind?: "scripture" | "nitnem";
+  sikhTime?: string;
+  totalVerses?: number;
+  greekText?: boolean;
+  chapterOriginalTitle?: string;
   intro?: string;
   intro_footnotes?: (string | { n?: string | number; page?: string | number; text: string })[];
   epilogue?: string;

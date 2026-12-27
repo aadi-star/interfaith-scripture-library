@@ -16,6 +16,7 @@ import {
 import { SACRED_CHARACTERS } from "../charactersRegistry";
 import { SCRIPTURE_BOOKS, RELIGION_LABELS } from "../scripturesRegistry";
 import { SacredCharacter, ScriptureBook } from "../types";
+import { fetchGreekMythologyBooks } from "../firebase";
 
 export function getCharacterImage(char: SacredCharacter): { url: string; caption: string } {
   // Custom curated map for gorgeous Unsplash visuals representing characters (reverent spiritual imagery first)
@@ -250,10 +251,53 @@ export default function CharactersExplore({
   });
 
   // Handle jump to reader
-  const handleJumpToScripture = (refBook: { bookKey: string }) => {
+  const handleJumpToScripture = async (refBook: { bookKey: string }) => {
     const matchedBook = SCRIPTURE_BOOKS.find((b) => b.key === refBook.bookKey);
     if (matchedBook) {
       onSelectBook(matchedBook, "1");
+      return;
+    }
+    if (refBook.bookKey.startsWith("greek_myth_")) {
+      const greekBooks = await fetchGreekMythologyBooks();
+      const gm = greekBooks.find((b) => `greek_myth_${b.slug || b.docId}` === refBook.bookKey);
+      if (gm) {
+        const isHymns = gm.collection === "Hymns";
+        const isEpics = gm.collection === "Epics";
+        onSelectBook({
+          key: `greek_myth_${gm.slug || gm.docId}`,
+          docId: gm.docId,
+          slug: gm.slug,
+          title: gm.title,
+          originalTitle: "",
+          religion: "greek_mythology",
+          faith: "Greek Mythology",
+          tradition: "Greek Mythology",
+          language: "Ancient Greek & English",
+          collection: gm.collection,
+          group: gm.collection,
+          order: Number(gm.number) || 999,
+          description: `${gm.collection} — ${gm.chapterCount} ${isHymns ? (gm.chapterCount === 1 ? "hymn" : "hymns") : isEpics ? (gm.chapterCount === 1 ? "book" : "books") : (gm.chapterCount === 1 ? "chapter" : "chapters")} in Ancient Greek with English translation.`,
+          divisionsName: isHymns ? "Hymn" : isEpics ? "Book" : "Chapter",
+          divisionsCount: gm.chapterCount,
+          chapterCount: gm.chapterCount,
+          divisionLabels: gm.chapterTitles,
+          translator: gm.translator,
+          credit: gm.source,
+          license: gm.license,
+          sourceVersion: gm.source,
+          greekSource: {
+            collection: gm.collection,
+            docId: gm.docId,
+            chapterCount: gm.chapterCount,
+            translator: gm.translator,
+            source: gm.source,
+            license: gm.license,
+            slug: gm.slug,
+            number: gm.number
+          },
+          featuredPortions: []
+        }, "1");
+      }
     }
   };
 

@@ -1,5 +1,5 @@
 export interface ScriptInfo {
-  script: "syriac" | "coptic" | "geez" | "greek" | "hindi" | "hebrew" | "arabic" | "default";
+  script: "syriac" | "coptic" | "geez" | "greek" | "hindi" | "gurmukhi" | "hebrew" | "arabic" | "default";
   isRtl: boolean;
   fontClass: string;
 }
@@ -40,6 +40,11 @@ export function detectScriptAndFont(text: string, language?: string, editionName
   // 5. Devanagari / Hindi: Unicode range \u0900-\u097F
   if (/[\u0900-\u097F]/.test(t)) {
     return { script: "hindi", isRtl: false, fontClass: "font-hindi" };
+  }
+
+  // 5b. Gurmukhi (Punjabi / Sikh scriptures): Unicode range \u0A00-\u0A7F
+  if (/[\u0A00-\u0A7F]/.test(t) || ((lang.includes("gurmukhi") || lang.includes("punjabi")) && !/^[A-Za-z0-9\s.,'":;?!()—–-]+$/.test(t.trim()))) {
+    return { script: "gurmukhi", isRtl: false, fontClass: "font-gurmukhi" };
   }
 
   // 6. Hebrew: Unicode range \u0590-\u05FF

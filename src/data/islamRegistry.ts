@@ -191,9 +191,27 @@ export function syncIslamIntoBooks(target: ScriptureBook[]): void {
   });
   const extras = ISLAM_DYNAMIC_BOOKS.filter(b => !used.has(b.key));
   if (extras.length) {
-    let last = -1;
-    result.forEach((b, i) => { if (b.religion === "islam") last = i; });
-    result.splice(last === -1 ? result.length : last + 1, 0, ...extras);
+    const quranExtras = extras
+      .filter(b => b.collection === "Quran")
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const otherExtras = extras.filter(b => b.collection !== "Quran");
+
+    if (quranExtras.length) {
+      const quranIdx = result.findIndex(b => b.key === "quran");
+      if (quranIdx !== -1) {
+        result.splice(quranIdx + 1, 0, ...quranExtras);
+      } else {
+        let last = -1;
+        result.forEach((b, i) => { if (b.religion === "islam") last = i; });
+        result.splice(last === -1 ? result.length : last + 1, 0, ...quranExtras);
+      }
+    }
+
+    if (otherExtras.length) {
+      let last = -1;
+      result.forEach((b, i) => { if (b.religion === "islam") last = i; });
+      result.splice(last === -1 ? result.length : last + 1, 0, ...otherExtras);
+    }
   }
   target.length = 0;
   target.push(...result);

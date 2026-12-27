@@ -158,6 +158,8 @@ import {
   createAdminAuditLog,
   fetchScriptureFromFirestore,
   getJainLastError,
+  getSikhLastError,
+  getGreekMythologyLastError,
   AdminAuditLog,
   FirestoreFavorite,
   FirestoreNote
@@ -4838,110 +4840,6 @@ const GESTA_DANORUM_BOOKS = [
   "Book 16: King Canute VI & Conquests of Pomerania"
 ];
 
-const HESIOD_THEOGONY_PARTS = [
-  "Part 1: Invocation to the Muses of Helicon & Creation of Primeval Cosmos",
-  "Part 2: Castration of Uranus & Rise of First Divine Generations",
-  "Part 3: Lineage of Cronus & the Birth of the Olympian Deities",
-  "Part 4: Titanomachy (The Epic Battle of Titans and Olympians)",
-  "Part 5: Conquest of Typhoeus, Sovereignty of Zeus & Divine Lineages"
-];
-
-const HESIOD_WORKS_DAYS_SECTIONS = [
-  "Section 1: The Dual Strifes, Myth of Pandora & The Five Ages of Man",
-  "Section 2: Practical Didactic Advice on Agriculture, Farming & Sailing",
-  "Section 3: Calendar of Days (Lucky and Unlucky Days for Daily Labor)"
-];
-
-const HOMERIC_HYMNS_NAMES = [
-  "Hymn 1: To Dionysus (God of Wine & Ecstasy)",
-  "Hymn 2: To Demeter (Goddess of Harvest & Eleusinian Mysteries)",
-  "Hymn 3: To Apollo (The Delian & Pythian Sun-God)",
-  "Hymn 4: To Hermes (The Divine Messenger & Trickster God)",
-  "Hymn 5: To Aphrodite (Goddess of Love, Beauty & Desire)",
-  "Hymn 6: To Aphrodite (The Golden-Crowned & Devout Goddess)",
-  "Hymn 7: To Dionysus (The Capture of Dionysus by Tyrrhenian Pirates)",
-  "Hymn 8: To Ares (God of War, Courage & Fortitude)",
-  "Hymn 9: To Artemis (Goddess of Wild Beasts & the Hunt)",
-  "Hymn 10: To Aphrodite (The Lady of Cyprus & Lover of Smiles)",
-  "Hymn 11: To Athena (The Guardian of the City & Warrior Goddess)",
-  "Hymn 12: To Hera (The Golden-Throned Queen of Olympus)",
-  "Hymn 13: To Demeter (The Great Nourishing Mother)",
-  "Hymn 14: To the Mother of the Gods (Cybele / Rhea)",
-  "Hymn 15: To Heracles the Lion-Hearted (Sovereign of Labors)",
-  "Hymn 16: To Asclepius (The Divine Healer & God of Medicine)",
-  "Hymn 17: To the Dioscuri (Castor and Polydeuces)",
-  "Hymn 18: To Hermes (Lord of Cyllene & Flocks)",
-  "Hymn 19: To Pan (The Goat-Footed God of Pastures & Wilderness)",
-  "Hymn 20: To Hephaestus (God of Artisans, Fire & Craftsmanship)",
-  "Hymn 21: To Apollo (The Swan-Song & Pure Lord of Music)",
-  "Hymn 22: To Poseidon (Lord of Helicon, Oceans & Earthquakes)",
-  "Hymn 23: To Zeus (The Almighty Ruler, Law-Giver & King)",
-  "Hymn 24: To Hestia (Goddess of the Sacred Hearth & Flame)",
-  "Hymn 25: To the Muses and Apollo (The Source of Divine Song)",
-  "Hymn 26: To Dionysus (The Ivy-Wreathed & Loud-Crying God)",
-  "Hymn 27: To Artemis (The Bowman Sister & Goddess of Chastity)",
-  "Hymn 28: To Athena (The Wise Virgin Born from Zeus's Head)",
-  "Hymn 29: To Hestia & Hermes (The Guardians of the Human Dwellings)",
-  "Hymn 30: To Gaia (Earth, Mother of All & Great Sustainress)",
-  "Hymn 31: To Helios (The Radiant Sun-God driving His Chariot)",
-  "Hymn 32: To Selene (The Bright Moon-Goddess of the Night)",
-  "Hymn 33: To the Dioscuri (The Protectors of Sailors on Stormy Seas)"
-];
-
-const THE_ODYSSEY_BOOKS = [
-  "Book 1: Athena Inspires Prince Telemachus at Ithaca",
-  "Book 2: Telemachus Summons Assembly & Sets Sail",
-  "Book 3: Telemachus's Search for News at Pylos with King Nestor",
-  "Book 4: The Royal Hospitality of Sparta & News of Odysseus",
-  "Book 5: Odysseus Leaves Ogygia on Calypso's Isle",
-  "Book 6: Princess Nausicaa of Phaeacia Meets the Castaway",
-  "Book 7: Odysseus in the Phaeacian Palace of Alcinous",
-  "Book 8: The Phaeacian Games, Bardic Songs, and Secret Tears",
-  "Book 9: The Lotus-Eaters & Outwitting the Cyclops Polyphemus",
-  "Book 10: Aeolus's Winds & escaping the Sorceress Circe",
-  "Book 11: Underworld Descent & Prophecy of Tiresias",
-  "Book 12: The Sirens' Song, Scylla, Charybdis & Helios's Cattle",
-  "Book 13: Odysseus Lands in Ithaca & Athena's Disguise",
-  "Book 14: Guest of the Loyal Swineherd Eumaeus",
-  "Book 15: Telemachus Returns to Ithaca from Sparta",
-  "Book 16: Father and Son Reunited in the Swineherd's Hut",
-  "Book 17: Beggar at the Gates of the Ithacan Palace",
-  "Book 18: Beggars' Fight and the Arrogant Suitors' Jeers",
-  "Book 19: Queen Penelope Questions the Stranger & Eurycleia's Discovery",
-  "Book 20: Omens of Justice & Prep for Sovereign Vengeance",
-  "Book 21: The Trial of the Great Bow & Stringing of Destiny",
-  "Book 22: Battle in the Great Hall & Slaughter of the Suitors",
-  "Book 23: Odysseus & Penelope Reunited in the Sacred Olive-Tree Bed",
-  "Book 24: Suitors' Souls in Hades, Laertes' Reunion & Final Peace"
-];
-
-const THE_ILIAD_BOOKS = [
-  "Book 1: The Quarrel of Achilles and Agamemnon",
-  "Book 2: Agamemnon's False Dream & Catalogue of Ships",
-  "Book 3: Paris Challenges Menelaus & the Solemn Duel",
-  "Book 4: The Covenant Broken & Outbreak of Open Battle",
-  "Book 5: The Valiant Deeds & Exploits of Diomedes",
-  "Book 6: Hector's Return to Troy & Farewell to Andromache",
-  "Book 7: The Duel of Ajax and Hector & Truce for the Dead",
-  "Book 8: Trojan Successes & Zeus's Decree on the Battlefield",
-  "Book 9: The Embassy to Achilles (Odysseus, Ajax, Phoenix)",
-  "Book 10: Night Operations (The Doloneia) & Capture of Dolon",
-  "Book 11: The Valiant Deeds of Agamemnon & Greek Retreat",
-  "Book 12: The Storming of the Greek Wall by Trojan Forces",
-  "Book 13: Battle at the Ships & Poseidon's Intervention",
-  "Book 14: The Beguiling & Seduction of Zeus by Hera",
-  "Book 15: The Fire at the Ships & Ajax's Stout Defense",
-  "Book 16: The Death of Patroclus in Achilles' Armor",
-  "Book 17: The Fierce Fight for Patroclus's Corpse",
-  "Book 18: The Grief of Achilles & the Shield of Hephaestus",
-  "Book 19: Reconciliation of Achilles & Agamemnon",
-  "Book 20: The Gods Join the Battle & Achilles' Fury",
-  "Book 21: Achilles Fights the Scamander River",
-  "Book 22: The Death of Hector under the Walls of Troy",
-  "Book 23: The Funeral Games for Patroclus",
-  "Book 24: King Priam's Ransom of Hector's Body from Achilles"
-];
-
 const EPIC_GILGAMESH_TABLETS = [
   "Tablet 1: The Tyranny of Gilgamesh & Creation of Enkidu",
   "Tablet 2: The Meeting, Epic Wrestle & Brotherhood of Gilgamesh & Enkidu",
@@ -5426,16 +5324,6 @@ const getOptionLabel = (book: any, n: number) => {
     label = HEIMSKRINGLA_SAGAS[n - 1] || `Saga ${n}`;
   } else if (pk === "gesta_danorum") {
     label = GESTA_DANORUM_BOOKS[n - 1] || `Book ${n}`;
-  } else if (pk === "hesiod_theogony") {
-    label = HESIOD_THEOGONY_PARTS[n - 1] || `Part ${n}`;
-  } else if (pk === "hesiod_works_days") {
-    label = HESIOD_WORKS_DAYS_SECTIONS[n - 1] || `Section ${n}`;
-  } else if (pk === "homeric_hymns") {
-    label = HOMERIC_HYMNS_NAMES[n - 1] || `Hymn ${n}`;
-  } else if (pk === "the_odyssey") {
-    label = THE_ODYSSEY_BOOKS[n - 1] || `Book ${n}`;
-  } else if (pk === "homers_iliad") {
-    label = THE_ILIAD_BOOKS[n - 1] || `Book ${n}`;
   } else if (pk === "epic_gilgamesh") {
     label = EPIC_GILGAMESH_TABLETS[n - 1] || `Tablet ${n}`;
   } else if (pk === "somnium") {
@@ -11112,7 +11000,9 @@ export default function App() {
           !loadedData.text_quality ||
           (Array.isArray(loadedData.verses) && loadedData.verses.length > 0 && loadedData.verses[0].page === undefined)
         );
-        if (!hasStaleSanskritCache) {
+        const hasStaleSikhCache = Boolean((book as any).sikhSource) && !loadedData.sikhText;
+        const hasStaleGreekCache = Boolean((book as any).greekSource) && !loadedData.greekText;
+        if (!hasStaleSanskritCache && !hasStaleSikhCache && !hasStaleGreekCache) {
           console.log(`[Offline Cache] Hit: Loaded cached portlet for ${cacheKey}`);
           if (!loadedData.synchronizedAt) {
             loadedData.synchronizedAt = new Date().toISOString();
@@ -11182,7 +11072,7 @@ export default function App() {
         }
         
         // Fill in missing translation/transliteration from local fallback (like REVERT_DEMO_READINGS) if empty in Firestore!
-        const fallbackSet = ((book as any).hebrewSource || (book as any).paliSource || (book as any).mahayanaSource || (book as any).jainSource || dbData.paliCanon || dbData.mahayanaSutra || dbData.jainText) ? null : REVERT_DEMO_READINGS[book.key];
+        const fallbackSet = ((book as any).hebrewSource || (book as any).paliSource || (book as any).mahayanaSource || (book as any).jainSource || (book as any).sikhSource || (book as any).greekSource || dbData.paliCanon || dbData.mahayanaSutra || dbData.jainText || dbData.sikhText || dbData.greekText) ? null : REVERT_DEMO_READINGS[book.key];
         const localChapter = fallbackSet ? fallbackSet[String(divNum)] : null;
         
         const mergedVerses = dbData.verses.map((v: any) => {
@@ -11266,6 +11156,12 @@ export default function App() {
           paliCanon: isMahayanaLoaded ? false : (dbData.paliCanon || Boolean((book as any).paliSource)),
           mahayanaSutra: isMahayanaLoaded,
           jainText: dbData.jainText || Boolean((book as any).jainSource),
+          sikhText: dbData.sikhText || Boolean((book as any).sikhSource),
+          sikhKind: dbData.sikhKind || (book as any).sikhSource?.kind,
+          sikhTime: dbData.sikhTime || (book as any).sikhSource?.time,
+          totalVerses: dbData.totalVerses,
+          greekText: dbData.greekText || Boolean((book as any).greekSource),
+          chapterOriginalTitle: dbData.chapterOriginalTitle,
           hasTranslation: dbData.hasTranslation,
           translationAuthor: dbData.translationAuthor || dbData.translator,
           translator: dbData.translator || dbData.translationAuthor || book.translator,
@@ -11319,6 +11215,22 @@ export default function App() {
         setReadingLoading(false);
         return;
       }
+      if ((book as any).sikhSource) {
+        setReadingError(
+          getSikhLastError() ||
+            `Could not load ${book.sikhSource?.kind === "nitnem" ? `"${book.title}"` : `Chapter ${divNum} of "${book.title}"`} from Firestore.`
+        );
+        setReadingLoading(false);
+        return;
+      }
+      if ((book as any).greekSource) {
+        setReadingError(
+          getGreekMythologyLastError() ||
+            `Could not load Chapter ${divNum} of "${book.title}" from Firestore.`
+        );
+        setReadingLoading(false);
+        return;
+      }
     }
 
     if ((book as any).hebrewSource) {
@@ -11330,6 +11242,24 @@ export default function App() {
     if (book.tradition === "Jainism" || book.religion === "jainism" || (book as any).jainSource) {
       setReadingError(
         getJainLastError() ||
+          `Chapter ${divNum} of "${book.title}" was not found in Firestore.`
+      );
+      setReadingLoading(false);
+      return;
+    }
+
+    if ((book as any).sikhSource) {
+      setReadingError(
+        getSikhLastError() ||
+          `${book.sikhSource?.kind === "nitnem" ? `"${book.title}"` : `Chapter ${divNum} of "${book.title}"`} was not found in Firestore.`
+      );
+      setReadingLoading(false);
+      return;
+    }
+
+    if ((book as any).greekSource) {
+      setReadingError(
+        getGreekMythologyLastError() ||
           `Chapter ${divNum} of "${book.title}" was not found in Firestore.`
       );
       setReadingLoading(false);
@@ -11410,6 +11340,16 @@ export default function App() {
       console.warn("Could not load from API, testing demo fallback data...", e);
       if ((book as any).hebrewSource) {
         setReadingError(`Could not load Hebrew text for ${book.title}.`);
+        setReadingLoading(false);
+        return;
+      }
+      if ((book as any).sikhSource) {
+        setReadingError(getSikhLastError() || `Could not load Sikh text for ${book.title}.`);
+        setReadingLoading(false);
+        return;
+      }
+      if ((book as any).greekSource) {
+        setReadingError(getGreekMythologyLastError() || `Could not load Greek Mythology text for ${book.title}.`);
         setReadingLoading(false);
         return;
       }
@@ -11888,6 +11828,7 @@ export default function App() {
       case "buddhism": return "from-rose-500 to-rose-300";
       case "jainism": return "from-orange-500 to-orange-300";
       case "sikhism": return "from-yellow-500 to-amber-400";
+      case "greek_mythology": return "from-sky-500 to-indigo-400";
       case "mythology": return "from-violet-500 to-fuchsia-500";
       case "history": return "from-cyan-500 to-teal-500";
       case "space": return "from-fuchsia-500 to-pink-500";
@@ -11905,6 +11846,7 @@ export default function App() {
       case "buddhism": return "from-rose-600 via-rose-500 to-rose-400";
       case "jainism": return "from-orange-600 via-orange-500 to-orange-400";
       case "sikhism": return "from-yellow-500 via-yellow-400 to-amber-500";
+      case "greek_mythology": return "from-sky-600 via-sky-500 to-indigo-400";
       case "mythology": return "from-violet-600 via-violet-500 to-violet-400";
       case "history": return "from-cyan-600 via-cyan-500 to-cyan-400";
       case "space": return "from-fuchsia-600 via-fuchsia-500 to-fuchsia-400";
@@ -11922,6 +11864,7 @@ export default function App() {
       case "buddhism": return "border-rose-500/20";
       case "jainism": return "border-orange-500/20";
       case "sikhism": return "border-yellow-500/20";
+      case "greek_mythology": return "border-sky-500/20";
       case "mythology": return "border-violet-500/20";
       case "history": return "border-cyan-500/20";
       case "space": return "border-fuchsia-500/20";
@@ -11939,6 +11882,7 @@ export default function App() {
       case "buddhism": return "text-rose-400";
       case "jainism": return "text-orange-400";
       case "sikhism": return "text-yellow-400";
+      case "greek_mythology": return "text-sky-400";
       case "mythology": return "text-violet-400";
       case "history": return "text-cyan-400";
       case "space": return "text-fuchsia-400";
@@ -14708,12 +14652,25 @@ export default function App() {
                                 ? (`Pali Canon — ${readingData.group || "Tipiṭaka"}`)
                                 : readingData?.jainText
                                 ? (`Jainism — ${readingData.group || "Sacred Texts"}`)
+                                : readingData?.sikhText
+                                ? (readingData.sikhKind === "nitnem"
+                                  ? `Sikhism — Nitnem${readingData.sikhTime ? ` (${readingData.sikhTime})` : ""}`
+                                  : "Sikhism — Sacred Scripture")
+                                : readingData?.greekText
+                                ? `Greek Mythology — ${readingData.group || "Ancient Greek"}`
                                 : "Current Division"}
                             </div>
-                            <h2 className={`text-lg font-serif font-extrabold text-white tracking-wide leading-relaxed ${readingData?.jainText ? "font-diacritic" : ""}`}>
-                              {selectedBook?.divisionLabels?.[selectedDivision - 1] ||
-                                (readingData?.bookKey === selectedBook?.key ? readingData?.chapterTitles?.[selectedDivision - 1] : undefined) ||
-                                `Section ${selectedDivision}`}
+                            <h2 className={`text-lg font-extrabold text-white tracking-wide leading-relaxed ${readingData?.sikhText ? "font-gurmukhi" : readingData?.jainText ? "font-serif font-diacritic" : "font-serif"}`}>
+                              {(readingData?.sikhText || readingData?.greekText) && readingData.chapterTitle
+                                ? readingData.chapterTitle
+                                : selectedBook?.divisionLabels?.[selectedDivision - 1] ||
+                                  (readingData?.bookKey === selectedBook?.key ? readingData?.chapterTitles?.[selectedDivision - 1] : undefined) ||
+                                  `Section ${selectedDivision}`}
+                              {readingData?.greekText && readingData?.chapterOriginalTitle && (
+                                <span className="ml-2.5 font-greek text-sky-300/95 font-normal text-base">
+                                  {readingData.chapterOriginalTitle}
+                                </span>
+                              )}
                               {readingData?.chapterTitleHebrew && (
                                 <span className="ml-2 font-hebrew text-amber-300 font-normal text-base" dir="rtl">
                                   {readingData.chapterTitleHebrew}
@@ -15574,7 +15531,7 @@ export default function App() {
                     )}
 
                     {/* About this text Section */}
-                    {(readingData?.translation || readingData?.source || readingData?.language || readingData?.hebrewOnly || readingData?.paliCanon || readingData?.jainText || (selectedBook?.canon && ["EasternOrthodox", "OrientalOrthodox"].includes(selectedBook.canon))) && (
+                    {(readingData?.translation || readingData?.source || readingData?.language || readingData?.hebrewOnly || readingData?.paliCanon || readingData?.jainText || readingData?.sikhText || readingData?.greekText || (selectedBook?.canon && ["EasternOrthodox", "OrientalOrthodox"].includes(selectedBook.canon))) && (
                       <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.02] text-xs space-y-2.5 my-3 shadow-sm">
                         <div className="flex items-center justify-between border-b border-white/5 pb-2">
                           <div className="flex items-center gap-1.5 font-mono uppercase tracking-wider text-amber-400 font-bold text-[11px]">
@@ -15590,6 +15547,16 @@ export default function App() {
                             {readingData?.jainText && (
                               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-bold">
                                 {readingData.group || "Jain Sacred Text"}
+                              </span>
+                            )}
+                            {readingData?.sikhText && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-bold">
+                                {readingData.sikhKind === "nitnem" ? "Nitnem" : "Sikh Scripture"}
+                              </span>
+                            )}
+                            {readingData?.greekText && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/25 font-bold">
+                                {readingData.group || "Greek Mythology"}
                               </span>
                             )}
                             {readingData?.hebrewOnly && (
@@ -15610,7 +15577,71 @@ export default function App() {
                           </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1 text-slate-300 font-mono text-[11px]">
-                          {readingData?.jainText ? (
+                          {readingData?.greekText ? (
+                            <>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Translator:</span>
+                                <span className="text-sky-200 font-medium">
+                                  {readingData.translator || readingData.translationAuthor || selectedBook?.translator || "N/A"}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Source:</span>
+                                <span className="text-slate-200">
+                                  {readingData.source || selectedBook?.credit || "N/A"}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">License:</span>
+                                <span className="text-sky-300">
+                                  {readingData.license || readingData.translationLicense || selectedBook?.license || "N/A"}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Collection:</span>
+                                <span className="text-slate-200">{readingData.group || selectedBook?.collection || "Greek Mythology"}</span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Language:</span>
+                                <span className="text-slate-200">{readingData.language || "Ancient Greek & English"}</span>
+                              </div>
+                              {readingData.totalVerses !== undefined && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Verses:</span>
+                                  <span className="text-slate-200">{readingData.totalVerses}</span>
+                                </div>
+                              )}
+                            </>
+                          ) : readingData?.sikhText ? (
+                            <>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Tradition:</span>
+                                <span className="text-amber-200 font-medium">
+                                  Sikhism{readingData.sikhKind === "nitnem" ? " — Nitnem" : ""}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Language:</span>
+                                <span className="text-slate-200">{readingData.language || "Punjabi (Gurmukhi)"}</span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Source:</span>
+                                <span className="text-slate-200">{readingData.source || "Shabad OS"}</span>
+                              </div>
+                              {readingData.sikhTime && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Time:</span>
+                                  <span className="text-slate-200">{readingData.sikhTime}</span>
+                                </div>
+                              )}
+                              {readingData.totalVerses !== undefined && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Verses:</span>
+                                  <span className="text-slate-200">{readingData.totalVerses}</span>
+                                </div>
+                              )}
+                            </>
+                          ) : readingData?.jainText ? (
                             <>
                               <div>
                                 <span className="text-slate-500 uppercase text-[9px] block">Tradition & Group:</span>
@@ -15899,7 +15930,7 @@ export default function App() {
                           const matchedPartMeta = showPartHeader
                             ? (readingData.parts as any[]).find((p: any) => Number(p?.part) === Number(v.part))
                             : null;
-                          const showSectionHeader = v.section && (i === 0 || filtered[i - 1]?.section !== v.section) && (!showPartHeader || (matchedPartMeta?.title && matchedPartMeta.title !== v.section));
+                          const showSectionHeader = !readingData?.greekText && v.section && (i === 0 || filtered[i - 1]?.section !== v.section) && (!showPartHeader || (matchedPartMeta?.title && matchedPartMeta.title !== v.section));
                           
                           // Determine persistent highlight background/border styles
                           const hColor = verseHighlights[verseKey];
@@ -15957,7 +15988,7 @@ export default function App() {
                                 <div className="flex items-center space-x-2">
                                   {showLineNumbers && (
                                     <span className="text-xs font-bold text-amber-400 font-mono">
-                                      Verse {readingData?.jainText && v.ref ? v.ref : v.number}
+                                      {readingData?.greekText && readingData?.group === "Epics" ? "Block" : "Verse"} {readingData?.jainText && v.ref ? v.ref : v.number}
                                     </span>
                                   )}
                                   {v.notes && v.notes.length > 0 && (
@@ -16271,10 +16302,17 @@ export default function App() {
                               </div>
   
                               {/* Side-by-side Liturgical-to-Translation Compartments */}
-                              {readingData?.hebrewOnly ? (
+                              {readingData?.hebrewOnly ? (() => {
+                                const isRtlText = selectedBook?.textDirection
+                                  ? selectedBook.textDirection === "rtl"
+                                  : readingData?.isRtl !== false;
+                                const langLabel = readingData?.language && readingData.language.toLowerCase() !== "hebrew"
+                                  ? readingData.language
+                                  : "Hebrew (original)";
+                                return (
                                 <div className="space-y-3 pt-2">
                                   <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/50 pb-1 border-b border-white/[0.04] flex items-center justify-between">
-                                    <span>Hebrew (original)</span>
+                                    <span>{langLabel}</span>
                                     {v.markers && v.markers.length > 0 && (
                                       <span className="text-[9px] text-slate-500 font-mono">
                                         {v.markers.join(", ")}
@@ -16283,13 +16321,15 @@ export default function App() {
                                   </div>
                                   <div className="relative">
                                     <div
-                                      dir="rtl"
+                                      dir={isRtlText ? "rtl" : "ltr"}
                                       style={{
-                                        fontFamily: '"Frank Ruhl Libre", "SBL Hebrew", "Ezra SIL", "Noto Serif Hebrew", serif',
-                                        fontSize: `${(scriptureFontSize || 16) * 1.4}px`,
-                                        lineHeight: "2.1"
+                                        fontFamily: isRtlText
+                                          ? '"Frank Ruhl Libre", "SBL Hebrew", "Ezra SIL", "Noto Serif Hebrew", serif'
+                                          : '"Noto Serif", Georgia, serif',
+                                        fontSize: `${(scriptureFontSize || 16) * (isRtlText ? 1.4 : 1.1)}px`,
+                                        lineHeight: isRtlText ? "2.1" : "1.85"
                                       }}
-                                      className={`text-right text-amber-100 font-normal tracking-wide select-text ${
+                                      className={`${isRtlText ? "text-right" : "text-left"} text-amber-100 font-normal tracking-wide select-text ${
                                         selectedBook?.faith === "Judaism" || selectedBook?.religion === "prayers"
                                           ? "[&_small]:text-slate-400 [&_small]:text-[0.8em] [&_small]:font-normal [&_em]:text-slate-400 [&_em]:text-[0.85em] [&_em]:not-italic [&_em]:font-normal"
                                           : ""
@@ -16377,7 +16417,8 @@ export default function App() {
                                     </div>
                                   </div>
                                 </div>
-                              ) : (readingData?.mahayanaSutra || readingData?.group === "Mahayana Sutras") ? (() => {
+                                );
+                              })() : (readingData?.mahayanaSutra || readingData?.group === "Mahayana Sutras") ? (() => {
                                 const unitText = v.text || v.translation || "";
                                 const isSanskritDevanagari =
                                   (readingData.language || selectedBook?.language || "").toLowerCase() === "sanskrit" ||
@@ -16449,7 +16490,82 @@ export default function App() {
                                     </div>
                                   </div>
                                 );
-                              })() : readingData?.jainText ? (
+                              })() : readingData?.greekText ? (
+                                <div className={(isDistractionFree || readingLayoutMode === "single-column") ? "space-y-4 pt-2" : "grid grid-cols-1 md:grid-cols-2 gap-6 pt-2"}>
+                                  {/* Greek original text */}
+                                  <div className="space-y-2 border-b md:border-b-0 md:border-r border-white/5 pb-4 md:pb-0 md:pr-6">
+                                    <div className="text-[10px] font-mono uppercase tracking-widest text-sky-400/80 pb-1 border-b border-white/[0.04] flex items-center justify-between gap-2">
+                                      <span>Ancient Greek</span>
+                                      <span className="flex items-center gap-2 text-[9px] text-slate-400 font-mono">
+                                        {v.section && (
+                                          <span className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-sky-300 font-semibold normal-case tracking-normal">
+                                            § {v.section}
+                                          </span>
+                                        )}
+                                        {v.line_number !== undefined && v.line_number !== null && (
+                                          <span className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-sky-300 font-semibold normal-case tracking-normal">
+                                            Line {v.line_number}
+                                          </span>
+                                        )}
+                                      </span>
+                                    </div>
+                                    <div
+                                      style={{
+                                        fontSize: `${(scriptureFontSize || 16) * 1.05}px`,
+                                        lineHeight: "1.95"
+                                      }}
+                                      className="font-greek text-amber-100 whitespace-pre-line select-text"
+                                      onMouseUp={handleTextSelection}
+                                    >
+                                      {highlightText(v.text ?? v.originalText ?? "", readerSearchQuery)}
+                                    </div>
+                                  </div>
+
+                                  {/* English translation */}
+                                  <div className="space-y-2">
+                                    <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/75 pb-1 border-b border-white/[0.04] flex items-center justify-between">
+                                      <span>English Translation</span>
+                                      {readingData.translator && (
+                                        <span className="text-[9px] text-slate-400 font-sans truncate max-w-[200px]">
+                                          {readingData.translator}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div
+                                      style={{
+                                        fontSize: `${scriptureFontSize || 16}px`,
+                                        lineHeight: "1.85"
+                                      }}
+                                      className="font-serif text-slate-100 whitespace-pre-line select-text"
+                                      onMouseUp={handleTextSelection}
+                                    >
+                                      {highlightText(v.translation ?? "", readerSearchQuery)}
+                                    </div>
+                                  </div>
+                                </div>
+                              ) : readingData?.sikhText ? (
+                                <div className="space-y-2.5 pt-2">
+                                  {(v.section || v.page !== undefined || v.line !== undefined) && (
+                                    <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-amber-500/10 text-[10px] font-mono text-amber-400/75">
+                                      <span>{v.section || "Gurmukhi (Original)"}</span>
+                                      <span className="flex items-center gap-2 text-slate-400">
+                                        {v.page !== undefined && v.page !== null && <span>Ang {v.page}</span>}
+                                        {v.line !== undefined && v.line !== null && <span>Line {v.line}</span>}
+                                      </span>
+                                    </div>
+                                  )}
+                                  <div
+                                    style={{
+                                      fontSize: `${(scriptureFontSize || 16) * 1.15}px`,
+                                      lineHeight: "2.0"
+                                    }}
+                                    className="font-gurmukhi text-amber-100 select-text whitespace-pre-wrap"
+                                    onMouseUp={handleTextSelection}
+                                  >
+                                    {highlightText(v.text ?? v.originalText ?? "", readerSearchQuery)}
+                                  </div>
+                                </div>
+                              ) : readingData?.jainText ? (
                                 <div className="space-y-3 pt-2">
                                   {(v.kind || v.section_title) && (
                                     <div className="flex flex-wrap items-center gap-2 pb-1 border-b border-amber-500/10">

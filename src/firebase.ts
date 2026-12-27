@@ -2742,6 +2742,691 @@ export async function fetchJainismChapter(
   return fetchJainChapter(group, docId, chapter);
 }
 
+// =============================================================================
+// SIKHISM LOADERS (Holy Scripture Books / Sikhism / Scriptures & Nitnem)
+// - Uses exact document IDs (never slugs)
+// - Sorts chapters/verses by numeric `number`, Nitnem prayers by numeric `order`
+// - Loads strictly one chapter at a time (never a whole book)
+// - Preserves verse `text` verbatim as stored
+// =============================================================================
+
+export interface SikhScriptureMeta {
+  id: string;
+  docId: string;
+  title: string;
+  totalChapters: number;
+  source?: string;
+}
+
+export interface SikhNitnemMeta {
+  id: string;
+  docId: string;
+  title: string;
+  time: string;
+  order: number;
+  totalVerses?: number;
+  source?: string;
+}
+
+const SIKH_BOOKS_CACHE_KEY = "sikh_books_cache_v1";
+const SIKH_NITNEM_CACHE_KEY = "sikh_nitnem_cache_v1";
+let sikhBooksMemoryCache: SikhScriptureMeta[] | null = null;
+let sikhNitnemMemoryCache: SikhNitnemMeta[] | null = null;
+const sikhChapterCache = new Map<string, any>();
+const sikhNitnemPrayerCache = new Map<string, any>();
+let sikhLastError: string | null = null;
+
+export function getSikhLastError(): string | null {
+  return sikhLastError;
+}
+
+/**
+ * Fetches metadata for all Sikhism scripture books (4 docs, never chapters/verses).
+ */
+export async function fetchSikhBooks(): Promise<SikhScriptureMeta[]> {
+  if (sikhBooksMemoryCache && sikhBooksMemoryCache.length > 0) {
+    return sikhBooksMemoryCache;
+  }
+  if (typeof window !== "undefined" && window.sessionStorage) {
+    try {
+      const cached = window.sessionStorage.getItem(SIKH_BOOKS_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          sikhBooksMemoryCache = parsed;
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  try {
+    const colRef = collection(db, "Holy Scripture Books", "Sikhism", "Scriptures");
+    const snap = await getDocs(colRef);
+    const books: SikhScriptureMeta[] = snap.docs.map((d) => {
+      const data = d.data() || {};
+      return {
+        id: d.id,
+        docId: d.id,
+        title: typeof data.title === "string" && data.title ? data.title : d.id,
+        totalChapters: Number(data.totalChapters) || 1,
+        source: typeof data.source === "string" ? data.source : undefined
+      };
+    });
+
+    if (books.length > 0) {
+      sikhBooksMemoryCache = books;
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        try {
+          window.sessionStorage.setItem(SIKH_BOOKS_CACHE_KEY, JSON.stringify(books));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+    }
+    return books;
+  } catch (err) {
+    const msg = `Failed to load Sikhism books metadata: ${err instanceof Error ? err.message : String(err)}`;
+    sikhLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return [];
+  }
+}
+
+/**
+ * Loads strictly ONE chapter of a Sikhism scripture book and its `verses` subcollection.
+ * Path: Holy Scripture Books / Sikhism / Scriptures / {bookId} / chapters / {n} / verses / {v}
+ */
+export async function fetchSikhChapter(
+  bookId: string,
+  chapterNumber: number
+): Promise<any | null> {
+  const exactDocId = String(bookId || "").trim();
+  const targetChNum = Number(chapterNumber);
+  if (!exactDocId || !Number.isFinite(targetChNum) || targetChNum < 1) {
+    const msg = `Invalid Sikhism chapter request: bookId="${bookId}", chapter="${chapterNumber}".`;
+    sikhLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+
+  const cacheKey = `${exactDocId}::${targetChNum}`;
+  if (sikhChapterCache.has(cacheKey)) {
+    sikhLastError = null;
+    return sikhChapterCache.get(cacheKey)!;
+  }
+
+  sikhLastError = null;
+  try {
+    // 1. Resolve book-level metadata (cached after first lookup; never reads all chapters)
+    let bookMeta = sikhBooksMemoryCache?.find((b) => b.docId === exactDocId);
+    if (!bookMeta) {
+      const bookDocRef = doc(db, "Holy Scripture Books", "Sikhism", "Scriptures", exactDocId);
+      const bookSnap = await getDoc(bookDocRef);
+      if (!bookSnap.exists()) {
+        const msg = `Sikhism book "${exactDocId}" was not found in Firestore.`;
+        sikhLastError = msg;
+        console.warn(`[Firestore] ${msg}`);
+        return null;
+      }
+      const bData = bookSnap.data() || {};
+      bookMeta = {
+        id: bookSnap.id,
+        docId: bookSnap.id,
+        title: typeof bData.title === "string" && bData.title ? bData.title : bookSnap.id,
+        totalChapters: Number(bData.totalChapters) || 1,
+        source: typeof bData.source === "string" ? bData.source : undefined
+      };
+    }
+
+    // 2. Read ONLY the single requested chapter document
+    const chDocRef = doc(
+      db,
+      "Holy Scripture Books",
+      "Sikhism",
+      "Scriptures",
+      exactDocId,
+      "chapters",
+      String(targetChNum)
+    );
+    const chSnap = await getDoc(chDocRef);
+    if (!chSnap.exists()) {
+      const msg = `Chapter ${targetChNum} of "${exactDocId}" was not found in Firestore.`;
+      sikhLastError = msg;
+      console.warn(`[Firestore] ${msg}`);
+      return null;
+    }
+    const chData = chSnap.data() || {};
+    const resolvedChNum = Number(chData.number ?? targetChNum);
+    const chTitle =
+      typeof chData.title === "string" && chData.title
+        ? chData.title
+        : `Chapter ${resolvedChNum}`;
+
+    // 3. Read ONLY this chapter's `verses` subcollection and sort numerically by `number`
+    const versesColRef = collection(chDocRef, "verses");
+    const versesSnap = await getDocs(versesColRef);
+    const sortedVerses = versesSnap.docs
+      .map((vd) => {
+        const vData = vd.data() || {};
+        const num = Number(vData.number ?? vd.id);
+        return {
+          docId: vd.id,
+          number: Number.isFinite(num) ? num : 0,
+          text: typeof vData.text === "string" ? vData.text : String(vData.text ?? ""),
+          section: typeof vData.section === "string" ? vData.section : undefined,
+          page: vData.page !== undefined ? vData.page : undefined,
+          line: vData.line !== undefined ? vData.line : undefined,
+          sourceId: typeof vData.sourceId === "string" ? vData.sourceId : undefined,
+          shabad: typeof vData.shabad === "string" ? vData.shabad : undefined,
+          authorCode: typeof vData.authorCode === "string" ? vData.authorCode : undefined
+        };
+      })
+      .sort((a, b) => a.number - b.number);
+
+    const formattedVerses = sortedVerses.map((v) => ({
+      number: v.number,
+      originalText: v.text,
+      text: v.text,
+      translation: v.text,
+      section: v.section,
+      page: v.page ?? undefined,
+      line: v.line,
+      sourceId: v.sourceId,
+      shabad: v.shabad,
+      authorCode: v.authorCode
+    }));
+
+    const totalVerses = Number(chData.totalVerses ?? formattedVerses.length);
+    const result = {
+      docId: exactDocId,
+      id: exactDocId,
+      bookTitle: bookMeta.title,
+      canonicalBook: bookMeta.title,
+      chapterCount: bookMeta.totalChapters,
+      chapterNumber: resolvedChNum,
+      chapterTitle: chTitle,
+      totalVerses,
+      verses: formattedVerses,
+      introSummary: `${bookMeta.title} — ${chTitle} (${totalVerses} ${totalVerses === 1 ? "verse" : "verses"}).`,
+      commentary: bookMeta.source ? `Source: ${bookMeta.source}.` : "",
+      interfaithParallels: [],
+      language: "Punjabi (Gurmukhi)",
+      script: "Gurmukhi",
+      source: bookMeta.source || "Shabad OS",
+      tradition: "Sikhism",
+      group: "Sikhism Scriptures",
+      sikhText: true,
+      sikhKind: "scripture" as const,
+      hasTranslation: false
+    };
+
+    sikhChapterCache.set(cacheKey, result);
+    return result;
+  } catch (err) {
+    const msg = `Failed to load chapter ${targetChNum} of "${exactDocId}": ${err instanceof Error ? err.message : String(err)}`;
+    sikhLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+}
+
+/**
+ * Fetches metadata for all Sikhism Nitnem prayers (6 docs, never verses), sorted by numeric `order`.
+ * Path: Holy Scripture Books / Sikhism / Nitnem / {prayerId}
+ */
+export async function fetchSikhNitnemPrayers(): Promise<SikhNitnemMeta[]> {
+  if (sikhNitnemMemoryCache && sikhNitnemMemoryCache.length > 0) {
+    return sikhNitnemMemoryCache;
+  }
+  if (typeof window !== "undefined" && window.sessionStorage) {
+    try {
+      const cached = window.sessionStorage.getItem(SIKH_NITNEM_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          sikhNitnemMemoryCache = parsed;
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  try {
+    const colRef = collection(db, "Holy Scripture Books", "Sikhism", "Nitnem");
+    const snap = await getDocs(colRef);
+    const prayers: SikhNitnemMeta[] = snap.docs
+      .map((d) => {
+        const data = d.data() || {};
+        return {
+          id: d.id,
+          docId: d.id,
+          title: typeof data.title === "string" && data.title ? data.title : d.id,
+          time: typeof data.time === "string" && data.time ? data.time : "Daily",
+          order: Number(data.order) || 0,
+          totalVerses: data.totalVerses !== undefined ? Number(data.totalVerses) : undefined,
+          source: typeof data.source === "string" ? data.source : undefined
+        };
+      })
+      .sort((a, b) => a.order - b.order);
+
+    if (prayers.length > 0) {
+      sikhNitnemMemoryCache = prayers;
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        try {
+          window.sessionStorage.setItem(SIKH_NITNEM_CACHE_KEY, JSON.stringify(prayers));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+    }
+    return prayers;
+  } catch (err) {
+    const msg = `Failed to load Sikhism Nitnem prayers metadata: ${err instanceof Error ? err.message : String(err)}`;
+    sikhLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return [];
+  }
+}
+
+/**
+ * Loads a single Sikhism Nitnem prayer and its `verses` subcollection, sorted numerically by `number`.
+ * Path: Holy Scripture Books / Sikhism / Nitnem / {prayerId} / verses / {v}
+ */
+export async function fetchSikhNitnemPrayer(prayerId: string): Promise<any | null> {
+  const exactDocId = String(prayerId || "").trim();
+  if (!exactDocId) {
+    sikhLastError = "Invalid Nitnem prayer request: missing prayerId.";
+    return null;
+  }
+
+  if (sikhNitnemPrayerCache.has(exactDocId)) {
+    sikhLastError = null;
+    return sikhNitnemPrayerCache.get(exactDocId)!;
+  }
+
+  sikhLastError = null;
+  try {
+    const prayerDocRef = doc(db, "Holy Scripture Books", "Sikhism", "Nitnem", exactDocId);
+    const prayerSnap = await getDoc(prayerDocRef);
+    if (!prayerSnap.exists()) {
+      const msg = `Nitnem prayer "${exactDocId}" was not found in Firestore.`;
+      sikhLastError = msg;
+      console.warn(`[Firestore] ${msg}`);
+      return null;
+    }
+
+    const pData = prayerSnap.data() || {};
+    const title = typeof pData.title === "string" && pData.title ? pData.title : exactDocId;
+    const time = typeof pData.time === "string" && pData.time ? pData.time : "Daily";
+    const source = typeof pData.source === "string" ? pData.source : "Shabad OS";
+
+    const versesSnap = await getDocs(collection(prayerDocRef, "verses"));
+    const sortedVerses = versesSnap.docs
+      .map((vd) => {
+        const vData = vd.data() || {};
+        const num = Number(vData.number ?? vd.id);
+        return {
+          docId: vd.id,
+          number: Number.isFinite(num) ? num : 0,
+          text: typeof vData.text === "string" ? vData.text : String(vData.text ?? ""),
+          sourceId: typeof vData.sourceId === "string" ? vData.sourceId : undefined
+        };
+      })
+      .sort((a, b) => a.number - b.number);
+
+    const formattedVerses = sortedVerses.map((v) => ({
+      number: v.number,
+      originalText: v.text,
+      text: v.text,
+      translation: v.text,
+      sourceId: v.sourceId
+    }));
+
+    const totalVerses = Number(pData.totalVerses ?? formattedVerses.length);
+    const result = {
+      docId: exactDocId,
+      id: exactDocId,
+      bookTitle: title,
+      canonicalBook: title,
+      chapterCount: 1,
+      chapterNumber: 1,
+      chapterTitle: `${title} (${time})`,
+      totalVerses,
+      verses: formattedVerses,
+      introSummary: `${title} — ${time} Nitnem prayer (${totalVerses} ${totalVerses === 1 ? "verse" : "verses"}).`,
+      commentary: source ? `Source: ${source}.` : "",
+      interfaithParallels: [],
+      language: "Punjabi (Gurmukhi)",
+      script: "Gurmukhi",
+      source,
+      tradition: "Sikhism",
+      group: "Nitnem",
+      sikhText: true,
+      sikhKind: "nitnem" as const,
+      sikhTime: time,
+      hasTranslation: false
+    };
+
+    sikhNitnemPrayerCache.set(exactDocId, result);
+    return result;
+  } catch (err) {
+    const msg = `Failed to load Nitnem prayer "${exactDocId}": ${err instanceof Error ? err.message : String(err)}`;
+    sikhLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+}
+
+// =============================================================================
+// GREEK MYTHOLOGY LOADERS (Holy Scripture Books / Greek Mythology / {collection})
+// - Collections: "Gods and Cosmos", "Hymns"
+// - Structure (same chapters & verses subcollection structure as Principal Upanishads):
+//     Holy Scripture Books / Greek Mythology / {collection} / {docId} / chapters / chapter_{n} / verses / verse_{v}
+// - Loads strictly one chapter's verses at a time (never a whole book)
+// - Preserves Greek `text`, English `translation`, chapter `title`/`original_title`,
+//   and book `translator`, `source`, and `license` verbatim from Firestore
+// =============================================================================
+
+export const GREEK_MYTHOLOGY_COLLECTIONS = ["Gods and Cosmos", "Hymns", "Mythological Handbook", "Epics"] as const;
+
+export interface GreekMythologyBookMeta {
+  id: string;
+  docId: string;
+  title: string;
+  collection: string;
+  category: string;
+  slug?: string;
+  number: number;
+  translator: string;
+  source: string;
+  license: string;
+  chapterCount: number;
+  chapterTitles: string[];
+  chapterOriginalTitles: string[];
+}
+
+const GREEK_MYTH_BOOKS_CACHE_KEY = "greek_mythology_books_cache_v3";
+let greekMythBooksMemoryCache: GreekMythologyBookMeta[] | null = null;
+const greekMythChapterCache = new Map<string, any>();
+let greekMythLastError: string | null = null;
+
+export function getGreekMythologyLastError(): string | null {
+  return greekMythLastError;
+}
+
+/**
+ * Fetches metadata for all Greek Mythology books across GREEK_MYTHOLOGY_COLLECTIONS.
+ * Reads book docs and their chapter metadata docs only (never fetches verses).
+ */
+export async function fetchGreekMythologyBooks(): Promise<GreekMythologyBookMeta[]> {
+  if (greekMythBooksMemoryCache && greekMythBooksMemoryCache.length > 0) {
+    return greekMythBooksMemoryCache;
+  }
+  if (typeof window !== "undefined" && window.sessionStorage) {
+    try {
+      const cached = window.sessionStorage.getItem(GREEK_MYTH_BOOKS_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          greekMythBooksMemoryCache = parsed;
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  greekMythLastError = null;
+  try {
+    const books: GreekMythologyBookMeta[] = [];
+
+    for (const colName of GREEK_MYTHOLOGY_COLLECTIONS) {
+      const colRef = collection(db, "Holy Scripture Books", "Greek Mythology", colName);
+      const snap = await getDocs(colRef);
+      for (const d of snap.docs) {
+        const data = d.data() || {};
+        const chSnap = await getDocs(
+          collection(db, "Holy Scripture Books", "Greek Mythology", colName, d.id, "chapters")
+        );
+        const sortedChapters = chSnap.docs
+          .map((cd) => {
+            const cData = cd.data() || {};
+            const parsedNum = Number(cData.chapter_number ?? cData.number ?? cd.id.replace(/\D/g, ""));
+            return {
+              num: Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 0,
+              title: typeof cData.title === "string" ? cData.title.trim() : "",
+              originalTitle: typeof cData.original_title === "string" ? cData.original_title.trim() : ""
+            };
+          })
+          .sort((a, b) => a.num - b.num);
+
+        const isHymns = colName === "Hymns";
+        const isHandbook = colName === "Mythological Handbook";
+        const chapterTitles = sortedChapters.map((c) => {
+          if (c.title) {
+            if (isHymns) return `Hymn ${c.num}: ${c.title}`;
+            if (isHandbook || /^(book|epitome|chapter)\b/i.test(c.title)) return c.title;
+            return `Chapter ${c.num}: ${c.title}`;
+          }
+          return isHymns ? `Hymn ${c.num}` : `Chapter ${c.num}`;
+        });
+        const chapterOriginalTitles = sortedChapters.map((c) => c.originalTitle);
+
+        books.push({
+          id: d.id,
+          docId: d.id,
+          title: typeof data.title === "string" && data.title ? data.title : d.id,
+          collection: colName,
+          category: typeof data.category === "string" && data.category ? data.category : colName,
+          slug: typeof data.slug === "string" ? data.slug : undefined,
+          number: Number(data.number ?? (Array.isArray(data.numbers) ? data.numbers[0] : 999)) || 999,
+          translator: typeof data.translator === "string" ? data.translator : "",
+          source: typeof data.source === "string" ? data.source : "",
+          license: typeof data.license === "string" ? data.license : "",
+          chapterCount: sortedChapters.length || 1,
+          chapterTitles,
+          chapterOriginalTitles
+        });
+      }
+    }
+
+    books.sort((a, b) => a.number - b.number || a.title.localeCompare(b.title));
+
+    if (books.length > 0) {
+      greekMythBooksMemoryCache = books;
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        try {
+          window.sessionStorage.setItem(GREEK_MYTH_BOOKS_CACHE_KEY, JSON.stringify(books));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+    }
+    return books;
+  } catch (err) {
+    const msg = `Failed to load Greek Mythology books: ${err instanceof Error ? err.message : String(err)}`;
+    greekMythLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return [];
+  }
+}
+
+/**
+ * Loads strictly ONE chapter of a Greek Mythology book and its `verses` subcollection.
+ * Path: Holy Scripture Books / Greek Mythology / {collection} / {docId} / chapters / chapter_{n} / verses / {v}
+ */
+export async function fetchGreekMythologyChapter(
+  collectionName: string,
+  bookDocId: string,
+  chapterNumber: number
+): Promise<any | null> {
+  const exactCol = String(collectionName || "").trim();
+  const exactDocId = String(bookDocId || "").trim();
+  const targetChNum = Number(chapterNumber);
+
+  if (!exactCol || !exactDocId || !Number.isFinite(targetChNum) || targetChNum < 1) {
+    const msg = `Invalid Greek Mythology request: collection="${collectionName}", docId="${bookDocId}", chapter="${chapterNumber}".`;
+    greekMythLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+
+  const cacheKey = `${exactCol}::${exactDocId}::${targetChNum}`;
+  if (greekMythChapterCache.has(cacheKey)) {
+    greekMythLastError = null;
+    return greekMythChapterCache.get(cacheKey)!;
+  }
+
+  greekMythLastError = null;
+  try {
+    // 1. Resolve book metadata (cached after first list fetch)
+    let bookMeta = greekMythBooksMemoryCache?.find(
+      (b) => b.collection === exactCol && b.docId === exactDocId
+    );
+    let bookData: Record<string, any> = {};
+    if (!bookMeta) {
+      const bookSnap = await getDoc(
+        doc(db, "Holy Scripture Books", "Greek Mythology", exactCol, exactDocId)
+      );
+      if (!bookSnap.exists()) {
+        const msg = `Greek Mythology book "${exactDocId}" was not found in "${exactCol}".`;
+        greekMythLastError = msg;
+        console.warn(`[Firestore] ${msg}`);
+        return null;
+      }
+      bookData = bookSnap.data() || {};
+    }
+
+    // 2. Read ONLY the single requested chapter document (chapter_{n})
+    const chDocRef = doc(
+      db,
+      "Holy Scripture Books",
+      "Greek Mythology",
+      exactCol,
+      exactDocId,
+      "chapters",
+      `chapter_${targetChNum}`
+    );
+    let chSnap = await getDoc(chDocRef);
+    let resolvedChRef = chDocRef;
+    if (!chSnap.exists()) {
+      // Fallback to bare numeric chapter ID just in case
+      const altRef = doc(
+        db,
+        "Holy Scripture Books",
+        "Greek Mythology",
+        exactCol,
+        exactDocId,
+        "chapters",
+        String(targetChNum)
+      );
+      const altSnap = await getDoc(altRef);
+      if (!altSnap.exists()) {
+        const msg = `Chapter ${targetChNum} of "${exactDocId}" was not found in Firestore.`;
+        greekMythLastError = msg;
+        console.warn(`[Firestore] ${msg}`);
+        return null;
+      }
+      chSnap = altSnap;
+      resolvedChRef = altRef;
+    }
+
+    const chData = chSnap.data() || {};
+    const resolvedChNum = Number(chData.chapter_number ?? chData.number ?? targetChNum);
+    const rawChTitle = typeof chData.title === "string" ? chData.title.trim() : "";
+    const rawChOrigTitle = typeof chData.original_title === "string" ? chData.original_title.trim() : "";
+    const isHymns = exactCol === "Hymns";
+    const isHandbook = exactCol === "Mythological Handbook";
+    const formattedChTitle = rawChTitle
+      ? isHymns
+        ? `Hymn ${resolvedChNum}: ${rawChTitle}`
+        : isHandbook || /^(book|epitome|chapter)\b/i.test(rawChTitle)
+        ? rawChTitle
+        : `Chapter ${resolvedChNum}: ${rawChTitle}`
+      : isHymns
+      ? `Hymn ${resolvedChNum}`
+      : `Chapter ${resolvedChNum}`;
+
+    // 3. Read ONLY this chapter's `verses` subcollection and sort numerically by `verse_number`
+    const versesSnap = await getDocs(collection(resolvedChRef, "verses"));
+    const sortedVerses = versesSnap.docs
+      .map((vd) => {
+        const vData = vd.data() || {};
+        const parsedNum = Number(vData.verse_number ?? vData.number ?? vd.id.replace(/\D/g, ""));
+        return {
+          number: Number.isFinite(parsedNum) ? parsedNum : 0,
+          line_number: vData.line_number !== undefined ? vData.line_number : undefined,
+          section: typeof vData.section === "string" && vData.section.trim() ? vData.section.trim() : undefined,
+          text: typeof vData.text === "string" ? vData.text : String(vData.text ?? ""),
+          translation: typeof vData.translation === "string" ? vData.translation : String(vData.translation ?? "")
+        };
+      })
+      .sort((a, b) => a.number - b.number);
+
+    const formattedVerses = sortedVerses.map((v) => ({
+      number: v.number,
+      line_number: v.line_number,
+      section: v.section,
+      originalText: v.text,
+      text: v.text,
+      translation: v.translation
+    }));
+
+    const title = bookMeta?.title || (typeof bookData.title === "string" ? bookData.title : exactDocId);
+    const translator = bookMeta?.translator || (typeof bookData.translator === "string" ? bookData.translator : "");
+    const source = bookMeta?.source || (typeof bookData.source === "string" ? bookData.source : "");
+    const license = bookMeta?.license || (typeof bookData.license === "string" ? bookData.license : "");
+    const chapterCount = bookMeta?.chapterCount || 1;
+    const chapterTitles = bookMeta?.chapterTitles || [];
+
+    const result = {
+      docId: exactDocId,
+      id: exactDocId,
+      bookTitle: title,
+      canonicalBook: title,
+      group: exactCol,
+      tradition: "Greek Mythology",
+      chapterCount,
+      chapterNumber: resolvedChNum,
+      chapterTitle: formattedChTitle,
+      chapterOriginalTitle: rawChOrigTitle || undefined,
+      chapterTitles: chapterTitles.length > 0 ? chapterTitles : undefined,
+      totalVerses: formattedVerses.length,
+      verses: formattedVerses,
+      introSummary: `${title} — ${formattedChTitle}${rawChOrigTitle ? ` (${rawChOrigTitle})` : ""} (${formattedVerses.length} ${exactCol === "Epics" ? (formattedVerses.length === 1 ? "block" : "blocks") : (formattedVerses.length === 1 ? "verse" : "verses")}).`,
+      commentary: [
+        translator ? `Translator: ${translator}` : "",
+        source ? `Source: ${source}` : "",
+        license ? `License: ${license}` : ""
+      ].filter(Boolean).join(" • "),
+      interfaithParallels: [],
+      language: "Ancient Greek & English",
+      script: "Greek",
+      translator,
+      translationAuthor: translator,
+      source,
+      license,
+      translationLicense: license,
+      greekText: true,
+      hasTranslation: true
+    };
+
+    greekMythChapterCache.set(cacheKey, result);
+    return result;
+  } catch (err) {
+    const msg = `Failed to load chapter ${targetChNum} of "${exactDocId}": ${err instanceof Error ? err.message : String(err)}`;
+    greekMythLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+}
+
 /**
  * Dynamic Firestore Scripture Loader
  * Supports both:
@@ -2807,6 +3492,23 @@ export async function fetchScriptureFromFirestore(
       return fetchJainChapter(jainGroup, exactDocId, chapter);
     }
     return null;
+  }
+
+  // Direct Sikhism Scripture & Nitnem loader route (uses exact docId)
+  const sk = options?.book?.sikhSource ?? options?.sikhSource;
+  if (sk?.docId) {
+    if (sk.kind === "nitnem") {
+      return fetchSikhNitnemPrayer(sk.docId);
+    }
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    return fetchSikhChapter(sk.docId, chapter);
+  }
+
+  // Direct Greek Mythology loader route (uses exact collection & docId)
+  const gm = options?.book?.greekSource ?? options?.greekSource;
+  if (gm?.collection && gm?.docId) {
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    return fetchGreekMythologyChapter(gm.collection, gm.docId, chapter);
   }
 
   // Direct Hebrew text loader route
@@ -2906,6 +3608,16 @@ async function _fetchScriptureFromFirestoreUncached(
     if (hs?.basePath && hs?.docId) { return await fetchHebrewChapter(hs.basePath, hs.docId, divisionNumber); }
     const jns = options?.book?.jainSource ?? options?.jainSource;
     if (jns?.docId) { return await fetchJainChapter(jns.group || options?.group || options?.book?.group || "", jns.docId, divisionNumber); }
+    const sk = options?.book?.sikhSource ?? options?.sikhSource;
+    if (sk?.docId) {
+      return sk.kind === "nitnem"
+        ? await fetchSikhNitnemPrayer(sk.docId)
+        : await fetchSikhChapter(sk.docId, divisionNumber);
+    }
+    const gm = options?.book?.greekSource ?? options?.greekSource;
+    if (gm?.collection && gm?.docId) {
+      return await fetchGreekMythologyChapter(gm.collection, gm.docId, divisionNumber);
+    }
     if (options?.book?.tradition === "Jainism" || options?.tradition === "Jainism" || options?.book?.religion === "jainism" || bookKey.startsWith("jainism_")) {
       const exactDocId = options?.book?.docId || options?.docId || options?.book?.title || options?.bookName || options?.canonicalBook || bookKey;
       return await fetchJainChapter(options?.group || options?.book?.group || "", exactDocId, divisionNumber);
@@ -5159,6 +5871,11 @@ export interface MasterCanonBook {
   docPath?: string;
   chapterCount?: number;
   canon?: string;
+  license?: string;
+  credit?: string;
+  docId?: string;
+  collection?: string;
+  textDirection?: string;
 }
 
 export interface CanonsControllerResult {
@@ -5176,19 +5893,22 @@ export interface CanonsControllerResult {
  */
 let masterCanonsCache: CanonsControllerResult | null = null;
 
+const MASTER_CANONS_CACHE_KEY = "master_canons_cache_v2";
+
 export const fetchMasterCanons = fetchMasterCanonsAndRoute;
 export async function fetchMasterCanonsAndRoute(): Promise<CanonsControllerResult> {
   if (masterCanonsCache && masterCanonsCache.allCanons.length > 0) {
     return masterCanonsCache;
   }
   try {
-    const sess = sessionStorage.getItem("master_canons_cache");
+    const sess = sessionStorage.getItem(MASTER_CANONS_CACHE_KEY);
     if (sess) {
       const parsed = JSON.parse(sess);
       const hasNewSubs = parsed?.allCanons?.some((c: any) => c.key === "dharmashastras" || c.key === "six_darshans");
       const hasJudaismAndPrayers = parsed?.allCanons?.some((c: any) => c.key === "judaism_tanakh" || c.religion === "judaism") &&
                                    parsed?.allCanons?.some((c: any) => c.religion === "prayers");
-      if (hasNewSubs && hasJudaismAndPrayers && parsed.allCanons.length > 0) {
+      const hasIslamQuran = parsed?.allCanons?.some((c: any) => c.religion === "islam" && c.key === "quran");
+      if (hasNewSubs && hasJudaismAndPrayers && hasIslamQuran && parsed.allCanons.length > 0) {
         masterCanonsCache = parsed;
         return masterCanonsCache;
       }
@@ -5199,7 +5919,8 @@ export async function fetchMasterCanonsAndRoute(): Promise<CanonsControllerResul
   if (result && result.allCanons && result.allCanons.length > 0) {
     masterCanonsCache = result;
     try {
-      sessionStorage.setItem("master_canons_cache", JSON.stringify(result));
+      sessionStorage.removeItem("master_canons_cache");
+      sessionStorage.setItem(MASTER_CANONS_CACHE_KEY, JSON.stringify(result));
     } catch (e) {}
   }
   return result;
@@ -5313,7 +6034,12 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
       rawDocData: data,
       docPath: pathContext || `books/${docId}`,
       canon: detectedCanon,
-      chapterCount: data.chapterCount || data.chaptersCount || (canonKey === "bible_protestant" ? 1189 : canonKey === "bible_catholic" ? 1334 : canonKey === "bible_orthodox" ? 1380 : undefined)
+      chapterCount: data.chapterCount || data.chaptersCount || (canonKey === "bible_protestant" ? 1189 : canonKey === "bible_catholic" ? 1334 : canonKey === "bible_orthodox" ? 1380 : undefined),
+      license: data.license || undefined,
+      credit: data.credit || undefined,
+      docId: data.docId || undefined,
+      collection: data.collection || undefined,
+      textDirection: data.textDirection || undefined
     };
 
     allCanonsMap.set(docId, canonBook);
@@ -5833,6 +6559,40 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
     }
   } catch (jErr) {
     console.warn("Notice: Could not register Jainism canons in Master Registry:", jErr);
+  }
+
+  // Register Islam books dynamically in Master Registry from ISLAM_DYNAMIC_BOOKS
+  try {
+    const { ISLAM_DYNAMIC_BOOKS, loadIslamRegistry } = await import("./data/islamRegistry");
+    const islamBooks = ISLAM_DYNAMIC_BOOKS.length > 0
+      ? ISLAM_DYNAMIC_BOOKS
+      : await loadIslamRegistry();
+
+    for (const b of islamBooks) {
+      const entryId = b.docId || b.key;
+      const alreadyExists =
+        allCanonsMap.has(entryId) ||
+        Array.from(allCanonsMap.values()).some(mc => mc.religion === "islam" && mc.key === b.key);
+      if (alreadyExists) continue;
+
+      processDoc(entryId, {
+        title: b.title,
+        book_title: b.title,
+        religion: "islam",
+        hierarchy_type: "chapters",
+        key: b.key,
+        description: b.description,
+        language: b.textDirection === "ltr" ? "English" : "Arabic",
+        chapterCount: b.divisionsCount,
+        license: b.license || "",
+        credit: b.credit || "",
+        docId: b.docId || entryId,
+        collection: b.collection || "",
+        textDirection: b.textDirection || "rtl"
+      }, b.hebrewSource ? `${b.hebrewSource.basePath.join("/")}/${b.hebrewSource.docId}` : undefined, "Islam");
+    }
+  } catch (iErr) {
+    console.warn("Notice: Could not register Islam canons in Master Registry:", iErr);
   }
 
   const allCanons = Array.from(allCanonsMap.values());

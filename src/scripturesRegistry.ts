@@ -55,6 +55,7 @@ export const RELIGION_LABELS: Record<string, string> = {
   buddhism: "Buddhism",
   jainism: "Jainism",
   sikhism: "Sikhism",
+  greek_mythology: "Greek Mythology",
   mythology: "Mythology & Lore",
   history: "Historical Epics & Lore",
   space: "Cosmic & Space Chronicles",
@@ -104,6 +105,12 @@ export const RELIGION_COLORS: Record<string, { bg: string; text: string; border:
     text: "text-yellow-950",
     border: "border-yellow-200",
     accent: "bg-yellow-600 text-white hover:bg-yellow-700",
+  },
+  greek_mythology: {
+    bg: "bg-sky-900/20",
+    text: "text-sky-300",
+    border: "border-sky-500/20",
+    accent: "bg-sky-500 text-black hover:bg-sky-400",
   },
   mythology: {
     bg: "bg-violet-900/20",
@@ -1359,12 +1366,20 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
   // --- SIKHISM ---
   {
     key: "guru_granth",
+    docId: "Sri Guru Granth Sahib (ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ)",
     title: "Sri Guru Granth Sahib",
     originalTitle: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ",
     religion: "sikhism",
+    tradition: "Sikhism",
+    language: "Punjabi (Gurmukhi)",
     description: "The supreme, eternal living Guru of Sikhism. It contains a collection of poetic divine praises (Gurbani) composed by Sikh Gurus and multi-faith saints of medieval India (including Hindu Bhagats and Muslim Sufis), promoting extreme monotheism, dignity, and interfaith oneness.",
     divisionsName: "Ang (Page)",
     divisionsCount: 1430,
+    sikhSource: {
+      kind: "scripture",
+      docId: "Sri Guru Granth Sahib (ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ)",
+      totalChapters: 1430
+    },
     featuredPortions: [
       { name: "Ang 1: Japji Sahib (Universal Truth)", reference: "1", topicMessage: "The foundational composition of Guru Nanak declaring the One Uncreated Reality (Ik Onkar), truthfulness, and direct communion." },
       { name: "Ang 8: So Dar (The Divine Gate)", reference: "8", topicMessage: "Opening evening chants describing the cosmic gateway where all creation sings praises to the Creator." },
@@ -1407,12 +1422,20 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
   },
   {
     key: "dasam_granth",
+    docId: "The Dasam Granth (ਦਸਮ ਗ੍ਰੰਥ)",
     title: "The Dasam Granth",
     originalTitle: "ਦਸਮ ਗ੍ਰੰਥ",
     religion: "sikhism",
+    tradition: "Sikhism",
+    language: "Punjabi (Gurmukhi)",
     description: "A sacred scripture containing compositions attributed to the tenth Sikh Guru, Guru Gobind Singh, embodying warrior spirit, praise, and moral grit.",
     divisionsName: "Ang (Page)",
     divisionsCount: 1428,
+    sikhSource: {
+      kind: "scripture",
+      docId: "The Dasam Granth (ਦਸਮ ਗ੍ਰੰਥ)",
+      totalChapters: 1428
+    },
     featuredPortions: [
       { name: "Jaap Sahib (Ang 1–10)", reference: "1", topicMessage: "A magnificent catalog of 950 non-anthropomorphic names of the formless, limitless Divine." },
       { name: "Akal Ustat (Ang 11–38)", reference: "11", topicMessage: "Praise of the Immortal Creator, declaring that all humanity is of the same single caste." },
@@ -1433,12 +1456,20 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
   },
   {
     key: "varan_bhai_gurdas",
+    docId: "Varan Bhai Gurdas (ਵਾਰਾਂ ਭਾਈ ਗੁਰਦਾਸ)",
     title: "Varan Bhai Gurdas",
     originalTitle: "ਵਾਰਾਂ ਭਾਈ ਗੁਰਦਾਸ",
     religion: "sikhism",
-    description: "A highly revered collection of forty ballads written by Bhai Gurdas, serving as an essential key to understanding Guru Granth Sahib philosophy.",
+    tradition: "Sikhism",
+    language: "Punjabi (Gurmukhi)",
+    description: "A highly revered collection of ballads written by Bhai Gurdas, serving as an essential key to understanding Guru Granth Sahib philosophy.",
     divisionsName: "Vaar (Ballad)",
-    divisionsCount: 40,
+    divisionsCount: 41,
+    sikhSource: {
+      kind: "scripture",
+      docId: "Varan Bhai Gurdas (ਵਾਰਾਂ ਭਾਈ ਗੁਰਦਾਸ)",
+      totalChapters: 41
+    },
     featuredPortions: [
       { name: "Vaar 1: Creation and Descent of Guru Nanak", reference: "1", topicMessage: "Describes the dark moral confusion of the medieval world and the spiritual light brought by Guru Nanak." },
       { name: "Vaar 2: True Guru is the True King", reference: "2", topicMessage: "Praises the divine mandate of the Gurus, establishing spiritual leadership based on truth and love." },
@@ -1483,6 +1514,28 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     ],
     imageUrl: "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=600&q=80",
     imageCaption: "Morning light shining through arched pillars, symbolizing spiritual illumination."
+  },
+  {
+    key: "kabit_savaiye_bhai_gurdas",
+    docId: "Kabit Savaiye Bhai Gurdas (ਕਬਿੱਤ ਸਵੱਯੇ)",
+    title: "Kabit Savaiye Bhai Gurdas",
+    originalTitle: "ਕਬਿੱਤ ਸਵੱਯੇ",
+    religion: "sikhism",
+    tradition: "Sikhism",
+    language: "Punjabi (Gurmukhi)",
+    description: "Six hundred and seventy-five devotional Kabits and Savaiyas composed by Bhai Gurdas Ji in classical poetic meter, illuminating Sikh philosophy, humility, and devotion to the Guru.",
+    divisionsName: "Kabit",
+    divisionsCount: 675,
+    sikhSource: {
+      kind: "scripture",
+      docId: "Kabit Savaiye Bhai Gurdas (ਕਬਿੱਤ ਸਵੱਯੇ)",
+      totalChapters: 675
+    },
+    featuredPortions: [
+      { name: "Kabit 1: Invocation & Praise of the True Guru", reference: "1", topicMessage: "Opening invocation honoring the One Supreme Creator and the grace of the True Guru." }
+    ],
+    imageUrl: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=600&q=80",
+    imageCaption: "Timeless sacred manuscripts preserving the devotional poetry of Bhai Gurdas Ji."
   },
 
   // --- OTHER FAITHS ---
@@ -1544,66 +1597,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     ],
     imageUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80",
     imageCaption: "A replica Viking longship carving through mist-filled fjords under cold Nordic skies."
-  },
-  {
-    key: "hesiod_theogony",
-    title: "Greek: Hesiod's Theogony",
-    originalTitle: "Θεογονία",
-    religion: "mythology",
-    description: "Hesiod's classic Greek poem describing the origins and genealogies of the gods, titans, and the creation of the cosmos.",
-    divisionsName: "Part",
-    divisionsCount: 5,
-    featuredPortions: [
-      { name: "Creation of Cosmos", reference: "1", topicMessage: "How Chaos emerged first, followed by Gaia (Earth) and Uranus (Sky)." },
-      { name: "Battle of Titans (Titanomachy)", reference: "4", topicMessage: "The epic clash between the Olympian gods led by Zeus and the ancient Titans." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1564399579883-451a5d44ff08?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Statue of Zeus holding lightning, standing proudly against white marble columns."
-  },
-  {
-    key: "hesiod_works_days",
-    title: "Greek: Works and Days",
-    originalTitle: "Ἔργα καὶ Ἡμέραι",
-    religion: "mythology",
-    description: "A didactic poem by Hesiod offering wisdom, moral advice, agricultural instruction, and the classic myth of Pandora and the Five Ages of Man.",
-    divisionsName: "Section",
-    divisionsCount: 3,
-    featuredPortions: [
-      { name: "Myth of Pandora", reference: "1", topicMessage: "The opening of the forbidden box, releasing struggles into the world but leaving Hope behind." },
-      { name: "The Five Ages of Man", reference: "2", topicMessage: "The spiritual decline of humanity from the Golden Age to the Iron Age." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Golden fields of wheat at dawn, symbolizing honest labor and the agricultural cycle."
-  },
-  {
-    key: "homeric_hymns",
-    title: "Greek: The Homeric Hymns",
-    originalTitle: "Ὁμηρικοὶ Ὕμνοι",
-    religion: "mythology",
-    description: "A collection of thirty-three ancient anonymous Greek hymns celebrating individual Olympian deities, written in the epic style of Homer.",
-    divisionsName: "Hymn",
-    divisionsCount: 33,
-    featuredPortions: [
-      { name: "Hymn to Demeter", reference: "2", topicMessage: "The emotional search of Demeter for Persephone, establishing the Eleusinian Mysteries." },
-      { name: "Hymn to Apollo", reference: "3", topicMessage: "The birth of Apollo on Delos and the founding of his prophetic oracle at Delphi." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "An ancient sunlit amphitheater overlooking the Mediterranean Sea, dedicated to divine music and drama."
-  },
-  {
-    key: "the_odyssey",
-    title: "The Odyssey",
-    originalTitle: "Ὀδύσσεια",
-    religion: "mythology",
-    description: "Homer's epic mythological poem following the ten-year journey of Odysseus, king of Ithaca, as he strives to return home after the Trojan War. Highlights cunning character (metis), hospitality (xenia), and encounters with gods, cyclopes, and sorceresses.",
-    divisionsName: "Book",
-    divisionsCount: 24,
-    featuredPortions: [
-      { name: "Book 9: The Cyclops Cave", reference: "9", topicMessage: "Odysseus uses his brilliant resourcefulness and cunning to outwit the giant Polyphemus." },
-      { name: "Book 12: Scylla, Charybdis, and Sirens", reference: "12", topicMessage: "Facing the enchanting song of the Sirens and navigating deadly mythological monsters." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Glistening canvas sails guiding a classic ship across deep blue Hellenic seas, capturing Odysseus's fated wanderings."
   },
   {
     key: "shahnameh",
@@ -1810,21 +1803,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     ],
     imageUrl: "https://images.unsplash.com/photo-1608988220025-a74ef43d463e?auto=format&fit=crop&w=600&q=80",
     imageCaption: "Sacred stone reliefs and ancient clay brick gates of Mesopotamia (Uruk), evoking King Gilgamesh's epic search for the secret of life."
-  },
-  {
-    key: "homers_iliad",
-    title: "The Iliad",
-    originalTitle: "Ἰλιάς",
-    religion: "history",
-    description: "Homer's ultimate epic poem detailing the final weeks of the Trojan War. It explores the themes of pride, honor, wrath (primarily Achilles' rage), divine intervention, and the heavy moral price of martial glory.",
-    divisionsName: "Book",
-    divisionsCount: 24,
-    featuredPortions: [
-      { name: "Book 1: The Wrath of Achilles", reference: "1", topicMessage: "Agamemnon insults Achilles' honor, prompting him to withdraw his forces, turning the tide of the war." },
-      { name: "Book 24: Achilles and Priam", reference: "24", topicMessage: "King Priam begs Achilles for the body of his slain son Hector, a beautiful summit of shared human grief." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1531572753726-0fd02dd4245c?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "An ancient classical Greek bronze armour detail, representing the peerless warrior Achilles and his heroic wrath under the walls of Troy."
   },
   {
     key: "journey_west",
