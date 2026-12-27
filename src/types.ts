@@ -81,6 +81,7 @@ export interface ScriptureBook {
     translator?: string;
     source?: string;
     license?: string;
+    alignment?: string;
     slug?: string;
     number?: number;
   };
@@ -101,8 +102,10 @@ export interface ScriptureBook {
     translator?: string;
     source?: string;
     license?: string;
+    coverage?: string;
     slug?: string;
     number?: number;
+    chapterGroupLabel?: "Part" | "Group";
     chapterGroups?: { number: number; title: string; group: string }[];
   };
   collection?: string;
@@ -239,11 +242,14 @@ export interface ScriptureReading {
   sikhTime?: string;
   totalVerses?: number;
   greekText?: boolean;
+  alignment?: string;
   mesopotamianText?: boolean;
   norseText?: boolean;
   chapterGroup?: string;
+  chapterGroupLabel?: "Part" | "Group";
   chapterGroups?: { number: number; title: string; group: string }[];
   chapterOriginalTitle?: string;
+  coverage?: string;
   intro?: string;
   intro_footnotes?: (string | { n?: string | number; page?: string | number; text: string })[];
   epilogue?: string;

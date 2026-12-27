@@ -1569,21 +1569,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     imageCaption: "A majestic, misty mountain forest river flowing gently around boulders, tracing the classic Taoist virtue of effortless action (Wu Wei)."
   },
   {
-    key: "prose_edda",
-    title: "The Prose Edda",
-    originalTitle: "Snorra Edda",
-    religion: "mythology",
-    description: "The primary source of Norse mythology and poetics, written by Icelandic scholar Snorri Sturluson in the 13th century, featuring tales of Odin, Thor, Loki, and Ragnarok.",
-    divisionsName: "Section",
-    divisionsCount: 4,
-    featuredPortions: [
-      { name: "Gylfaginning (The Beguiling of Gylfi)", reference: "1", topicMessage: "A fascinating narrative outlining the creation, geography, and destruction of the Norse cosmos." },
-      { name: "Skáldskaparmál (The Language of Poetry)", reference: "2", topicMessage: "A dialogue between the god of the sea, Ægir, and Bragi, the god of poetry, on mythological metaphors." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A rustic medieval drinking horn resting on weathered slate, evoking the halls of Valhalla and poetic feasts."
-  },
-  {
     key: "heimskringla",
     title: "Heimskringla",
     originalTitle: "Heimskringla",

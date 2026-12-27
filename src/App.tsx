@@ -4758,13 +4758,6 @@ const getDasamGranthAngLabel = (n: number): string => {
   return `Ang (Page) ${n}`;
 };
 
-const PROSE_EDDA_SECTIONS = [
-  "Section 1: Formáli (The Prologue)",
-  "Section 2: Gylfaginning (The Beguiling of Gylfi)",
-  "Section 3: Skáldskaparmál (The Language of Poetry)",
-  "Section 4: Háttatal (The List of Meters)"
-];
-
 const HEIMSKRINGLA_SAGAS = [
   "Saga 1: Ynglinga saga (Saga of the Ynglings)",
   "Saga 2: Hálfdanar saga svarta (Halfdan the Black's Saga)",
@@ -5265,8 +5258,6 @@ const getOptionLabel = (book: any, n: number) => {
     label = getGuruGranthAngLabel(n);
   } else if (pk === "dasam_granth") {
     label = getDasamGranthAngLabel(n);
-  } else if (pk === "prose_edda") {
-    label = PROSE_EDDA_SECTIONS[n - 1] || `Section ${n}`;
   } else if (pk === "heimskringla") {
     label = HEIMSKRINGLA_SAGAS[n - 1] || `Saga ${n}`;
   } else if (pk === "gesta_danorum") {
@@ -10951,8 +10942,15 @@ export default function App() {
           (Array.isArray(loadedData.verses) && loadedData.verses.length > 0 && loadedData.verses[0].page === undefined)
         );
         const hasStaleSikhCache = Boolean((book as any).sikhSource) && !loadedData.sikhText;
-        const hasStaleGreekCache = Boolean((book as any).greekSource) && !loadedData.greekText;
-        const hasStaleNorseCache = Boolean((book as any).norseSource) && !loadedData.norseText;
+        const hasStaleGreekCache = Boolean((book as any).greekSource) && (
+          !loadedData.greekText ||
+          (Boolean((book as any).greekSource?.alignment) && !loadedData.alignment)
+        );
+        const hasStaleNorseCache = Boolean((book as any).norseSource) && (
+          !loadedData.norseText ||
+          (Boolean((book as any).norseSource?.coverage) && !loadedData.coverage) ||
+          ((book as any).norseSource?.chapterGroupLabel && !loadedData.chapterGroupLabel)
+        );
         if (!hasStaleSanskritCache && !hasStaleSikhCache && !hasStaleGreekCache && !hasStaleNorseCache) {
           console.log(`[Offline Cache] Hit: Loaded cached portlet for ${cacheKey}`);
           if (!loadedData.synchronizedAt) {
@@ -11112,10 +11110,13 @@ export default function App() {
           sikhTime: dbData.sikhTime || (book as any).sikhSource?.time,
           totalVerses: dbData.totalVerses,
           greekText: dbData.greekText || Boolean((book as any).greekSource),
+          alignment: dbData.alignment || (book as any).greekSource?.alignment,
           mesopotamianText: dbData.mesopotamianText || Boolean((book as any).mesopotamianSource),
           norseText: dbData.norseText || Boolean((book as any).norseSource),
           chapterGroup: dbData.chapterGroup,
+          chapterGroupLabel: dbData.chapterGroupLabel || (book as any).norseSource?.chapterGroupLabel,
           chapterGroups: dbData.chapterGroups || (book as any).norseSource?.chapterGroups,
+          coverage: dbData.coverage || (book as any).norseSource?.coverage,
           chapterOriginalTitle: dbData.chapterOriginalTitle,
           hasTranslation: dbData.hasTranslation,
           translationAuthor: dbData.translationAuthor || dbData.translator,
@@ -15700,8 +15701,14 @@ export default function App() {
                               </div>
                               {readingData.totalVerses !== undefined && (
                                 <div>
-                                  <span className="text-slate-500 uppercase text-[9px] block">Verses:</span>
+                                  <span className="text-slate-500 uppercase text-[9px] block">{readingData.group === "Epics" ? "Blocks:" : "Verses:"}</span>
                                   <span className="text-slate-200">{readingData.totalVerses}</span>
+                                </div>
+                              )}
+                              {readingData.alignment && (
+                                <div className="sm:col-span-2 lg:col-span-3 pt-1.5 border-t border-white/5">
+                                  <span className="text-slate-500 uppercase text-[9px] block">Alignment:</span>
+                                  <span className="text-amber-200/95">{readingData.alignment}</span>
                                 </div>
                               )}
                             </>
@@ -15766,7 +15773,7 @@ export default function App() {
                               </div>
                               {readingData.chapterGroup && (
                                 <div>
-                                  <span className="text-slate-500 uppercase text-[9px] block">Group:</span>
+                                  <span className="text-slate-500 uppercase text-[9px] block">{readingData.chapterGroupLabel || "Group"}:</span>
                                   <span className="text-slate-200">{readingData.chapterGroup}</span>
                                 </div>
                               )}
@@ -15778,6 +15785,12 @@ export default function App() {
                                 <div>
                                   <span className="text-slate-500 uppercase text-[9px] block">Entries:</span>
                                   <span className="text-slate-200">{readingData.totalVerses}</span>
+                                </div>
+                              )}
+                              {readingData.coverage && (
+                                <div className="sm:col-span-2 lg:col-span-3 pt-1.5 border-t border-white/5">
+                                  <span className="text-slate-500 uppercase text-[9px] block">Coverage:</span>
+                                  <span className="text-amber-200/95">{readingData.coverage}</span>
                                 </div>
                               )}
                             </>
@@ -16178,7 +16191,7 @@ export default function App() {
                                       {readingData?.greekText && readingData?.group === "Epics"
                                         ? "Block"
                                         : readingData?.norseText
-                                        ? (v.stanza ? `Stanza ${v.stanza}` : v.type === "prose" ? "Prose" : "Entry")
+                                        ? (v.stanza ? `Stanza ${v.stanza}` : v.type === "verse" ? "Verse" : v.type === "prose" ? "Prose" : "Entry")
                                         : "Verse"} {readingData?.norseText && v.stanza ? "" : (readingData?.jainText && v.ref ? v.ref : v.number)}
                                     </span>
                                   )}
@@ -16785,76 +16798,116 @@ export default function App() {
                                 </div>
                               ) : readingData?.norseText ? (
                                 <div className="space-y-3 pt-2">
-                                  {(v.stanza || v.section || v.type === "prose") && (
-                                    <div className="flex flex-wrap items-center gap-2 pb-1.5 border-b border-indigo-500/15 text-[10px] font-mono">
-                                      {v.stanza && (
-                                        <span className="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 font-semibold">
-                                          Stanza {v.stanza}
-                                        </span>
-                                      )}
-                                      {!v.stanza && v.type === "prose" && (
-                                        <span className="px-2 py-0.5 rounded bg-slate-500/15 border border-slate-400/30 text-slate-200 font-semibold uppercase tracking-wider text-[9px]">
-                                          Prose
-                                        </span>
-                                      )}
-                                      {v.section && (
-                                        <span className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-amber-200 font-serif text-[11px]">
-                                          {v.section}
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
-                                  <div className={(isDistractionFree || readingLayoutMode === "single-column") ? "space-y-4" : "grid grid-cols-1 md:grid-cols-2 gap-6"}>
-                                    {/* Old Norse original text */}
-                                    <div className="space-y-2 border-b md:border-b-0 md:border-r border-white/5 pb-4 md:pb-0 md:pr-6">
-                                      <div className="text-[10px] font-mono uppercase tracking-widest text-indigo-400/85 pb-1 border-b border-white/[0.04]">
-                                        Old Norse
-                                      </div>
-                                      <div
-                                        style={{
-                                          fontSize: `${(scriptureFontSize || 16) * 1.02}px`,
-                                          lineHeight: "1.9"
-                                        }}
-                                        className="font-serif text-indigo-100 whitespace-pre-line select-text"
-                                        onMouseUp={handleTextSelection}
-                                      >
-                                        {highlightText(v.text ?? v.originalText ?? "", readerSearchQuery)}
-                                      </div>
-                                    </div>
-
-                                    {/* English translation */}
-                                    <div className="space-y-2">
-                                      <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/75 pb-1 border-b border-white/[0.04] flex items-center justify-between gap-2">
-                                        <span>English Translation</span>
-                                        {readingData.translator && (
-                                          <span className="text-[9px] text-slate-400 font-sans truncate max-w-[200px]">
-                                            {readingData.translator}
-                                          </span>
+                                  {(() => {
+                                    const hasOriginal = Boolean((v.text ?? v.originalText ?? "").trim());
+                                    const isPoetry = v.type === "verse";
+                                    return (
+                                      <>
+                                        {(v.stanza || v.section || v.type === "prose" || isPoetry) && (
+                                          <div className="flex flex-wrap items-center gap-2 pb-1.5 border-b border-indigo-500/15 text-[10px] font-mono">
+                                            {v.stanza && (
+                                              <span className="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 font-semibold">
+                                                Stanza {v.stanza}
+                                              </span>
+                                            )}
+                                            {!v.stanza && isPoetry && (
+                                              <span className="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 font-semibold uppercase tracking-wider text-[9px]">
+                                                Verse
+                                              </span>
+                                            )}
+                                            {!v.stanza && v.type === "prose" && (
+                                              <span className="px-2 py-0.5 rounded bg-slate-500/15 border border-slate-400/30 text-slate-200 font-semibold uppercase tracking-wider text-[9px]">
+                                                Prose
+                                              </span>
+                                            )}
+                                            {v.section && (
+                                              <span className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-amber-200 font-serif text-[11px]">
+                                                {v.section}
+                                              </span>
+                                            )}
+                                          </div>
                                         )}
-                                      </div>
-                                      <div
-                                        style={{
-                                          fontSize: `${scriptureFontSize || 16}px`,
-                                          lineHeight: "1.85"
-                                        }}
-                                        className="font-serif text-slate-100 whitespace-pre-line select-text"
-                                        onMouseUp={handleTextSelection}
-                                      >
-                                        {highlightText(v.translation ?? "", readerSearchQuery)}
-                                      </div>
-                                    </div>
-                                  </div>
-                                  {v.note && (
-                                    <details className="rounded-xl border border-indigo-500/20 bg-white/[0.015] text-xs overflow-hidden group/nnote" onClick={(e) => e.stopPropagation()}>
-                                      <summary className="flex items-center justify-between px-3 py-2 cursor-pointer font-mono text-[10px] uppercase tracking-wider text-indigo-300/90 hover:text-indigo-200 select-none hover:bg-indigo-500/[0.06] transition-colors">
-                                        <span className="font-bold">Note</span>
-                                        <ChevronDown className="w-3.5 h-3.5 transition-transform group-open/nnote:rotate-180 text-indigo-300/80" />
-                                      </summary>
-                                      <div className="px-3.5 py-3 border-t border-white/5 text-slate-300 font-serif leading-relaxed whitespace-pre-line text-xs">
-                                        {v.note}
-                                      </div>
-                                    </details>
-                                  )}
+                                        {hasOriginal ? (
+                                          <div className={(isDistractionFree || readingLayoutMode === "single-column") ? "space-y-4" : "grid grid-cols-1 md:grid-cols-2 gap-6"}>
+                                            {/* Old Norse original text */}
+                                            <div className="space-y-2 border-b md:border-b-0 md:border-r border-white/5 pb-4 md:pb-0 md:pr-6">
+                                              <div className="text-[10px] font-mono uppercase tracking-widest text-indigo-400/85 pb-1 border-b border-white/[0.04]">
+                                                Old Norse
+                                              </div>
+                                              <div
+                                                style={{
+                                                  fontSize: `${(scriptureFontSize || 16) * 1.02}px`,
+                                                  lineHeight: "1.9"
+                                                }}
+                                                className="font-serif text-indigo-100 whitespace-pre-line select-text"
+                                                onMouseUp={handleTextSelection}
+                                              >
+                                                {highlightText(v.text ?? v.originalText ?? "", readerSearchQuery)}
+                                              </div>
+                                            </div>
+
+                                            {/* English translation */}
+                                            <div className="space-y-2">
+                                              <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/75 pb-1 border-b border-white/[0.04] flex items-center justify-between gap-2">
+                                                <span>English Translation</span>
+                                                {readingData.translator && (
+                                                  <span className="text-[9px] text-slate-400 font-sans truncate max-w-[200px]">
+                                                    {readingData.translator}
+                                                  </span>
+                                                )}
+                                              </div>
+                                              <div
+                                                style={{
+                                                  fontSize: `${scriptureFontSize || 16}px`,
+                                                  lineHeight: "1.85"
+                                                }}
+                                                className={`font-serif text-slate-100 whitespace-pre-line select-text ${isPoetry ? "pl-4 border-l-2 border-indigo-400/50 italic" : ""}`}
+                                                onMouseUp={handleTextSelection}
+                                              >
+                                                {highlightText(v.translation ?? "", readerSearchQuery)}
+                                              </div>
+                                            </div>
+                                          </div>
+                                        ) : (
+                                          <div className="space-y-2">
+                                            <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/75 pb-1 border-b border-white/[0.04] flex items-center justify-between gap-2">
+                                              <span>English Translation</span>
+                                              {readingData.translator && (
+                                                <span className="text-[9px] text-slate-400 font-sans truncate max-w-[240px]">
+                                                  {readingData.translator}
+                                                </span>
+                                              )}
+                                            </div>
+                                            <div
+                                              style={{
+                                                fontSize: `${scriptureFontSize || 16}px`,
+                                                lineHeight: isPoetry ? "1.95" : "1.85"
+                                              }}
+                                              className={
+                                                isPoetry
+                                                  ? "font-serif italic text-indigo-100 whitespace-pre-line select-text pl-5 py-3 pr-4 border-l-2 border-indigo-400/60 bg-indigo-500/[0.05] rounded-r-xl max-w-2xl"
+                                                  : "font-serif text-slate-100 whitespace-pre-line select-text"
+                                              }
+                                              onMouseUp={handleTextSelection}
+                                            >
+                                              {highlightText(v.translation ?? "", readerSearchQuery)}
+                                            </div>
+                                          </div>
+                                        )}
+                                        {v.note && (
+                                          <details className="rounded-xl border border-indigo-500/20 bg-white/[0.015] text-xs overflow-hidden group/nnote" onClick={(e) => e.stopPropagation()}>
+                                            <summary className="flex items-center justify-between px-3 py-2 cursor-pointer font-mono text-[10px] uppercase tracking-wider text-indigo-300/90 hover:text-indigo-200 select-none hover:bg-indigo-500/[0.06] transition-colors">
+                                              <span className="font-bold">Note</span>
+                                              <ChevronDown className="w-3.5 h-3.5 transition-transform group-open/nnote:rotate-180 text-indigo-300/80" />
+                                            </summary>
+                                            <div className="px-3.5 py-3 border-t border-white/5 text-slate-300 font-serif leading-relaxed whitespace-pre-line text-xs">
+                                              {v.note}
+                                            </div>
+                                          </details>
+                                        )}
+                                      </>
+                                    );
+                                  })()}
                                 </div>
                               ) : readingData?.sikhText ? (
                                 <div className="space-y-2.5 pt-2">

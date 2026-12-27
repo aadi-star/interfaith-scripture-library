@@ -257,10 +257,20 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
         url: "https://images.unsplash.com/photo-1608988220025-a74ef43d463e?auto=format&fit=crop&w=600&q=80",
         caption: "Ancestral runestones and cold high cliffs under starlight, evoking the Old Norse mythological and heroic poems of the Poetic Edda."
       };
+    case "norse_myth_prose-edda":
+      return {
+        url: "https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80",
+        caption: "A rustic medieval drinking horn resting on weathered slate, evoking the halls of Valhalla and poetic lore of the Prose Edda."
+      };
     case "greek_myth_odyssey":
       return {
         url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80",
         caption: "Glistening canvas sails guiding a classic ship across deep blue Hellenic seas."
+      };
+    case "greek_myth_argonautica":
+      return {
+        url: "https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=600&q=80",
+        caption: "Deep Aegean waters evoking the voyage of Jason and the Argonauts in quest of the Golden Fleece."
       };
     case "greek_myth_theogony":
       return {
@@ -757,6 +767,7 @@ export default function ScriptureBrowser({
               translator: b.translator,
               source: b.source,
               license: b.license,
+              alignment: b.alignment,
               slug: b.slug,
               number: b.number
             },
@@ -845,41 +856,50 @@ export default function ScriptureBrowser({
       try {
         const raw = await fetchNorseMythologyBooks();
         if (!isMounted || !raw) return;
-        const mapped: ScriptureBook[] = raw.map((b: NorseMythologyBookMeta) => ({
-          key: `norse_myth_${b.slug || b.docId}`,
-          docId: b.docId,
-          slug: b.slug,
-          title: b.title,
-          originalTitle: "",
-          religion: "norse_mythology" as ReligionType,
-          faith: "Norse Mythology",
-          tradition: "Norse Mythology",
-          language: "Old Norse & English",
-          collection: b.collection,
-          group: b.collection,
-          order: Number(b.number) || 999,
-          description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? "poem" : "poems"} in Old Norse with English translation, grouped by mythological and heroic cycles.`,
-          divisionsName: "Poem",
-          divisionsCount: b.chapterCount,
-          chapterCount: b.chapterCount,
-          divisionLabels: b.chapterTitles,
-          translator: b.translator,
-          credit: b.source,
-          license: b.license,
-          sourceVersion: b.source,
-          norseSource: {
-            collection: b.collection,
+        const mapped: ScriptureBook[] = raw.map((b: NorseMythologyBookMeta) => {
+          const isPartGrouped = b.chapterGroupLabel === "Part";
+          const unitSingular = isPartGrouped ? "chapter" : "poem";
+          const unitPlural = isPartGrouped ? "chapters" : "poems";
+          return {
+            key: `norse_myth_${b.slug || b.docId}`,
             docId: b.docId,
-            chapterCount: b.chapterCount,
-            translator: b.translator,
-            source: b.source,
-            license: b.license,
             slug: b.slug,
-            number: b.number,
-            chapterGroups: b.chapterGroups
-          },
-          featuredPortions: []
-        }));
+            title: b.title,
+            originalTitle: "",
+            religion: "norse_mythology" as ReligionType,
+            faith: "Norse Mythology",
+            tradition: "Norse Mythology",
+            language: isPartGrouped ? "English" : "Old Norse & English",
+            collection: b.collection,
+            group: b.collection,
+            order: Number(b.number) || 999,
+            description: isPartGrouped
+              ? `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? unitSingular : unitPlural} in English translation, grouped by part.`
+              : `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? unitSingular : unitPlural} in Old Norse with English translation, grouped by mythological and heroic cycles.`,
+            divisionsName: isPartGrouped ? "Chapter" : "Poem",
+            divisionsCount: b.chapterCount,
+            chapterCount: b.chapterCount,
+            divisionLabels: b.chapterTitles,
+            translator: b.translator,
+            credit: b.source,
+            license: b.license,
+            sourceVersion: b.source,
+            norseSource: {
+              collection: b.collection,
+              docId: b.docId,
+              chapterCount: b.chapterCount,
+              translator: b.translator,
+              source: b.source,
+              license: b.license,
+              coverage: b.coverage,
+              slug: b.slug,
+              number: b.number,
+              chapterGroupLabel: b.chapterGroupLabel,
+              chapterGroups: b.chapterGroups
+            },
+            featuredPortions: []
+          };
+        });
         setNorseMythologyBooks(mapped);
       } catch (err) {
         console.warn("Notice: Could not load Norse Mythology books from Firestore:", err);
@@ -2634,7 +2654,7 @@ export default function ScriptureBrowser({
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-serif">
                     {book.description}
                   </p>
-                  {book.religion === "greek_mythology" && (book.translator || book.credit || book.license) && (
+                  {book.religion === "greek_mythology" && (book.translator || book.credit || book.license || book.greekSource?.alignment) && (
                     <div className="pt-2 border-t border-white/5 space-y-1 text-[11px] font-mono text-slate-300">
                       {book.translator && (
                         <div>
@@ -2652,6 +2672,12 @@ export default function ScriptureBrowser({
                         <div>
                           <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
                           <span className="text-sky-300">{book.license}</span>
+                        </div>
+                      )}
+                      {book.greekSource?.alignment && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Alignment:</span>
+                          <span className="text-amber-200/90">{book.greekSource.alignment}</span>
                         </div>
                       )}
                     </div>
@@ -2678,7 +2704,7 @@ export default function ScriptureBrowser({
                       )}
                     </div>
                   )}
-                  {book.religion === "norse_mythology" && (book.translator || book.credit || book.license) && (
+                  {book.religion === "norse_mythology" && (book.translator || book.credit || book.license || book.norseSource?.coverage) && (
                     <div className="pt-2 border-t border-white/5 space-y-1 text-[11px] font-mono text-slate-300">
                       {book.translator && (
                         <div>
@@ -2696,6 +2722,12 @@ export default function ScriptureBrowser({
                         <div>
                           <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
                           <span className="text-indigo-300">{book.license}</span>
+                        </div>
+                      )}
+                      {book.norseSource?.coverage && (
+                        <div className="pt-1 text-amber-200/90">
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Coverage:</span>
+                          <span>{book.norseSource.coverage}</span>
                         </div>
                       )}
                     </div>
@@ -3537,7 +3569,7 @@ export default function ScriptureBrowser({
                         </span>
                       </div>
                       <span className="text-xs text-slate-400 font-mono hidden sm:inline">
-                        Old Norse poetry with English translation, grouped by cycle
+                        Old Norse &amp; English Eddic texts, grouped by cycle or part
                       </span>
                     </div>
 
@@ -3559,14 +3591,16 @@ export default function ScriptureBrowser({
                         }
                         grouped.get(g)!.push(ch);
                       }
+                      const groupLabel = book.norseSource?.chapterGroupLabel || "Group";
+                      const isPartGrouped = groupLabel === "Part";
                       return (
                         <div key={`${book.key}-chapters`} className="bg-[#12131a] border border-indigo-500/20 rounded-2xl p-4 sm:p-5 space-y-6 shadow-xl">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
                             <h4 className="font-serif text-base font-bold text-white">
-                              {book.title} — Chapters by Group
+                              {book.title} — Chapters by {groupLabel}
                             </h4>
                             <span className="text-[11px] font-mono text-indigo-300">
-                              {chapterGroups.length} Poems
+                              {chapterGroups.length} {isPartGrouped ? (chapterGroups.length === 1 ? "Chapter" : "Chapters") : (chapterGroups.length === 1 ? "Poem" : "Poems")}
                             </span>
                           </div>
                           {groupOrder.map((groupName) => {
@@ -3587,7 +3621,7 @@ export default function ScriptureBrowser({
                                     <button
                                       key={ch.number}
                                       type="button"
-                                      id={`norse-ch-btn-${ch.number}`}
+                                      id={`norse-ch-btn-${book.slug || book.key}-${ch.number}`}
                                       onClick={() => handleSelectBookAction(book, String(ch.number))}
                                       className="text-left px-3 py-2.5 rounded-xl bg-white/[0.02] hover:bg-indigo-500/15 border border-white/5 hover:border-indigo-500/40 transition-all flex items-start gap-2.5 cursor-pointer group/ch"
                                     >

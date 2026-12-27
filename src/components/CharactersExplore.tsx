@@ -292,6 +292,7 @@ export default function CharactersExplore({
             translator: gm.translator,
             source: gm.source,
             license: gm.license,
+            alignment: gm.alignment,
             slug: gm.slug,
             number: gm.number
           },
@@ -374,8 +375,10 @@ export default function CharactersExplore({
             translator: nm.translator,
             source: nm.source,
             license: nm.license,
+            coverage: nm.coverage,
             slug: nm.slug,
             number: nm.number,
+            chapterGroupLabel: nm.chapterGroupLabel,
             chapterGroups: nm.chapterGroups
           },
           featuredPortions: []

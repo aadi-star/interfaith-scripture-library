@@ -3145,12 +3145,13 @@ export interface GreekMythologyBookMeta {
   translator: string;
   source: string;
   license: string;
+  alignment?: string;
   chapterCount: number;
   chapterTitles: string[];
   chapterOriginalTitles: string[];
 }
 
-const GREEK_MYTH_BOOKS_CACHE_KEY = "greek_mythology_books_cache_v3";
+const GREEK_MYTH_BOOKS_CACHE_KEY = "greek_mythology_books_cache_v4";
 let greekMythBooksMemoryCache: GreekMythologyBookMeta[] | null = null;
 const greekMythChapterCache = new Map<string, any>();
 let greekMythLastError: string | null = null;
@@ -3229,6 +3230,7 @@ export async function fetchGreekMythologyBooks(): Promise<GreekMythologyBookMeta
           translator: typeof data.translator === "string" ? data.translator : "",
           source: typeof data.source === "string" ? data.source : "",
           license: typeof data.license === "string" ? data.license : "",
+          alignment: typeof data.alignment === "string" && data.alignment.trim() ? data.alignment.trim() : undefined,
           chapterCount: sortedChapters.length || 1,
           chapterTitles,
           chapterOriginalTitles
@@ -3382,6 +3384,7 @@ export async function fetchGreekMythologyChapter(
     const translator = bookMeta?.translator || (typeof bookData.translator === "string" ? bookData.translator : "");
     const source = bookMeta?.source || (typeof bookData.source === "string" ? bookData.source : "");
     const license = bookMeta?.license || (typeof bookData.license === "string" ? bookData.license : "");
+    const alignment = bookMeta?.alignment || (typeof bookData.alignment === "string" && bookData.alignment.trim() ? bookData.alignment.trim() : "");
     const chapterCount = bookMeta?.chapterCount || 1;
     const chapterTitles = bookMeta?.chapterTitles || [];
 
@@ -3403,7 +3406,8 @@ export async function fetchGreekMythologyChapter(
       commentary: [
         translator ? `Translator: ${translator}` : "",
         source ? `Source: ${source}` : "",
-        license ? `License: ${license}` : ""
+        license ? `License: ${license}` : "",
+        alignment ? `Alignment: ${alignment}` : ""
       ].filter(Boolean).join(" • "),
       interfaithParallels: [],
       language: "Ancient Greek & English",
@@ -3413,6 +3417,7 @@ export async function fetchGreekMythologyChapter(
       source,
       license,
       translationLicense: license,
+      alignment: alignment || undefined,
       greekText: true,
       hasTranslation: true
     };
@@ -3749,14 +3754,16 @@ export interface NorseMythologyBookMeta {
   translator: string;
   source: string;
   license: string;
+  coverage?: string;
   chapterCount: number;
   chapterTitles: string[];
+  chapterGroupLabel: "Part" | "Group";
   chapterGroups: NorseMythologyChapterMeta[];
 }
 
-const NORSE_MYTH_BOOKS_CACHE_KEY = "norse_mythology_books_cache_v1";
+const NORSE_MYTH_BOOKS_CACHE_KEY = "norse_mythology_books_cache_v2";
 let norseMythBooksMemoryCache: NorseMythologyBookMeta[] | null = null;
-const norseMythChapterMetaCache = new Map<string, { chapterCount: number; chapterTitles: string[]; chapterGroups: NorseMythologyChapterMeta[] }>();
+const norseMythChapterMetaCache = new Map<string, { chapterCount: number; chapterTitles: string[]; chapterGroupLabel: "Part" | "Group"; chapterGroups: NorseMythologyChapterMeta[] }>();
 let norseMythLastError: string | null = null;
 
 export function getNorseMythologyLastError(): string | null {
@@ -3784,6 +3791,41 @@ function writeNorseBooksToSession(books: NorseMythologyBookMeta[]): void {
   }
 }
 
+function buildNorseChapterMeta(
+  docs: any[],
+  fallbackGroup: string
+): { chapterCount: number; chapterTitles: string[]; chapterGroupLabel: "Part" | "Group"; chapterGroups: NorseMythologyChapterMeta[] } {
+  let usesPart = false;
+  let usesGroup = false;
+  const sortedChapters: NorseMythologyChapterMeta[] = docs
+    .map((cd) => {
+      const cData = cd.data() || {};
+      const parsedNum = Number(cData.chapter_number ?? cData.number ?? cd.id.replace(/\D/g, ""));
+      const num = Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 0;
+      const title = typeof cData.title === "string" ? cData.title.trim() : "";
+      const originalTitle = typeof cData.original_title === "string" ? cData.original_title.trim() : "";
+      const rawGroup = typeof cData.group === "string" ? cData.group.trim() : "";
+      const rawPart = typeof cData.part === "string" ? cData.part.trim() : "";
+      if (rawGroup) usesGroup = true;
+      else if (rawPart) usesPart = true;
+      const group = rawGroup || rawPart || fallbackGroup;
+      return {
+        number: num,
+        title: title || `Chapter ${num}`,
+        originalTitle: originalTitle || undefined,
+        group
+      };
+    })
+    .sort((a, b) => a.number - b.number);
+
+  return {
+    chapterCount: sortedChapters.length || 1,
+    chapterTitles: sortedChapters.map((c) => c.title),
+    chapterGroupLabel: usesPart && !usesGroup ? "Part" : "Group",
+    chapterGroups: sortedChapters
+  };
+}
+
 /**
  * Fetches metadata (NOT verses) for all Norse Mythology books across NORSE_MYTHOLOGY_COLLECTIONS.
  */
@@ -3798,6 +3840,7 @@ export async function fetchNorseMythologyBooks(): Promise<NorseMythologyBookMeta
       norseMythChapterMetaCache.set(`${b.collection}::${b.docId}`, {
         chapterCount: b.chapterCount,
         chapterTitles: b.chapterTitles,
+        chapterGroupLabel: b.chapterGroupLabel || "Group",
         chapterGroups: b.chapterGroups || []
       });
     }
@@ -3816,30 +3859,10 @@ export async function fetchNorseMythologyBooks(): Promise<NorseMythologyBookMeta
         const chSnap = await getDocs(
           collection(db, "Holy Scripture Books", "Norse Mythology", colName, d.id, "chapters")
         );
-        const sortedChapters: NorseMythologyChapterMeta[] = chSnap.docs
-          .map((cd) => {
-            const cData = cd.data() || {};
-            const parsedNum = Number(cData.chapter_number ?? cData.number ?? cd.id.replace(/\D/g, ""));
-            const num = Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 0;
-            const title = typeof cData.title === "string" ? cData.title.trim() : "";
-            const originalTitle = typeof cData.original_title === "string" ? cData.original_title.trim() : "";
-            const group = typeof cData.group === "string" && cData.group.trim() ? cData.group.trim() : colName;
-            return {
-              number: num,
-              title: title || `Poem ${num}`,
-              originalTitle: originalTitle || undefined,
-              group
-            };
-          })
-          .sort((a, b) => a.number - b.number);
+        const meta = buildNorseChapterMeta(chSnap.docs, colName);
+        norseMythChapterMetaCache.set(`${colName}::${d.id}`, meta);
 
-        const chapterTitles = sortedChapters.map((c) => c.title);
-        const chapterCount = sortedChapters.length || 1;
-        norseMythChapterMetaCache.set(`${colName}::${d.id}`, {
-          chapterCount,
-          chapterTitles,
-          chapterGroups: sortedChapters
-        });
+        const coverage = typeof data.coverage === "string" ? data.coverage.trim() : "";
 
         books.push({
           id: d.id,
@@ -3852,9 +3875,11 @@ export async function fetchNorseMythologyBooks(): Promise<NorseMythologyBookMeta
           translator: typeof data.translator === "string" ? data.translator : "",
           source: typeof data.source === "string" ? data.source : "",
           license: typeof data.license === "string" ? data.license : "",
-          chapterCount,
-          chapterTitles,
-          chapterGroups: sortedChapters
+          coverage: coverage || undefined,
+          chapterCount: meta.chapterCount,
+          chapterTitles: meta.chapterTitles,
+          chapterGroupLabel: meta.chapterGroupLabel,
+          chapterGroups: meta.chapterGroups
         });
       }
     }
@@ -3911,27 +3936,7 @@ export async function fetchNorseMythologyChapter(
       const chaptersSnap = await getDocs(
         collection(db, "Holy Scripture Books", "Norse Mythology", exactCol, exactDocId, "chapters")
       );
-      const sortedChapters: NorseMythologyChapterMeta[] = chaptersSnap.docs
-        .map((cd) => {
-          const cData = cd.data() || {};
-          const parsedNum = Number(cData.chapter_number ?? cData.number ?? cd.id.replace(/\D/g, ""));
-          const num = Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 0;
-          const title = typeof cData.title === "string" ? cData.title.trim() : "";
-          const originalTitle = typeof cData.original_title === "string" ? cData.original_title.trim() : "";
-          const group = typeof cData.group === "string" && cData.group.trim() ? cData.group.trim() : exactCol;
-          return {
-            number: num,
-            title: title || `Poem ${num}`,
-            originalTitle: originalTitle || undefined,
-            group
-          };
-        })
-        .sort((a, b) => a.number - b.number);
-      meta = {
-        chapterCount: sortedChapters.length || 1,
-        chapterTitles: sortedChapters.map((c) => c.title),
-        chapterGroups: sortedChapters
-      };
+      meta = buildNorseChapterMeta(chaptersSnap.docs, exactCol);
       norseMythChapterMetaCache.set(`${exactCol}::${exactDocId}`, meta);
     }
 
@@ -3970,12 +3975,15 @@ export async function fetchNorseMythologyChapter(
     const chData = chSnap.data() || {};
     const resolvedChNum = Number(chData.chapter_number ?? chData.number ?? targetChNum);
     const rawChTitle = typeof chData.title === "string" ? chData.title.trim() : "";
-    const formattedChTitle = rawChTitle || `Poem ${resolvedChNum}`;
+    const formattedChTitle = rawChTitle || `Chapter ${resolvedChNum}`;
     const originalTitle = typeof chData.original_title === "string" ? chData.original_title.trim() : "";
-    const chapterGroup = typeof chData.group === "string" && chData.group.trim() ? chData.group.trim() : exactCol;
+    const rawChGroup = typeof chData.group === "string" ? chData.group.trim() : "";
+    const rawChPart = typeof chData.part === "string" ? chData.part.trim() : "";
+    const chapterGroup = rawChGroup || rawChPart || exactCol;
     const introduction = typeof chData.introduction === "string" ? chData.introduction : "";
 
     const versesSnap = await getDocs(collection(resolvedChRef, "verses"));
+    let hasAnyOriginalText = false;
     const sortedVerses = versesSnap.docs
       .map((vd) => {
         const vData = vd.data() || {};
@@ -3984,6 +3992,8 @@ export async function fetchNorseMythologyChapter(
         const rawSection = typeof vData.section === "string" ? vData.section.trim() : "";
         const rawType = typeof vData.type === "string" ? vData.type.trim() : "";
         const rawText = typeof vData.text === "string" ? vData.text : String(vData.text ?? "");
+        const cleanedText = rawText.trim() ? rawText : "";
+        if (cleanedText) hasAnyOriginalText = true;
         const rawTranslation = typeof vData.translation === "string" ? vData.translation : String(vData.translation ?? "");
         const rawNote = typeof vData.note === "string" ? vData.note : "";
         return {
@@ -3991,7 +4001,7 @@ export async function fetchNorseMythologyChapter(
           stanza: rawStanza || undefined,
           section: rawSection || undefined,
           type: rawType || undefined,
-          text: rawText,
+          text: cleanedText,
           translation: rawTranslation,
           note: rawNote.trim() ? rawNote : undefined
         };
@@ -4013,6 +4023,7 @@ export async function fetchNorseMythologyChapter(
     const translator = typeof bookData.translator === "string" ? bookData.translator : "";
     const source = typeof bookData.source === "string" ? bookData.source : "";
     const license = typeof bookData.license === "string" ? bookData.license : "";
+    const coverage = typeof bookData.coverage === "string" ? bookData.coverage.trim() : "";
 
     return {
       docId: exactDocId,
@@ -4021,6 +4032,7 @@ export async function fetchNorseMythologyChapter(
       canonicalBook: title,
       group: exactCol,
       chapterGroup,
+      chapterGroupLabel: meta.chapterGroupLabel,
       chapterGroups: meta.chapterGroups.length > 0 ? meta.chapterGroups : undefined,
       tradition: "Norse Mythology",
       chapterCount: meta.chapterCount,
@@ -4035,15 +4047,17 @@ export async function fetchNorseMythologyChapter(
       commentary: [
         translator ? `Translator: ${translator}` : "",
         source ? `Source: ${source}` : "",
-        license ? `License: ${license}` : ""
+        license ? `License: ${license}` : "",
+        coverage ? `Coverage: ${coverage}` : ""
       ].filter(Boolean).join(" • "),
       interfaithParallels: [],
-      language: "Old Norse & English",
+      language: hasAnyOriginalText ? "Old Norse & English" : "English",
       translator,
       translationAuthor: translator,
       source,
       license,
       translationLicense: license,
+      coverage: coverage || undefined,
       norseText: true,
       hasTranslation: true
     };
