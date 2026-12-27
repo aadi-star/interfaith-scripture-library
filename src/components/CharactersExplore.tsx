@@ -16,7 +16,7 @@ import {
 import { SACRED_CHARACTERS } from "../charactersRegistry";
 import { SCRIPTURE_BOOKS, RELIGION_LABELS } from "../scripturesRegistry";
 import { SacredCharacter, ScriptureBook } from "../types";
-import { fetchGreekMythologyBooks } from "../firebase";
+import { fetchGreekMythologyBooks, fetchMesopotamianMythologyBooks, fetchNorseMythologyBooks } from "../firebase";
 
 export function getCharacterImage(char: SacredCharacter): { url: string; caption: string } {
   // Custom curated map for gorgeous Unsplash visuals representing characters (reverent spiritual imagery first)
@@ -294,6 +294,89 @@ export default function CharactersExplore({
             license: gm.license,
             slug: gm.slug,
             number: gm.number
+          },
+          featuredPortions: []
+        }, "1");
+      }
+      return;
+    }
+    if (refBook.bookKey.startsWith("mesopotamian_myth_")) {
+      const mesBooks = await fetchMesopotamianMythologyBooks();
+      const mm = mesBooks.find((b) => `mesopotamian_myth_${b.slug || b.docId}` === refBook.bookKey);
+      if (mm) {
+        onSelectBook({
+          key: `mesopotamian_myth_${mm.slug || mm.docId}`,
+          docId: mm.docId,
+          slug: mm.slug,
+          title: mm.title,
+          originalTitle: "",
+          religion: "mesopotamian_mythology",
+          faith: "Mesopotamian Mythology",
+          tradition: "Mesopotamian Mythology",
+          language: "English",
+          collection: mm.collection,
+          group: mm.collection,
+          order: Number(mm.number) || 999,
+          description: `${mm.collection} — ${mm.chapterCount} ${mm.chapterCount === 1 ? "tablet" : "tablets"} in English translation.`,
+          divisionsName: "Tablet",
+          divisionsCount: mm.chapterCount,
+          chapterCount: mm.chapterCount,
+          divisionLabels: mm.chapterTitles,
+          translator: mm.translator,
+          credit: mm.source,
+          license: mm.license,
+          sourceVersion: mm.source,
+          mesopotamianSource: {
+            collection: mm.collection,
+            docId: mm.docId,
+            chapterCount: mm.chapterCount,
+            translator: mm.translator,
+            source: mm.source,
+            license: mm.license,
+            slug: mm.slug,
+            number: mm.number
+          },
+          featuredPortions: []
+        }, "1");
+      }
+      return;
+    }
+    if (refBook.bookKey.startsWith("norse_myth_")) {
+      const norseBooks = await fetchNorseMythologyBooks();
+      const nm = norseBooks.find((b) => `norse_myth_${b.slug || b.docId}` === refBook.bookKey);
+      if (nm) {
+        onSelectBook({
+          key: `norse_myth_${nm.slug || nm.docId}`,
+          docId: nm.docId,
+          slug: nm.slug,
+          title: nm.title,
+          originalTitle: "",
+          religion: "norse_mythology",
+          faith: "Norse Mythology",
+          tradition: "Norse Mythology",
+          language: "Old Norse & English",
+          collection: nm.collection,
+          group: nm.collection,
+          order: Number(nm.number) || 999,
+          description: `${nm.collection} — ${nm.chapterCount} ${nm.chapterCount === 1 ? "poem" : "poems"} in Old Norse with English translation.`,
+          divisionsName: "Poem",
+          divisionsCount: nm.chapterCount,
+          chapterCount: nm.chapterCount,
+          divisionLabels: nm.chapterTitles,
+          translator: nm.translator,
+          credit: nm.source,
+          license: nm.license,
+          sourceVersion: nm.source,
+          norseSource: {
+            collection: nm.collection,
+            docId: nm.docId,
+            chapterCount: nm.chapterCount,
+            translator: nm.translator,
+            source: nm.source,
+            license: nm.license,
+            slug: nm.slug,
+            number: nm.number,
+            chapterGroups: nm.chapterGroups
           },
           featuredPortions: []
         }, "1");

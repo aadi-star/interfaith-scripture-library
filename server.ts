@@ -232,6 +232,14 @@ async function callGeminiWithRetry<T>(apiCallFn: () => Promise<T>, maxRetries = 
       attempt++;
       const errMsg = String(error.message || error);
 
+      const isDailyQuotaExhausted =
+        /per day|daily|limit:\s*0\b|too_many_requests/i.test(errMsg);
+
+      if (isDailyQuotaExhausted) {
+        console.log(`[Gemini API Quota] Daily quota limit reached. Failing fast without retry loop.`);
+        throw error;
+      }
+
       const isQuotaExceeded = 
         errMsg.includes("429") || 
         errMsg.includes("RESOURCE_EXHAUSTED") ||
@@ -5486,11 +5494,11 @@ Provide the output strictly structured as a JSON object containing:
 6. "interfaithComparative": A 2-sentence comparative parallel illustrating how this virtue or philosophical motif connects to parallel concepts in other world cultures or scripture traditions (e.g. comparing Dharma's duty/virtue to Torah, Logos, or Wu Wei).`;
 
     const response = await callGeminiWithRetry(() => ai.interactions.create({
-      model: "gemini-helium",
+      model: "gemini-3.5-flash-lite",
       input: prompt,
       system_instruction: systemInstruction,
       generation_config: {
-        thinking_level: highThinking ? "high" : "low"
+        thinking_level: highThinking ? "medium" : "minimal"
       },
       response_format: {
         type: "text",
@@ -5509,7 +5517,7 @@ Provide the output strictly structured as a JSON object containing:
         }
       },
       store: false
-    }));
+    }, { timeout: 15000, maxRetries: 0 }), 2, 1000);
 
     const data = cleanAndParseJSON(response.output_text || "{}");
     glossaryCache.set(cacheKey, data);
@@ -5517,7 +5525,11 @@ Provide the output strictly structured as a JSON object containing:
   } catch (err: any) {
     console.error(`[Glossary Define Error] Failed to define "${term}":`, err?.message || err);
     const message = err?.message || "Failed to generate glossary definition.";
-    const status = message.includes("STANDBY") || message.includes("429") || message.includes("RESOURCE_EXHAUSTED") ? 503 : 500;
+    const status = message.includes("429") || message.includes("too_many_requests") || message.includes("RESOURCE_EXHAUSTED")
+      ? 429
+      : message.includes("STANDBY") || message.includes("503") || message.includes("UNAVAILABLE")
+      ? 503
+      : 500;
     res.status(status).json({ error: message });
   }
 });

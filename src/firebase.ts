@@ -3427,6 +3427,634 @@ export async function fetchGreekMythologyChapter(
   }
 }
 
+// =============================================================================
+// MESOPOTAMIAN MYTHOLOGY DYNAMIC FIRESTORE LOADER
+// Path: Holy Scripture Books / Mesopotamian Mythology / {collection} / {docId} / chapters / chapter_{n} / verses / {v}
+// Collections: "Creation", "Heroes"
+// - Loads strictly one chapter's verses at a time (never a whole book)
+// - English-only translations; hides empty original `text`
+// - Passes `line` and `column` only when non-empty
+// - Preserves book `translator`, `source`, and `license` verbatim from Firestore
+// =============================================================================
+
+export const MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS = ["Creation", "Heroes"] as const;
+
+export interface MesopotamianMythologyBookMeta {
+  id: string;
+  docId: string;
+  title: string;
+  collection: string;
+  category: string;
+  slug?: string;
+  number: number;
+  translator: string;
+  source: string;
+  license: string;
+  chapterCount: number;
+  chapterTitles: string[];
+}
+
+const MESOPOTAMIAN_MYTH_LEGACY_CACHE_PREFIX = "mesopotamian_mythology_books_cache";
+const MESOPOTAMIAN_SCRIPTURE_CACHE_PREFIXES = [
+  "scripture_cache:mesopotamian_myth_",
+  "scripture_cached_divisions:mesopotamian_myth_"
+];
+let mesopotamianMythLastError: string | null = null;
+
+/**
+ * Purges any previously cached Mesopotamian Mythology book list, chapter, or verse entries
+ * from sessionStorage and localStorage (including safe storage shims if present).
+ */
+export function clearMesopotamianMythologyCache(): void {
+  if (typeof window === "undefined") return;
+  const sessionStores = [window.sessionStorage, (window as any).safeSessionStorage].filter(Boolean);
+  for (const store of sessionStores) {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i);
+        if (key && key.startsWith(MESOPOTAMIAN_MYTH_LEGACY_CACHE_PREFIX)) {
+          keysToRemove.push(key);
+        }
+      }
+      for (const key of keysToRemove) store.removeItem(key);
+    } catch {
+      // ignore storage errors
+    }
+  }
+  const localStores = [window.localStorage, (window as any).safeLocalStorage].filter(Boolean);
+  for (const store of localStores) {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i);
+        if (key && MESOPOTAMIAN_SCRIPTURE_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+          keysToRemove.push(key);
+        }
+      }
+      for (const key of keysToRemove) store.removeItem(key);
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+
+export function getMesopotamianMythologyLastError(): string | null {
+  return mesopotamianMythLastError;
+}
+
+/**
+ * Fetches fresh metadata for all Mesopotamian Mythology books across MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS.
+ * Bypasses and clears all caches so re-uploaded Firestore data is always loaded live.
+ */
+export async function fetchMesopotamianMythologyBooks(): Promise<MesopotamianMythologyBookMeta[]> {
+  clearMesopotamianMythologyCache();
+  mesopotamianMythLastError = null;
+  try {
+    const books: MesopotamianMythologyBookMeta[] = [];
+
+    for (const colName of MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS) {
+      const colRef = collection(db, "Holy Scripture Books", "Mesopotamian Mythology", colName);
+      const snap = await getDocs(colRef);
+      for (const d of snap.docs) {
+        const data = d.data() || {};
+        const chSnap = await getDocs(
+          collection(db, "Holy Scripture Books", "Mesopotamian Mythology", colName, d.id, "chapters")
+        );
+        const sortedChapters = chSnap.docs
+          .map((cd) => {
+            const cData = cd.data() || {};
+            const parsedNum = Number(cData.chapter_number ?? cData.number ?? cd.id.replace(/\D/g, ""));
+            return {
+              num: Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 0,
+              title: typeof cData.title === "string" ? cData.title.trim() : ""
+            };
+          })
+          .sort((a, b) => a.num - b.num);
+
+        const chapterTitles = sortedChapters.map((c) => c.title || `Tablet ${c.num}`);
+
+        books.push({
+          id: d.id,
+          docId: d.id,
+          title: typeof data.title === "string" && data.title ? data.title : d.id,
+          collection: colName,
+          category: typeof data.category === "string" && data.category ? data.category : colName,
+          slug: typeof data.slug === "string" ? data.slug : undefined,
+          number: Number(data.number ?? (Array.isArray(data.numbers) ? data.numbers[0] : 999)) || 999,
+          translator: typeof data.translator === "string" ? data.translator : "",
+          source: typeof data.source === "string" ? data.source : "",
+          license: typeof data.license === "string" ? data.license : "",
+          chapterCount: sortedChapters.length || 1,
+          chapterTitles
+        });
+      }
+    }
+
+    books.sort((a, b) => a.number - b.number || a.title.localeCompare(b.title));
+    return books;
+  } catch (err) {
+    const msg = `Failed to load Mesopotamian Mythology books: ${err instanceof Error ? err.message : String(err)}`;
+    mesopotamianMythLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return [];
+  }
+}
+
+/**
+ * Loads strictly ONE fresh chapter of a Mesopotamian Mythology book and its `verses` subcollection.
+ * Bypasses all caches and orders verses numerically by `verse_number`.
+ * Path: Holy Scripture Books / Mesopotamian Mythology / {collection} / {docId} / chapters / chapter_{n} / verses / {v}
+ */
+export async function fetchMesopotamianMythologyChapter(
+  collectionName: string,
+  bookDocId: string,
+  chapterNumber: number
+): Promise<any | null> {
+  const exactCol = String(collectionName || "").trim();
+  const exactDocId = String(bookDocId || "").trim();
+  const targetChNum = Number(chapterNumber);
+
+  if (!exactCol || !exactDocId || !Number.isFinite(targetChNum) || targetChNum < 1) {
+    const msg = `Invalid Mesopotamian Mythology request: collection="${collectionName}", docId="${bookDocId}", chapter="${chapterNumber}".`;
+    mesopotamianMythLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+
+  mesopotamianMythLastError = null;
+  try {
+    const bookSnap = await getDoc(
+      doc(db, "Holy Scripture Books", "Mesopotamian Mythology", exactCol, exactDocId)
+    );
+    if (!bookSnap.exists()) {
+      const msg = `Mesopotamian Mythology book "${exactDocId}" was not found in "${exactCol}".`;
+      mesopotamianMythLastError = msg;
+      console.warn(`[Firestore] ${msg}`);
+      return null;
+    }
+    const bookData = bookSnap.data() || {};
+
+    // Fetch fresh chapter metadata for accurate count and tablet titles
+    const chaptersSnap = await getDocs(
+      collection(db, "Holy Scripture Books", "Mesopotamian Mythology", exactCol, exactDocId, "chapters")
+    );
+    const sortedChapters = chaptersSnap.docs
+      .map((cd) => {
+        const cData = cd.data() || {};
+        const parsedNum = Number(cData.chapter_number ?? cData.number ?? cd.id.replace(/\D/g, ""));
+        return {
+          num: Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 0,
+          title: typeof cData.title === "string" ? cData.title.trim() : ""
+        };
+      })
+      .sort((a, b) => a.num - b.num);
+    const chapterCount = sortedChapters.length || 1;
+    const chapterTitles = sortedChapters.map((c) => c.title || `Tablet ${c.num}`);
+
+    const chDocRef = doc(
+      db,
+      "Holy Scripture Books",
+      "Mesopotamian Mythology",
+      exactCol,
+      exactDocId,
+      "chapters",
+      `chapter_${targetChNum}`
+    );
+    let chSnap = await getDoc(chDocRef);
+    let resolvedChRef = chDocRef;
+    if (!chSnap.exists()) {
+      const altRef = doc(
+        db,
+        "Holy Scripture Books",
+        "Mesopotamian Mythology",
+        exactCol,
+        exactDocId,
+        "chapters",
+        String(targetChNum)
+      );
+      const altSnap = await getDoc(altRef);
+      if (!altSnap.exists()) {
+        const msg = `Chapter ${targetChNum} of "${exactDocId}" was not found in Firestore.`;
+        mesopotamianMythLastError = msg;
+        console.warn(`[Firestore] ${msg}`);
+        return null;
+      }
+      chSnap = altSnap;
+      resolvedChRef = altRef;
+    }
+
+    const chData = chSnap.data() || {};
+    const resolvedChNum = Number(chData.chapter_number ?? chData.number ?? targetChNum);
+    const rawChTitle = typeof chData.title === "string" ? chData.title.trim() : "";
+    const formattedChTitle = rawChTitle || `Tablet ${resolvedChNum}`;
+
+    const versesSnap = await getDocs(collection(resolvedChRef, "verses"));
+    const sortedVerses = versesSnap.docs
+      .map((vd) => {
+        const vData = vd.data() || {};
+        const parsedNum = Number(vData.verse_number ?? vData.number ?? vd.id.replace(/\D/g, ""));
+        const rawLine = vData.line !== undefined && vData.line !== null ? String(vData.line).trim() : "";
+        const rawColumn = vData.column !== undefined && vData.column !== null ? String(vData.column).trim() : "";
+        const rawText = typeof vData.text === "string" ? vData.text : String(vData.text ?? "");
+        const rawTranslation = typeof vData.translation === "string" ? vData.translation : String(vData.translation ?? "");
+        return {
+          number: Number.isFinite(parsedNum) ? parsedNum : 0,
+          line: rawLine || undefined,
+          column: rawColumn || undefined,
+          text: rawText.trim() ? rawText : "",
+          translation: rawTranslation
+        };
+      })
+      .sort((a, b) => a.number - b.number);
+
+    const formattedVerses = sortedVerses.map((v) => ({
+      number: v.number,
+      line: v.line,
+      column: v.column,
+      originalText: v.text,
+      text: v.text,
+      translation: v.translation
+    }));
+
+    const title = typeof bookData.title === "string" && bookData.title ? bookData.title : exactDocId;
+    const translator = typeof bookData.translator === "string" ? bookData.translator : "";
+    const source = typeof bookData.source === "string" ? bookData.source : "";
+    const license = typeof bookData.license === "string" ? bookData.license : "";
+
+    return {
+      docId: exactDocId,
+      id: exactDocId,
+      bookTitle: title,
+      canonicalBook: title,
+      group: exactCol,
+      tradition: "Mesopotamian Mythology",
+      chapterCount,
+      chapterNumber: resolvedChNum,
+      chapterTitle: formattedChTitle,
+      chapterTitles: chapterTitles.length > 0 ? chapterTitles : undefined,
+      totalVerses: formattedVerses.length,
+      verses: formattedVerses,
+      introSummary: `${title} — ${formattedChTitle} (${formattedVerses.length} ${formattedVerses.length === 1 ? "line" : "lines"}).`,
+      commentary: [
+        translator ? `Translator: ${translator}` : "",
+        source ? `Source: ${source}` : "",
+        license ? `License: ${license}` : ""
+      ].filter(Boolean).join(" • "),
+      interfaithParallels: [],
+      language: "English",
+      translator,
+      translationAuthor: translator,
+      source,
+      license,
+      translationLicense: license,
+      mesopotamianText: true,
+      hasTranslation: true
+    };
+  } catch (err) {
+    const msg = `Failed to load chapter ${targetChNum} of "${exactDocId}": ${err instanceof Error ? err.message : String(err)}`;
+    mesopotamianMythLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+}
+
+// =============================================================================
+// NORSE MYTHOLOGY DYNAMIC FIRESTORE LOADER
+// Path: Holy Scripture Books / Norse Mythology / {collection} / {docId} / chapters / chapter_{n} / verses / {v}
+// Collections: "The Eddas"
+// - Loads strictly one chapter's verses at a time (never a whole book)
+// - Preserves chapter `group`, `title`, `original_title`, and `introduction`
+// - Preserves verse `stanza`, `section`, `type`, `text` (Old Norse), `translation`, `note`, and line breaks
+// - Preserves book `translator`, `source`, and `license` verbatim from Firestore
+// =============================================================================
+
+export const NORSE_MYTHOLOGY_COLLECTIONS = ["The Eddas"] as const;
+
+export interface NorseMythologyChapterMeta {
+  number: number;
+  title: string;
+  originalTitle?: string;
+  group: string;
+}
+
+export interface NorseMythologyBookMeta {
+  id: string;
+  docId: string;
+  title: string;
+  collection: string;
+  category: string;
+  slug?: string;
+  number: number;
+  translator: string;
+  source: string;
+  license: string;
+  chapterCount: number;
+  chapterTitles: string[];
+  chapterGroups: NorseMythologyChapterMeta[];
+}
+
+const NORSE_MYTH_BOOKS_CACHE_KEY = "norse_mythology_books_cache_v1";
+let norseMythBooksMemoryCache: NorseMythologyBookMeta[] | null = null;
+const norseMythChapterMetaCache = new Map<string, { chapterCount: number; chapterTitles: string[]; chapterGroups: NorseMythologyChapterMeta[] }>();
+let norseMythLastError: string | null = null;
+
+export function getNorseMythologyLastError(): string | null {
+  return norseMythLastError;
+}
+
+function readNorseBooksFromSession(): NorseMythologyBookMeta[] | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(NORSE_MYTH_BOOKS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeNorseBooksToSession(books: NorseMythologyBookMeta[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(NORSE_MYTH_BOOKS_CACHE_KEY, JSON.stringify(books));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+/**
+ * Fetches metadata (NOT verses) for all Norse Mythology books across NORSE_MYTHOLOGY_COLLECTIONS.
+ */
+export async function fetchNorseMythologyBooks(): Promise<NorseMythologyBookMeta[]> {
+  if (norseMythBooksMemoryCache && norseMythBooksMemoryCache.length > 0) {
+    return norseMythBooksMemoryCache;
+  }
+  const sessionCached = readNorseBooksFromSession();
+  if (sessionCached) {
+    norseMythBooksMemoryCache = sessionCached;
+    for (const b of sessionCached) {
+      norseMythChapterMetaCache.set(`${b.collection}::${b.docId}`, {
+        chapterCount: b.chapterCount,
+        chapterTitles: b.chapterTitles,
+        chapterGroups: b.chapterGroups || []
+      });
+    }
+    return sessionCached;
+  }
+
+  norseMythLastError = null;
+  try {
+    const books: NorseMythologyBookMeta[] = [];
+
+    for (const colName of NORSE_MYTHOLOGY_COLLECTIONS) {
+      const colRef = collection(db, "Holy Scripture Books", "Norse Mythology", colName);
+      const snap = await getDocs(colRef);
+      for (const d of snap.docs) {
+        const data = d.data() || {};
+        const chSnap = await getDocs(
+          collection(db, "Holy Scripture Books", "Norse Mythology", colName, d.id, "chapters")
+        );
+        const sortedChapters: NorseMythologyChapterMeta[] = chSnap.docs
+          .map((cd) => {
+            const cData = cd.data() || {};
+            const parsedNum = Number(cData.chapter_number ?? cData.number ?? cd.id.replace(/\D/g, ""));
+            const num = Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 0;
+            const title = typeof cData.title === "string" ? cData.title.trim() : "";
+            const originalTitle = typeof cData.original_title === "string" ? cData.original_title.trim() : "";
+            const group = typeof cData.group === "string" && cData.group.trim() ? cData.group.trim() : colName;
+            return {
+              number: num,
+              title: title || `Poem ${num}`,
+              originalTitle: originalTitle || undefined,
+              group
+            };
+          })
+          .sort((a, b) => a.number - b.number);
+
+        const chapterTitles = sortedChapters.map((c) => c.title);
+        const chapterCount = sortedChapters.length || 1;
+        norseMythChapterMetaCache.set(`${colName}::${d.id}`, {
+          chapterCount,
+          chapterTitles,
+          chapterGroups: sortedChapters
+        });
+
+        books.push({
+          id: d.id,
+          docId: d.id,
+          title: typeof data.title === "string" && data.title ? data.title : d.id,
+          collection: colName,
+          category: typeof data.category === "string" && data.category ? data.category : colName,
+          slug: typeof data.slug === "string" ? data.slug : undefined,
+          number: Number(data.number ?? (Array.isArray(data.numbers) ? data.numbers[0] : 999)) || 999,
+          translator: typeof data.translator === "string" ? data.translator : "",
+          source: typeof data.source === "string" ? data.source : "",
+          license: typeof data.license === "string" ? data.license : "",
+          chapterCount,
+          chapterTitles,
+          chapterGroups: sortedChapters
+        });
+      }
+    }
+
+    books.sort((a, b) => a.number - b.number || a.title.localeCompare(b.title));
+    if (books.length > 0) {
+      norseMythBooksMemoryCache = books;
+      writeNorseBooksToSession(books);
+    }
+    return books;
+  } catch (err) {
+    const msg = `Failed to load Norse Mythology books: ${err instanceof Error ? err.message : String(err)}`;
+    norseMythLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return [];
+  }
+}
+
+/**
+ * Loads strictly ONE chapter of a Norse Mythology book and its `verses` subcollection.
+ * Path: Holy Scripture Books / Norse Mythology / {collection} / {docId} / chapters / chapter_{n} / verses / {v}
+ */
+export async function fetchNorseMythologyChapter(
+  collectionName: string,
+  bookDocId: string,
+  chapterNumber: number
+): Promise<any | null> {
+  const exactCol = String(collectionName || "").trim();
+  const exactDocId = String(bookDocId || "").trim();
+  const targetChNum = Number(chapterNumber);
+
+  if (!exactCol || !exactDocId || !Number.isFinite(targetChNum) || targetChNum < 1) {
+    const msg = `Invalid Norse Mythology request: collection="${collectionName}", docId="${bookDocId}", chapter="${chapterNumber}".`;
+    norseMythLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+
+  norseMythLastError = null;
+  try {
+    const bookSnap = await getDoc(
+      doc(db, "Holy Scripture Books", "Norse Mythology", exactCol, exactDocId)
+    );
+    if (!bookSnap.exists()) {
+      const msg = `Norse Mythology book "${exactDocId}" was not found in "${exactCol}".`;
+      norseMythLastError = msg;
+      console.warn(`[Firestore] ${msg}`);
+      return null;
+    }
+    const bookData = bookSnap.data() || {};
+
+    let meta = norseMythChapterMetaCache.get(`${exactCol}::${exactDocId}`);
+    if (!meta) {
+      const chaptersSnap = await getDocs(
+        collection(db, "Holy Scripture Books", "Norse Mythology", exactCol, exactDocId, "chapters")
+      );
+      const sortedChapters: NorseMythologyChapterMeta[] = chaptersSnap.docs
+        .map((cd) => {
+          const cData = cd.data() || {};
+          const parsedNum = Number(cData.chapter_number ?? cData.number ?? cd.id.replace(/\D/g, ""));
+          const num = Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 0;
+          const title = typeof cData.title === "string" ? cData.title.trim() : "";
+          const originalTitle = typeof cData.original_title === "string" ? cData.original_title.trim() : "";
+          const group = typeof cData.group === "string" && cData.group.trim() ? cData.group.trim() : exactCol;
+          return {
+            number: num,
+            title: title || `Poem ${num}`,
+            originalTitle: originalTitle || undefined,
+            group
+          };
+        })
+        .sort((a, b) => a.number - b.number);
+      meta = {
+        chapterCount: sortedChapters.length || 1,
+        chapterTitles: sortedChapters.map((c) => c.title),
+        chapterGroups: sortedChapters
+      };
+      norseMythChapterMetaCache.set(`${exactCol}::${exactDocId}`, meta);
+    }
+
+    const chDocRef = doc(
+      db,
+      "Holy Scripture Books",
+      "Norse Mythology",
+      exactCol,
+      exactDocId,
+      "chapters",
+      `chapter_${targetChNum}`
+    );
+    let chSnap = await getDoc(chDocRef);
+    let resolvedChRef = chDocRef;
+    if (!chSnap.exists()) {
+      const altRef = doc(
+        db,
+        "Holy Scripture Books",
+        "Norse Mythology",
+        exactCol,
+        exactDocId,
+        "chapters",
+        String(targetChNum)
+      );
+      const altSnap = await getDoc(altRef);
+      if (!altSnap.exists()) {
+        const msg = `Chapter ${targetChNum} of "${exactDocId}" was not found in Firestore.`;
+        norseMythLastError = msg;
+        console.warn(`[Firestore] ${msg}`);
+        return null;
+      }
+      chSnap = altSnap;
+      resolvedChRef = altRef;
+    }
+
+    const chData = chSnap.data() || {};
+    const resolvedChNum = Number(chData.chapter_number ?? chData.number ?? targetChNum);
+    const rawChTitle = typeof chData.title === "string" ? chData.title.trim() : "";
+    const formattedChTitle = rawChTitle || `Poem ${resolvedChNum}`;
+    const originalTitle = typeof chData.original_title === "string" ? chData.original_title.trim() : "";
+    const chapterGroup = typeof chData.group === "string" && chData.group.trim() ? chData.group.trim() : exactCol;
+    const introduction = typeof chData.introduction === "string" ? chData.introduction : "";
+
+    const versesSnap = await getDocs(collection(resolvedChRef, "verses"));
+    const sortedVerses = versesSnap.docs
+      .map((vd) => {
+        const vData = vd.data() || {};
+        const parsedNum = Number(vData.verse_number ?? vData.number ?? vd.id.replace(/\D/g, ""));
+        const rawStanza = vData.stanza !== undefined && vData.stanza !== null ? String(vData.stanza).trim() : "";
+        const rawSection = typeof vData.section === "string" ? vData.section.trim() : "";
+        const rawType = typeof vData.type === "string" ? vData.type.trim() : "";
+        const rawText = typeof vData.text === "string" ? vData.text : String(vData.text ?? "");
+        const rawTranslation = typeof vData.translation === "string" ? vData.translation : String(vData.translation ?? "");
+        const rawNote = typeof vData.note === "string" ? vData.note : "";
+        return {
+          number: Number.isFinite(parsedNum) ? parsedNum : 0,
+          stanza: rawStanza || undefined,
+          section: rawSection || undefined,
+          type: rawType || undefined,
+          text: rawText,
+          translation: rawTranslation,
+          note: rawNote.trim() ? rawNote : undefined
+        };
+      })
+      .sort((a, b) => a.number - b.number);
+
+    const formattedVerses = sortedVerses.map((v) => ({
+      number: v.number,
+      stanza: v.stanza,
+      section: v.section,
+      type: v.type,
+      originalText: v.text,
+      text: v.text,
+      translation: v.translation,
+      note: v.note
+    }));
+
+    const title = typeof bookData.title === "string" && bookData.title ? bookData.title : exactDocId;
+    const translator = typeof bookData.translator === "string" ? bookData.translator : "";
+    const source = typeof bookData.source === "string" ? bookData.source : "";
+    const license = typeof bookData.license === "string" ? bookData.license : "";
+
+    return {
+      docId: exactDocId,
+      id: exactDocId,
+      bookTitle: title,
+      canonicalBook: title,
+      group: exactCol,
+      chapterGroup,
+      chapterGroups: meta.chapterGroups.length > 0 ? meta.chapterGroups : undefined,
+      tradition: "Norse Mythology",
+      chapterCount: meta.chapterCount,
+      chapterNumber: resolvedChNum,
+      chapterTitle: formattedChTitle,
+      chapterOriginalTitle: originalTitle && originalTitle !== formattedChTitle ? originalTitle : undefined,
+      chapterTitles: meta.chapterTitles.length > 0 ? meta.chapterTitles : undefined,
+      intro: introduction.trim() ? introduction : undefined,
+      totalVerses: formattedVerses.length,
+      verses: formattedVerses,
+      introSummary: `${title} — ${formattedChTitle} (${formattedVerses.length} ${formattedVerses.length === 1 ? "entry" : "entries"}).`,
+      commentary: [
+        translator ? `Translator: ${translator}` : "",
+        source ? `Source: ${source}` : "",
+        license ? `License: ${license}` : ""
+      ].filter(Boolean).join(" • "),
+      interfaithParallels: [],
+      language: "Old Norse & English",
+      translator,
+      translationAuthor: translator,
+      source,
+      license,
+      translationLicense: license,
+      norseText: true,
+      hasTranslation: true
+    };
+  } catch (err) {
+    const msg = `Failed to load chapter ${targetChNum} of "${exactDocId}": ${err instanceof Error ? err.message : String(err)}`;
+    norseMythLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+}
+
 /**
  * Dynamic Firestore Scripture Loader
  * Supports both:
@@ -3509,6 +4137,20 @@ export async function fetchScriptureFromFirestore(
   if (gm?.collection && gm?.docId) {
     const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
     return fetchGreekMythologyChapter(gm.collection, gm.docId, chapter);
+  }
+
+  // Direct Mesopotamian Mythology loader route (uses exact collection & docId)
+  const mm = options?.book?.mesopotamianSource ?? options?.mesopotamianSource;
+  if (mm?.collection && mm?.docId) {
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    return fetchMesopotamianMythologyChapter(mm.collection, mm.docId, chapter);
+  }
+
+  // Direct Norse Mythology loader route (uses exact collection & docId)
+  const nm = options?.book?.norseSource ?? options?.norseSource;
+  if (nm?.collection && nm?.docId) {
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    return fetchNorseMythologyChapter(nm.collection, nm.docId, chapter);
   }
 
   // Direct Hebrew text loader route
@@ -3617,6 +4259,14 @@ async function _fetchScriptureFromFirestoreUncached(
     const gm = options?.book?.greekSource ?? options?.greekSource;
     if (gm?.collection && gm?.docId) {
       return await fetchGreekMythologyChapter(gm.collection, gm.docId, divisionNumber);
+    }
+    const mm = options?.book?.mesopotamianSource ?? options?.mesopotamianSource;
+    if (mm?.collection && mm?.docId) {
+      return await fetchMesopotamianMythologyChapter(mm.collection, mm.docId, divisionNumber);
+    }
+    const nm = options?.book?.norseSource ?? options?.norseSource;
+    if (nm?.collection && nm?.docId) {
+      return await fetchNorseMythologyChapter(nm.collection, nm.docId, divisionNumber);
     }
     if (options?.book?.tradition === "Jainism" || options?.tradition === "Jainism" || options?.book?.religion === "jainism" || bookKey.startsWith("jainism_")) {
       const exactDocId = options?.book?.docId || options?.docId || options?.book?.title || options?.bookName || options?.canonicalBook || bookKey;

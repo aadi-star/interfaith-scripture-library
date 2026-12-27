@@ -56,6 +56,8 @@ export const RELIGION_LABELS: Record<string, string> = {
   jainism: "Jainism",
   sikhism: "Sikhism",
   greek_mythology: "Greek Mythology",
+  mesopotamian_mythology: "Mesopotamian Mythology",
+  norse_mythology: "Norse Mythology",
   mythology: "Mythology & Lore",
   history: "Historical Epics & Lore",
   space: "Cosmic & Space Chronicles",
@@ -111,6 +113,18 @@ export const RELIGION_COLORS: Record<string, { bg: string; text: string; border:
     text: "text-sky-300",
     border: "border-sky-500/20",
     accent: "bg-sky-500 text-black hover:bg-sky-400",
+  },
+  mesopotamian_mythology: {
+    bg: "bg-teal-900/20",
+    text: "text-teal-300",
+    border: "border-teal-500/20",
+    accent: "bg-teal-500 text-black hover:bg-teal-400",
+  },
+  norse_mythology: {
+    bg: "bg-indigo-900/20",
+    text: "text-indigo-300",
+    border: "border-indigo-500/20",
+    accent: "bg-indigo-500 text-white hover:bg-indigo-400",
   },
   mythology: {
     bg: "bg-violet-900/20",
@@ -1555,21 +1569,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     imageCaption: "A majestic, misty mountain forest river flowing gently around boulders, tracing the classic Taoist virtue of effortless action (Wu Wei)."
   },
   {
-    key: "poetic_edda",
-    title: "The Poetic Edda",
-    originalTitle: "Ljóða Edda",
-    religion: "mythology",
-    description: "The core manuscript of Old Norse mythological poetry. It details the accounts of Odin, Thor, Loki, Freya, and legendary heroes like Sigurd. It outlines Norse heroic character codes, wisdom, and the cosmic destruction and rebirth of Ragnarok.",
-    divisionsName: "Lay / Poem",
-    divisionsCount: 36,
-    featuredPortions: [
-      { name: "Völuspá (The Seeress's Prophecy)", reference: "1", topicMessage: "Mystical telling of the creation of the worlds, the origins of Norse gods, and the ultimate vision of Ragnarok." },
-      { name: "Hávamál (The Sayings of the High One)", reference: "2", topicMessage: "Odin's personal rules of conduct, hospitality, courage, rune-magic, and moral character guidance." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Fierce storm skies and lightning bursting over deep Northern cliffs and oceans, embodying the cosmology of Odin, Thor, and Ragnarok."
-  },
-  {
     key: "prose_edda",
     title: "The Prose Edda",
     originalTitle: "Snorra Edda",
@@ -1788,21 +1787,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     ],
     imageUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80",
     imageCaption: "A striking cosmic view of blue planet Earth suspended in deep orbital space, reflecting Johannes Kepler's early lunar dream."
-  },
-  {
-    key: "epic_gilgamesh",
-    title: "The Epic of Gilgamesh",
-    originalTitle: "Šūtur eli šarrī",
-    religion: "history",
-    description: "The world's oldest epic masterpiece, written on clay tablets in ancient cuneiform from Mesopotamia (modern Iraq). It details King Gilgamesh's early tyrannical rule, his profound brotherhood with Enkidu, and his subsequent devastating sorrow and existential journey to retrieve the secret of eternal life.",
-    divisionsName: "Tablet",
-    divisionsCount: 11,
-    featuredPortions: [
-      { name: "Tablet 1: The Coming of Enkidu", reference: "1", topicMessage: "Gilgamesh's strength is matched when the gods create Enkidu from wild clay to balance his spirit." },
-      { name: "Tablet 11: The Story of the Great Flood", reference: "11", topicMessage: "Utnapishtim recounts the ancient flood and tests Gilgamesh with a trial of sleeplessness." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1608988220025-a74ef43d463e?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Sacred stone reliefs and ancient clay brick gates of Mesopotamia (Uruk), evoking King Gilgamesh's epic search for the secret of life."
   },
   {
     key: "journey_west",

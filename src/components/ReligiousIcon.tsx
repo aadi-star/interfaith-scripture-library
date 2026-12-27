@@ -100,6 +100,10 @@ export const ReligiousIcon: React.FC<ReligiousIconProps> = ({
       return <Heart className={`${className} text-pink-400 fill-pink-400/10`} />;
     case "greek_mythology":
       return <Scroll className={`${className} text-sky-400`} />;
+    case "mesopotamian_mythology":
+      return <Scroll className={`${className} text-teal-400`} />;
+    case "norse_mythology":
+      return <Compass className={`${className} text-indigo-400`} />;
     case "mythology":
       return <Sparkles className={`${className} text-violet-400 animate-pulse`} />;
     case "history":

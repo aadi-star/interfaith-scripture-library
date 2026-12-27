@@ -12,6 +12,8 @@ export type ReligionType =
   | "jainism"
   | "sikhism"
   | "greek_mythology"
+  | "mesopotamian_mythology"
+  | "norse_mythology"
   | "mythology"
   | "history"
   | "space"
@@ -82,6 +84,27 @@ export interface ScriptureBook {
     slug?: string;
     number?: number;
   };
+  mesopotamianSource?: {
+    collection: string;
+    docId: string;
+    chapterCount?: number;
+    translator?: string;
+    source?: string;
+    license?: string;
+    slug?: string;
+    number?: number;
+  };
+  norseSource?: {
+    collection: string;
+    docId: string;
+    chapterCount?: number;
+    translator?: string;
+    source?: string;
+    license?: string;
+    slug?: string;
+    number?: number;
+    chapterGroups?: { number: number; title: string; group: string }[];
+  };
   collection?: string;
   divisionLabels?: string[];
   textDirection?: string;
@@ -147,9 +170,13 @@ export interface VerseItem {
   part?: string | number;
   line?: number | string | null;
   line_number?: number | string | null;
+  column?: number | string | null;
   sourceId?: string;
   shabad?: string;
   authorCode?: string;
+  stanza?: string | number;
+  type?: string;
+  note?: string;
 }
 
 export interface ScriptureReading {
@@ -212,6 +239,10 @@ export interface ScriptureReading {
   sikhTime?: string;
   totalVerses?: number;
   greekText?: boolean;
+  mesopotamianText?: boolean;
+  norseText?: boolean;
+  chapterGroup?: string;
+  chapterGroups?: { number: number; title: string; group: string }[];
   chapterOriginalTitle?: string;
   intro?: string;
   intro_footnotes?: (string | { n?: string | number; page?: string | number; text: string })[];

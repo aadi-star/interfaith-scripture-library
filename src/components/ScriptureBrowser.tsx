@@ -11,7 +11,7 @@ import WordOfTheDayComponent from "./WordOfTheDay";
 import { ReligiousIcon } from "./ReligiousIcon";
 import { GitaFirestoreView, ScriptureBookSelection } from "./GitaFirestoreView";
 import { DynamicCanonNavigator } from "./DynamicCanonNavigator";
-import { fetchMasterCanonsAndRoute, MasterCanonBook, fetchHebrewBooks, fetchSikhBooks, fetchSikhNitnemPrayers, SikhNitnemMeta, SikhScriptureMeta, fetchGreekMythologyBooks, GREEK_MYTHOLOGY_COLLECTIONS, GreekMythologyBookMeta } from "../firebase";
+import { fetchMasterCanonsAndRoute, MasterCanonBook, fetchHebrewBooks, fetchSikhBooks, fetchSikhNitnemPrayers, SikhNitnemMeta, SikhScriptureMeta, fetchGreekMythologyBooks, GREEK_MYTHOLOGY_COLLECTIONS, GreekMythologyBookMeta, fetchMesopotamianMythologyBooks, MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS, MesopotamianMythologyBookMeta, fetchNorseMythologyBooks, NORSE_MYTHOLOGY_COLLECTIONS, NorseMythologyBookMeta } from "../firebase";
 import { JUDAISM_BOOKS, JUDAISM_PRAYER_BOOKS } from "../data/judaismRegistry";
 import { BUDDHISM_BOOKS, isBuddhismMatch } from "../data/buddhismRegistry";
 import { JAINISM_BOOKS, JAINISM_GROUPS, isJainismMatch } from "../data/jainismRegistry";
@@ -252,10 +252,10 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
         url: "https://images.unsplash.com/photo-1508672019048-805c876b67e2?auto=format&fit=crop&w=600&q=80",
         caption: "Ethereal misty mountain ranges with winding paths, symbolizing flowing effortlessly with the eternal Tao (Wu Wei)."
       };
-    case "poetic_edda":
+    case "norse_myth_poetic-edda":
       return {
         url: "https://images.unsplash.com/photo-1608988220025-a74ef43d463e?auto=format&fit=crop&w=600&q=80",
-        caption: "Ancestral environmental runestones and cold high cliffs under starlight, housing Norse mythological secrets."
+        caption: "Ancestral runestones and cold high cliffs under starlight, evoking the Old Norse mythological and heroic poems of the Poetic Edda."
       };
     case "greek_myth_odyssey":
       return {
@@ -297,10 +297,15 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
         url: "https://image.shutterstock.com/image-photo/interior-medieval-gothic-cathedral-glowing-260nw-2101348821.jpg",
         caption: "Classic Gothic arches illuminated by stained-glass window beams, representing holy knightly honor and chivalric quests."
       };
-    case "epic_gilgamesh":
+    case "mesopotamian_myth_gilgamesh":
       return {
         url: "https://images.unsplash.com/photo-1533158326339-7f3cf2404354?auto=format&fit=crop&w=600&q=80",
         caption: "Stately towering columns and ancient foundations, representing the epic history and achievements of King Gilgamesh."
+      };
+    case "mesopotamian_myth_enuma-elish":
+      return {
+        url: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=600&q=80",
+        caption: "Ancient cosmic imagery evoking the Babylonian creation epic Enūma Eliš."
       };
     case "greek_myth_iliad":
       return {
@@ -769,6 +774,123 @@ export default function ScriptureBrowser({
     return () => { isMounted = false; };
   }, []);
 
+  // Dynamic Mesopotamian Mythology books from Firestore
+  // Path: Holy Scripture Books / Mesopotamian Mythology / {"Creation" | "Heroes"} / {docId}
+  const [mesopotamianMythologyBooks, setMesopotamianMythologyBooks] = useState<ScriptureBook[]>([]);
+  const [mesopotamianMythLoading, setMesopotamianMythLoading] = useState<boolean>(false);
+  const [mesopotamianMythCollectionFilter, setMesopotamianMythCollectionFilter] = useState<string>("all");
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadMesopotamianMythology() {
+      setMesopotamianMythLoading(true);
+      try {
+        const raw = await fetchMesopotamianMythologyBooks();
+        if (!isMounted || !raw) return;
+        const mapped: ScriptureBook[] = raw.map((b: MesopotamianMythologyBookMeta) => ({
+          key: `mesopotamian_myth_${b.slug || b.docId}`,
+          docId: b.docId,
+          slug: b.slug,
+          title: b.title,
+          originalTitle: "",
+          religion: "mesopotamian_mythology" as ReligionType,
+          faith: "Mesopotamian Mythology",
+          tradition: "Mesopotamian Mythology",
+          language: "English",
+          collection: b.collection,
+          group: b.collection,
+          order: Number(b.number) || 999,
+          description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? "tablet" : "tablets"} in English translation.`,
+          divisionsName: "Tablet",
+          divisionsCount: b.chapterCount,
+          chapterCount: b.chapterCount,
+          divisionLabels: b.chapterTitles,
+          translator: b.translator,
+          credit: b.source,
+          license: b.license,
+          sourceVersion: b.source,
+          mesopotamianSource: {
+            collection: b.collection,
+            docId: b.docId,
+            chapterCount: b.chapterCount,
+            translator: b.translator,
+            source: b.source,
+            license: b.license,
+            slug: b.slug,
+            number: b.number
+          },
+          featuredPortions: []
+        }));
+        setMesopotamianMythologyBooks(mapped);
+      } catch (err) {
+        console.warn("Notice: Could not load Mesopotamian Mythology books from Firestore:", err);
+      } finally {
+        if (isMounted) setMesopotamianMythLoading(false);
+      }
+    }
+    loadMesopotamianMythology();
+    return () => { isMounted = false; };
+  }, []);
+
+  // Dynamic Norse Mythology books from Firestore
+  // Path: Holy Scripture Books / Norse Mythology / {"The Eddas"} / {docId}
+  const [norseMythologyBooks, setNorseMythologyBooks] = useState<ScriptureBook[]>([]);
+  const [norseMythLoading, setNorseMythLoading] = useState<boolean>(false);
+  const [norseMythCollectionFilter, setNorseMythCollectionFilter] = useState<string>("all");
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadNorseMythology() {
+      setNorseMythLoading(true);
+      try {
+        const raw = await fetchNorseMythologyBooks();
+        if (!isMounted || !raw) return;
+        const mapped: ScriptureBook[] = raw.map((b: NorseMythologyBookMeta) => ({
+          key: `norse_myth_${b.slug || b.docId}`,
+          docId: b.docId,
+          slug: b.slug,
+          title: b.title,
+          originalTitle: "",
+          religion: "norse_mythology" as ReligionType,
+          faith: "Norse Mythology",
+          tradition: "Norse Mythology",
+          language: "Old Norse & English",
+          collection: b.collection,
+          group: b.collection,
+          order: Number(b.number) || 999,
+          description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? "poem" : "poems"} in Old Norse with English translation, grouped by mythological and heroic cycles.`,
+          divisionsName: "Poem",
+          divisionsCount: b.chapterCount,
+          chapterCount: b.chapterCount,
+          divisionLabels: b.chapterTitles,
+          translator: b.translator,
+          credit: b.source,
+          license: b.license,
+          sourceVersion: b.source,
+          norseSource: {
+            collection: b.collection,
+            docId: b.docId,
+            chapterCount: b.chapterCount,
+            translator: b.translator,
+            source: b.source,
+            license: b.license,
+            slug: b.slug,
+            number: b.number,
+            chapterGroups: b.chapterGroups
+          },
+          featuredPortions: []
+        }));
+        setNorseMythologyBooks(mapped);
+      } catch (err) {
+        console.warn("Notice: Could not load Norse Mythology books from Firestore:", err);
+      } finally {
+        if (isMounted) setNorseMythLoading(false);
+      }
+    }
+    loadNorseMythology();
+    return () => { isMounted = false; };
+  }, []);
+
   // States for the newly added Bible chapters and verses Quick Jump shortcut
   const [bibleReference, setBibleReference] = useState("");
   const [bibleError, setBibleError] = useState("");
@@ -925,7 +1047,7 @@ export default function ScriptureBrowser({
   const handleSelectBookAction = (book: ScriptureBook, portionRef?: string, isAudioMode?: boolean) => {
     let resolvedBook = book;
     const isJain = resolvedBook.tradition === "Jainism" || resolvedBook.religion === "jainism";
-    if (!resolvedBook.docId || !resolvedBook.canon || !resolvedBook.hebrewSource || !resolvedBook.paliSource || !resolvedBook.mahayanaSource || !resolvedBook.jainSource || !resolvedBook.sikhSource || !resolvedBook.greekSource) {
+    if (!resolvedBook.docId || !resolvedBook.canon || !resolvedBook.hebrewSource || !resolvedBook.paliSource || !resolvedBook.mahayanaSource || !resolvedBook.jainSource || !resolvedBook.sikhSource || !resolvedBook.greekSource || !resolvedBook.mesopotamianSource || !resolvedBook.norseSource) {
       const exactJainMatch = isJain
         ? JAINISM_BOOKS.find(
             b =>
@@ -941,7 +1063,9 @@ export default function ScriptureBrowser({
                     JUDAISM_BOOKS.find(b => b.key === resolvedBook.key || b.docId === (resolvedBook.docId || resolvedBook.key)) ||
                     JUDAISM_PRAYER_BOOKS.find(b => b.key === resolvedBook.key || b.docId === (resolvedBook.docId || resolvedBook.key)) ||
                     sikhNitnemPrayers.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
-                    greekMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId);
+                    greekMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
+                    mesopotamianMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
+                    norseMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId);
       if (match) {
         resolvedBook = {
           ...match,
@@ -955,6 +1079,8 @@ export default function ScriptureBrowser({
           jainSource: resolvedBook.jainSource || match.jainSource,
           sikhSource: resolvedBook.sikhSource || match.sikhSource,
           greekSource: resolvedBook.greekSource || match.greekSource,
+          mesopotamianSource: resolvedBook.mesopotamianSource || match.mesopotamianSource,
+          norseSource: resolvedBook.norseSource || match.norseSource,
           group: resolvedBook.group || match.group,
           editions: resolvedBook.editions || match.editions,
           divisionLabels: resolvedBook.divisionLabels || match.divisionLabels
@@ -1079,8 +1205,8 @@ export default function ScriptureBrowser({
   };
 
   const allCombinedBooks = useMemo(
-    () => [...SCRIPTURE_BOOKS, ...greekMythologyBooks],
-    [greekMythologyBooks]
+    () => [...SCRIPTURE_BOOKS, ...greekMythologyBooks, ...mesopotamianMythologyBooks, ...norseMythologyBooks],
+    [greekMythologyBooks, mesopotamianMythologyBooks, norseMythologyBooks]
   );
 
   const filteredBooks = allCombinedBooks.filter((b) => {
@@ -1094,6 +1220,20 @@ export default function ScriptureBrowser({
     // Greek Mythology collection filter
     if (b.religion === "greek_mythology" && selectedReligion === "greek_mythology" && !isSearching) {
       if (greekMythCollectionFilter !== "all" && b.collection !== greekMythCollectionFilter) {
+        return false;
+      }
+    }
+
+    // Mesopotamian Mythology collection filter
+    if (b.religion === "mesopotamian_mythology" && selectedReligion === "mesopotamian_mythology" && !isSearching) {
+      if (mesopotamianMythCollectionFilter !== "all" && b.collection !== mesopotamianMythCollectionFilter) {
+        return false;
+      }
+    }
+
+    // Norse Mythology collection filter
+    if (b.religion === "norse_mythology" && selectedReligion === "norse_mythology" && !isSearching) {
+      if (norseMythCollectionFilter !== "all" && b.collection !== norseMythCollectionFilter) {
         return false;
       }
     }
@@ -2220,6 +2360,118 @@ export default function ScriptureBrowser({
         </div>
       )}
 
+      {/* Mesopotamian Mythology Toolbar: Collection Filter Ribbon */}
+      {selectedReligion === "mesopotamian_mythology" && (
+        <div className="bg-[#12131a] border border-teal-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
+              <h4 className="text-xs font-mono uppercase tracking-widest text-teal-300 font-bold">
+                Mesopotamian Mythology (English Translation)
+              </h4>
+            </div>
+            <span className="text-[11px] font-mono text-slate-400">
+              Holy Scripture Books / Mesopotamian Mythology
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+              Filter by Collection:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                id="mesopotamian-myth-collection-all"
+                onClick={() => setMesopotamianMythCollectionFilter("all")}
+                className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                  mesopotamianMythCollectionFilter === "all"
+                    ? "bg-teal-500/20 border-teal-500/60 text-teal-300 font-bold shadow-sm"
+                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                }`}
+              >
+                All Collections ({mesopotamianMythologyBooks.length})
+              </button>
+              {MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS.map((colName) => {
+                const count = mesopotamianMythologyBooks.filter((b) => b.collection === colName).length;
+                const isActive = mesopotamianMythCollectionFilter === colName;
+                return (
+                  <button
+                    key={colName}
+                    type="button"
+                    id={`mesopotamian-myth-collection-${colName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                    onClick={() => setMesopotamianMythCollectionFilter(colName)}
+                    className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                      isActive
+                        ? "bg-teal-500/20 border-teal-500/60 text-teal-300 font-bold shadow-sm"
+                        : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    {colName} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Norse Mythology Toolbar: Collection Filter Ribbon */}
+      {selectedReligion === "norse_mythology" && (
+        <div className="bg-[#12131a] border border-indigo-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
+              <h4 className="text-xs font-mono uppercase tracking-widest text-indigo-300 font-bold">
+                Norse Mythology (Old Norse &amp; English)
+              </h4>
+            </div>
+            <span className="text-[11px] font-mono text-slate-400">
+              Holy Scripture Books / Norse Mythology
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+              Filter by Collection:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                id="norse-myth-collection-all"
+                onClick={() => setNorseMythCollectionFilter("all")}
+                className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                  norseMythCollectionFilter === "all"
+                    ? "bg-indigo-500/20 border-indigo-500/60 text-indigo-300 font-bold shadow-sm"
+                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                }`}
+              >
+                All Collections ({norseMythologyBooks.length})
+              </button>
+              {NORSE_MYTHOLOGY_COLLECTIONS.map((colName) => {
+                const count = norseMythologyBooks.filter((b) => b.collection === colName).length;
+                const isActive = norseMythCollectionFilter === colName;
+                return (
+                  <button
+                    key={colName}
+                    type="button"
+                    id={`norse-myth-collection-${colName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                    onClick={() => setNorseMythCollectionFilter(colName)}
+                    className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                      isActive
+                        ? "bg-indigo-500/20 border-indigo-500/60 text-indigo-300 font-bold shadow-sm"
+                        : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    {colName} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Books Display Grid or Empty State */}
       {(() => {
         const renderBookCard = (book: ScriptureBook) => {
@@ -2330,6 +2582,16 @@ export default function ScriptureBrowser({
                           {book.license}
                         </span>
                       )}
+                      {book.religion === "mesopotamian_mythology" && book.license && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md border font-semibold bg-teal-500/10 text-teal-300 border-teal-500/25">
+                          {book.license}
+                        </span>
+                      )}
+                      {book.religion === "norse_mythology" && book.license && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md border font-semibold bg-indigo-500/10 text-indigo-300 border-indigo-500/25">
+                          {book.license}
+                        </span>
+                      )}
                     </div>
                     <span className="text-xs text-slate-400 font-mono shrink-0">
                       {displayCount} {displayDivisionName}{displayCount === 1 ? "" : "s"}
@@ -2339,9 +2601,9 @@ export default function ScriptureBrowser({
                   {/* Title */}
                   <div>
                     <h3
-                      onClick={book.religion === "jainism" || book.greekSource ? () => handleSelectBookAction(book) : undefined}
+                      onClick={book.religion === "jainism" || book.greekSource || book.mesopotamianSource || book.norseSource ? () => handleSelectBookAction(book) : undefined}
                       className={`text-xl sm:text-2xl font-bold text-white group-hover:text-amber-400 transition-colors inline-flex items-center gap-2.5 ${
-                        book.religion === "jainism" || book.sikhSource || book.greekSource ? "cursor-pointer" : ""
+                        book.religion === "jainism" || book.sikhSource || book.greekSource || book.mesopotamianSource || book.norseSource ? "cursor-pointer" : ""
                       } ${
                         /[\u0A00-\u0A7F]/.test(book.title)
                           ? "font-gurmukhi leading-relaxed"
@@ -2390,6 +2652,50 @@ export default function ScriptureBrowser({
                         <div>
                           <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
                           <span className="text-sky-300">{book.license}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {book.religion === "mesopotamian_mythology" && (book.translator || book.credit || book.license) && (
+                    <div className="pt-2 border-t border-white/5 space-y-1 text-[11px] font-mono text-slate-300">
+                      {book.translator && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Translator:</span>
+                          <span>{book.translator}</span>
+                        </div>
+                      )}
+                      {book.credit && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Source:</span>
+                          <span>{book.credit}</span>
+                        </div>
+                      )}
+                      {book.license && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
+                          <span className="text-teal-300">{book.license}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {book.religion === "norse_mythology" && (book.translator || book.credit || book.license) && (
+                    <div className="pt-2 border-t border-white/5 space-y-1 text-[11px] font-mono text-slate-300">
+                      {book.translator && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Translator:</span>
+                          <span>{book.translator}</span>
+                        </div>
+                      )}
+                      {book.credit && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Source:</span>
+                          <span>{book.credit}</span>
+                        </div>
+                      )}
+                      {book.license && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
+                          <span className="text-indigo-300">{book.license}</span>
                         </div>
                       )}
                     </div>
@@ -3117,6 +3423,189 @@ export default function ScriptureBrowser({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       {booksInCol.map(renderBookCard)}
                     </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        }
+
+        if (selectedReligion === "mesopotamian_mythology") {
+          if (mesopotamianMythLoading && mesopotamianMythologyBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-teal-500/20 rounded-2xl space-y-3">
+                <Loader2 className="w-8 h-8 text-teal-400 animate-spin mx-auto" />
+                <p className="text-sm font-mono text-slate-400">Loading Mesopotamian Mythology collections from Firestore...</p>
+              </div>
+            );
+          }
+
+          if (filteredBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl space-y-2">
+                <Search className="w-10 h-10 text-slate-600 mx-auto mb-2" />
+                <h3 className="font-serif text-lg text-slate-200">No Mesopotamian Mythology books found</h3>
+                <p className="text-sm text-slate-400 max-w-sm mx-auto">
+                  Try clearing your search or selecting another collection.
+                </p>
+              </div>
+            );
+          }
+
+          const collectionsToShow = MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS.filter(
+            (colName) => filteredBooks.some((b) => b.collection === colName)
+          );
+
+          return (
+            <div className="space-y-10">
+              {collectionsToShow.map((colName) => {
+                const booksInCol = filteredBooks
+                  .filter((b) => b.collection === colName)
+                  .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+                const subtitle =
+                  colName === "Creation"
+                    ? "Babylonian creation myth in English translation across seven tablets"
+                    : "Ancient Mesopotamian heroic epic in English translation with column and line references";
+                return (
+                  <div key={colName} className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-teal-500/25 pb-2.5 flex-wrap gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-teal-400" />
+                        <h3 className="font-serif text-xl font-bold text-teal-200">
+                          {colName}
+                        </h3>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/25">
+                          {booksInCol.length} {booksInCol.length === 1 ? "Book" : "Books"}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+                        {subtitle}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {booksInCol.map(renderBookCard)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        }
+
+        if (selectedReligion === "norse_mythology") {
+          if (norseMythLoading && norseMythologyBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-indigo-500/20 rounded-2xl space-y-3">
+                <Loader2 className="w-8 h-8 text-indigo-400 animate-spin mx-auto" />
+                <p className="text-sm font-mono text-slate-400">Loading Norse Mythology collections from Firestore...</p>
+              </div>
+            );
+          }
+
+          if (filteredBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl space-y-2">
+                <Search className="w-10 h-10 text-slate-600 mx-auto mb-2" />
+                <h3 className="font-serif text-lg text-slate-200">No Norse Mythology books found</h3>
+                <p className="text-sm text-slate-400 max-w-sm mx-auto">
+                  Try clearing your search or selecting another collection.
+                </p>
+              </div>
+            );
+          }
+
+          const collectionsToShow = NORSE_MYTHOLOGY_COLLECTIONS.filter(
+            (colName) => filteredBooks.some((b) => b.collection === colName)
+          );
+
+          return (
+            <div className="space-y-10">
+              {collectionsToShow.map((colName) => {
+                const booksInCol = filteredBooks
+                  .filter((b) => b.collection === colName)
+                  .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+                return (
+                  <div key={colName} className="space-y-6">
+                    <div className="flex items-center justify-between border-b border-indigo-500/25 pb-2.5 flex-wrap gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-indigo-400" />
+                        <h3 className="font-serif text-xl font-bold text-indigo-200">
+                          {colName}
+                        </h3>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/25">
+                          {booksInCol.length} {booksInCol.length === 1 ? "Book" : "Books"}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+                        Old Norse poetry with English translation, grouped by cycle
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {booksInCol.map(renderBookCard)}
+                    </div>
+
+                    {/* Grouped chapter directory for each book in collection */}
+                    {booksInCol.map((book) => {
+                      const chapterGroups = book.norseSource?.chapterGroups || [];
+                      if (chapterGroups.length === 0) return null;
+                      const groupOrder: string[] = [];
+                      const grouped = new Map<string, typeof chapterGroups>();
+                      for (const ch of chapterGroups) {
+                        const g = ch.group || book.collection || "Poems";
+                        if (!grouped.has(g)) {
+                          grouped.set(g, []);
+                          groupOrder.push(g);
+                        }
+                        grouped.get(g)!.push(ch);
+                      }
+                      return (
+                        <div key={`${book.key}-chapters`} className="bg-[#12131a] border border-indigo-500/20 rounded-2xl p-4 sm:p-5 space-y-6 shadow-xl">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+                            <h4 className="font-serif text-base font-bold text-white">
+                              {book.title} — Chapters by Group
+                            </h4>
+                            <span className="text-[11px] font-mono text-indigo-300">
+                              {chapterGroups.length} Poems
+                            </span>
+                          </div>
+                          {groupOrder.map((groupName) => {
+                            const items = grouped.get(groupName) || [];
+                            return (
+                              <div key={groupName} className="space-y-3">
+                                <div className="flex items-center gap-2">
+                                  <span className="w-2 h-2 rounded-full bg-indigo-400/80" />
+                                  <h5 className="font-serif text-sm font-bold text-indigo-200 tracking-wide">
+                                    {groupName}
+                                  </h5>
+                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/25">
+                                    {items.length}
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                  {items.map((ch) => (
+                                    <button
+                                      key={ch.number}
+                                      type="button"
+                                      id={`norse-ch-btn-${ch.number}`}
+                                      onClick={() => handleSelectBookAction(book, String(ch.number))}
+                                      className="text-left px-3 py-2.5 rounded-xl bg-white/[0.02] hover:bg-indigo-500/15 border border-white/5 hover:border-indigo-500/40 transition-all flex items-start gap-2.5 cursor-pointer group/ch"
+                                    >
+                                      <span className="text-[10px] font-mono font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/25 px-1.5 py-0.5 rounded shrink-0 mt-0.5">
+                                        {ch.number}
+                                      </span>
+                                      <span className="text-xs font-serif text-slate-200 group-hover/ch:text-white leading-snug">
+                                        {ch.title}
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
                   </div>
                 );
               })}
