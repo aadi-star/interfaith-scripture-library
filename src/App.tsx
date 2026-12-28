@@ -10944,7 +10944,8 @@ export default function App() {
         const hasStaleSikhCache = Boolean((book as any).sikhSource) && !loadedData.sikhText;
         const hasStaleGreekCache = Boolean((book as any).greekSource) && (
           !loadedData.greekText ||
-          (Boolean((book as any).greekSource?.alignment) && !loadedData.alignment)
+          (Boolean((book as any).greekSource?.alignment) && !loadedData.alignment) ||
+          ((book as any).slug === "orphic-hymns" && loadedData.language !== "English")
         );
         const hasStaleNorseCache = Boolean((book as any).norseSource) && (
           !loadedData.norseText ||
@@ -11111,6 +11112,7 @@ export default function App() {
           totalVerses: dbData.totalVerses,
           greekText: dbData.greekText || Boolean((book as any).greekSource),
           alignment: dbData.alignment || (book as any).greekSource?.alignment,
+          fumigation: dbData.fumigation,
           mesopotamianText: dbData.mesopotamianText || Boolean((book as any).mesopotamianSource),
           norseText: dbData.norseText || Boolean((book as any).norseSource),
           chapterGroup: dbData.chapterGroup,
@@ -14766,6 +14768,11 @@ export default function App() {
                                 </span>
                               )}
                             </h2>
+                            {readingData?.greekText && readingData?.fumigation && (
+                              <p className="text-xs font-serif italic text-sky-300/90 mt-0.5">
+                                {readingData.fumigation}
+                              </p>
+                            )}
                             {(readingData?.mahayanaSutra || readingData?.group === "Mahayana Sutras") && (() => {
                               const isSanskritMahayana =
                                 (readingData.language || selectedBook?.language || "").toLowerCase() === "sanskrit" ||
@@ -15703,6 +15710,12 @@ export default function App() {
                                 <div>
                                   <span className="text-slate-500 uppercase text-[9px] block">{readingData.group === "Epics" ? "Blocks:" : "Verses:"}</span>
                                   <span className="text-slate-200">{readingData.totalVerses}</span>
+                                </div>
+                              )}
+                              {readingData.fumigation && (
+                                <div className="sm:col-span-2 lg:col-span-3 pt-1.5 border-t border-white/5">
+                                  <span className="text-slate-500 uppercase text-[9px] block">Fumigation:</span>
+                                  <span className="text-sky-200/95 italic">{readingData.fumigation}</span>
                                 </div>
                               )}
                               {readingData.alignment && (
@@ -16694,60 +16707,77 @@ export default function App() {
                                     </div>
                                   </div>
                                 );
-                              })() : readingData?.greekText ? (
-                                <div className={(isDistractionFree || readingLayoutMode === "single-column") ? "space-y-4 pt-2" : "grid grid-cols-1 md:grid-cols-2 gap-6 pt-2"}>
-                                  {/* Greek original text */}
-                                  <div className="space-y-2 border-b md:border-b-0 md:border-r border-white/5 pb-4 md:pb-0 md:pr-6">
-                                    <div className="text-[10px] font-mono uppercase tracking-widest text-sky-400/80 pb-1 border-b border-white/[0.04] flex items-center justify-between gap-2">
-                                      <span>Ancient Greek</span>
-                                      <span className="flex items-center gap-2 text-[9px] text-slate-400 font-mono">
-                                        {v.section && (
-                                          <span className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-sky-300 font-semibold normal-case tracking-normal">
-                                            § {v.section}
+                              })() : readingData?.greekText ? (() => {
+                                const hasOriginal = Boolean((v.text ?? v.originalText ?? "").trim());
+                                return (
+                                  <div className={(!hasOriginal || isDistractionFree || readingLayoutMode === "single-column") ? "space-y-4 pt-2" : "grid grid-cols-1 md:grid-cols-2 gap-6 pt-2"}>
+                                    {/* Greek original text (hidden when empty for English-only texts) */}
+                                    {hasOriginal && (
+                                      <div className="space-y-2 border-b md:border-b-0 md:border-r border-white/5 pb-4 md:pb-0 md:pr-6">
+                                        <div className="text-[10px] font-mono uppercase tracking-widest text-sky-400/80 pb-1 border-b border-white/[0.04] flex items-center justify-between gap-2">
+                                          <span>Ancient Greek</span>
+                                          <span className="flex items-center gap-2 text-[9px] text-slate-400 font-mono">
+                                            {v.section && (
+                                              <span className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-sky-300 font-semibold normal-case tracking-normal">
+                                                § {v.section}
+                                              </span>
+                                            )}
+                                            {v.line_number !== undefined && v.line_number !== null && (
+                                              <span className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-sky-300 font-semibold normal-case tracking-normal">
+                                                Line {v.line_number}
+                                              </span>
+                                            )}
                                           </span>
-                                        )}
-                                        {v.line_number !== undefined && v.line_number !== null && (
-                                          <span className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-sky-300 font-semibold normal-case tracking-normal">
-                                            Line {v.line_number}
-                                          </span>
-                                        )}
-                                      </span>
-                                    </div>
-                                    <div
-                                      style={{
-                                        fontSize: `${(scriptureFontSize || 16) * 1.05}px`,
-                                        lineHeight: "1.95"
-                                      }}
-                                      className="font-greek text-amber-100 whitespace-pre-line select-text"
-                                      onMouseUp={handleTextSelection}
-                                    >
-                                      {highlightText(v.text ?? v.originalText ?? "", readerSearchQuery)}
-                                    </div>
-                                  </div>
+                                        </div>
+                                        <div
+                                          style={{
+                                            fontSize: `${(scriptureFontSize || 16) * 1.05}px`,
+                                            lineHeight: "1.95"
+                                          }}
+                                          className="font-greek text-amber-100 whitespace-pre-line select-text"
+                                          onMouseUp={handleTextSelection}
+                                        >
+                                          {highlightText(v.text ?? v.originalText ?? "", readerSearchQuery)}
+                                        </div>
+                                      </div>
+                                    )}
 
-                                  {/* English translation */}
-                                  <div className="space-y-2">
-                                    <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/75 pb-1 border-b border-white/[0.04] flex items-center justify-between">
-                                      <span>English Translation</span>
-                                      {readingData.translator && (
-                                        <span className="text-[9px] text-slate-400 font-sans truncate max-w-[200px]">
-                                          {readingData.translator}
+                                    {/* English translation */}
+                                    <div className="space-y-2">
+                                      <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400/75 pb-1 border-b border-white/[0.04] flex items-center justify-between gap-2">
+                                        <span>English Translation</span>
+                                        <span className="flex items-center gap-2 text-[9px] text-slate-400 font-mono">
+                                          {!hasOriginal && v.section && (
+                                            <span className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-sky-300 font-semibold normal-case tracking-normal">
+                                              § {v.section}
+                                            </span>
+                                          )}
+                                          {!hasOriginal && v.line_number !== undefined && v.line_number !== null && (
+                                            <span className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-sky-300 font-semibold normal-case tracking-normal">
+                                              Line {v.line_number}
+                                            </span>
+                                          )}
+                                          {readingData.translator && (
+                                            <span className="text-[9px] text-slate-400 font-sans truncate max-w-[200px] normal-case tracking-normal">
+                                              {readingData.translator}
+                                            </span>
+                                          )}
                                         </span>
-                                      )}
-                                    </div>
-                                    <div
-                                      style={{
-                                        fontSize: `${scriptureFontSize || 16}px`,
-                                        lineHeight: "1.85"
-                                      }}
-                                      className="font-serif text-slate-100 whitespace-pre-line select-text"
-                                      onMouseUp={handleTextSelection}
-                                    >
-                                      {highlightText(v.translation ?? "", readerSearchQuery)}
+                                      </div>
+                                      <div
+                                        style={{
+                                          fontSize: `${scriptureFontSize || 16}px`,
+                                          lineHeight: "1.85"
+                                        }}
+                                        className="font-serif text-slate-100 whitespace-pre-line select-text"
+                                        onMouseUp={handleTextSelection}
+                                      >
+                                        {highlightText(v.translation ?? "", readerSearchQuery)}
+                                      </div>
                                     </div>
                                   </div>
-                                </div>
-                              ) : readingData?.mesopotamianText ? (
+                                );
+                              })() : readingData?.mesopotamianText ? (
                                 <div className="space-y-2.5 pt-2">
                                   {(() => {
                                     const colLabel = v.column !== undefined && v.column !== null ? String(v.column).trim() : "";

@@ -3151,7 +3151,7 @@ export interface GreekMythologyBookMeta {
   chapterOriginalTitles: string[];
 }
 
-const GREEK_MYTH_BOOKS_CACHE_KEY = "greek_mythology_books_cache_v4";
+const GREEK_MYTH_BOOKS_CACHE_KEY = "greek_mythology_books_cache_v5";
 let greekMythBooksMemoryCache: GreekMythologyBookMeta[] | null = null;
 const greekMythChapterCache = new Map<string, any>();
 let greekMythLastError: string | null = null;
@@ -3201,6 +3201,7 @@ export async function fetchGreekMythologyBooks(): Promise<GreekMythologyBookMeta
             const parsedNum = Number(cData.chapter_number ?? cData.number ?? cd.id.replace(/\D/g, ""));
             return {
               num: Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 0,
+              hasHymnNumber: cData.hymn_number !== undefined && cData.hymn_number !== null,
               title: typeof cData.title === "string" ? cData.title.trim() : "",
               originalTitle: typeof cData.original_title === "string" ? cData.original_title.trim() : ""
             };
@@ -3211,7 +3212,10 @@ export async function fetchGreekMythologyBooks(): Promise<GreekMythologyBookMeta
         const isHandbook = colName === "Mythological Handbook";
         const chapterTitles = sortedChapters.map((c) => {
           if (c.title) {
-            if (isHymns) return `Hymn ${c.num}: ${c.title}`;
+            if (isHymns) {
+              if (/^hymn\b/i.test(c.title) || c.hasHymnNumber) return c.title;
+              return `Hymn ${c.num}: ${c.title}`;
+            }
             if (isHandbook || /^(book|epitome|chapter)\b/i.test(c.title)) return c.title;
             return `Chapter ${c.num}: ${c.title}`;
           }
@@ -3343,11 +3347,13 @@ export async function fetchGreekMythologyChapter(
     const resolvedChNum = Number(chData.chapter_number ?? chData.number ?? targetChNum);
     const rawChTitle = typeof chData.title === "string" ? chData.title.trim() : "";
     const rawChOrigTitle = typeof chData.original_title === "string" ? chData.original_title.trim() : "";
+    const fumigation = typeof chData.fumigation === "string" && chData.fumigation.trim() ? chData.fumigation.trim() : "";
+    const hasHymnNumber = chData.hymn_number !== undefined && chData.hymn_number !== null;
     const isHymns = exactCol === "Hymns";
     const isHandbook = exactCol === "Mythological Handbook";
     const formattedChTitle = rawChTitle
       ? isHymns
-        ? `Hymn ${resolvedChNum}: ${rawChTitle}`
+        ? (/^hymn\b/i.test(rawChTitle) || hasHymnNumber ? rawChTitle : `Hymn ${resolvedChNum}: ${rawChTitle}`)
         : isHandbook || /^(book|epitome|chapter)\b/i.test(rawChTitle)
         ? rawChTitle
         : `Chapter ${resolvedChNum}: ${rawChTitle}`
@@ -3388,6 +3394,7 @@ export async function fetchGreekMythologyChapter(
     const chapterCount = bookMeta?.chapterCount || 1;
     const chapterTitles = bookMeta?.chapterTitles || [];
 
+    const hasOriginalGreek = formattedVerses.some((v) => Boolean((v.text ?? "").trim()));
     const result = {
       docId: exactDocId,
       id: exactDocId,
@@ -3399,6 +3406,7 @@ export async function fetchGreekMythologyChapter(
       chapterNumber: resolvedChNum,
       chapterTitle: formattedChTitle,
       chapterOriginalTitle: rawChOrigTitle || undefined,
+      fumigation: fumigation || undefined,
       chapterTitles: chapterTitles.length > 0 ? chapterTitles : undefined,
       totalVerses: formattedVerses.length,
       verses: formattedVerses,
@@ -3410,8 +3418,8 @@ export async function fetchGreekMythologyChapter(
         alignment ? `Alignment: ${alignment}` : ""
       ].filter(Boolean).join(" • "),
       interfaithParallels: [],
-      language: "Ancient Greek & English",
-      script: "Greek",
+      language: hasOriginalGreek ? "Ancient Greek & English" : "English",
+      script: hasOriginalGreek ? "Greek" : "Latin",
       translator,
       translationAuthor: translator,
       source,

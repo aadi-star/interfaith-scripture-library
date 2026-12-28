@@ -287,6 +287,11 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
         url: "https://images.unsplash.com/photo-1533158326339-7f3cf2404354?auto=format&fit=crop&w=600&q=80",
         caption: "Classical Greek Doric columns and ancient sanctuary architecture."
       };
+    case "greek_myth_orphic-hymns":
+      return {
+        url: "https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=600&q=80",
+        caption: "Rising smoke and serene sanctuary light evoking the ritual fumigations of the Orphic Hymns."
+      };
     case "greek_myth_bibliotheca":
       return {
         url: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=600&q=80",
@@ -736,6 +741,7 @@ export default function ScriptureBrowser({
         const mapped: ScriptureBook[] = raw.map((b: GreekMythologyBookMeta) => {
           const isHymns = b.collection === "Hymns";
           const isEpics = b.collection === "Epics";
+          const isEnglishOnly = b.slug === "orphic-hymns";
           const unitSingular = isHymns ? "hymn" : isEpics ? "book" : "chapter";
           const unitPlural = isHymns ? "hymns" : isEpics ? "books" : "chapters";
           return {
@@ -747,11 +753,13 @@ export default function ScriptureBrowser({
             religion: "greek_mythology" as ReligionType,
             faith: "Greek Mythology",
             tradition: "Greek Mythology",
-            language: "Ancient Greek & English",
+            language: isEnglishOnly ? "English" : "Ancient Greek & English",
             collection: b.collection,
             group: b.collection,
             order: Number(b.number) || 999,
-            description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? unitSingular : unitPlural} in Ancient Greek with English translation.`,
+            description: isEnglishOnly
+              ? `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? unitSingular : unitPlural} in English translation.`
+              : `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? unitSingular : unitPlural} in Ancient Greek with English translation.`,
             divisionsName: isHymns ? "Hymn" : isEpics ? "Book" : "Chapter",
             divisionsCount: b.chapterCount,
             chapterCount: b.chapterCount,

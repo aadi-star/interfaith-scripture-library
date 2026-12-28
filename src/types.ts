@@ -243,6 +243,7 @@ export interface ScriptureReading {
   totalVerses?: number;
   greekText?: boolean;
   alignment?: string;
+  fumigation?: string;
   mesopotamianText?: boolean;
   norseText?: boolean;
   chapterGroup?: string;
