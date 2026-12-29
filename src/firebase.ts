@@ -5041,6 +5041,355 @@ export async function fetchEgyptianMythologyChapter(
   }
 }
 
+export const ZOROASTRIANISM_COLLECTIONS = ["Gathas", "Liturgy", "Vendidad", "Yashts and Prayers"] as const;
+
+export interface ZoroastrianChapterMeta {
+  number: number;
+  title: string;
+  group?: string;
+}
+
+export interface ZoroastrianBookMeta {
+  id: string;
+  docId: string;
+  title: string;
+  collection: string;
+  category: string;
+  slug?: string;
+  number: number;
+  translator: string;
+  source: string;
+  license: string;
+  chapterCount: number;
+  chapterTitles: string[];
+  chapterGroupLabel?: "Part" | "Volume" | "Group";
+  chapterGroups?: { number: number; title: string; group: string }[];
+  chapters: ZoroastrianChapterMeta[];
+}
+
+const ZOROASTRIAN_BOOKS_CACHE_KEY = "zoroastrian_books_cache_v2";
+let zoroastrianBooksMemoryCache: ZoroastrianBookMeta[] | null = null;
+const zoroastrianChapterMetaCache = new Map<
+  string,
+  { chapterCount: number; chapterTitles: string[]; chapterGroupLabel?: "Part" | "Volume" | "Group"; chapterGroups?: { number: number; title: string; group: string }[]; chapters: ZoroastrianChapterMeta[] }
+>();
+let zoroastrianLastError: string | null = null;
+
+export function getZoroastrianLastError(): string | null {
+  return zoroastrianLastError;
+}
+
+function readZoroastrianBooksFromSession(): ZoroastrianBookMeta[] | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(ZOROASTRIAN_BOOKS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeZoroastrianBooksToSession(books: ZoroastrianBookMeta[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(ZOROASTRIAN_BOOKS_CACHE_KEY, JSON.stringify(books));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function buildZoroastrianChapterMeta(
+  docs: any[],
+  fallbackGroup: string
+): { chapterCount: number; chapterTitles: string[]; chapterGroupLabel?: "Part" | "Volume" | "Group"; chapterGroups?: { number: number; title: string; group: string }[]; chapters: ZoroastrianChapterMeta[] } {
+  let usesPart = false;
+  let usesVolume = false;
+  let hasAnyExplicitGroup = false;
+  const sortedChapters: ZoroastrianChapterMeta[] = docs
+    .map((cd) => {
+      const cData = cd.data() || {};
+      const parsedNum = Number(cData.chapter_number ?? cData.number ?? cd.id.replace(/\D/g, ""));
+      const num = Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 0;
+      const title = typeof cData.title === "string" ? cData.title.trim() : "";
+      const rawPart = typeof cData.part === "string" ? cData.part.trim() : "";
+      const rawVolume = typeof cData.volume === "string" ? cData.volume.trim() : "";
+      const rawGroup = typeof cData.group === "string" ? cData.group.trim() : "";
+      if (rawPart) {
+        usesPart = true;
+        hasAnyExplicitGroup = true;
+      } else if (rawVolume) {
+        usesVolume = true;
+        hasAnyExplicitGroup = true;
+      } else if (rawGroup) {
+        hasAnyExplicitGroup = true;
+      }
+      const group = rawPart || rawVolume || rawGroup || undefined;
+      return {
+        number: num,
+        title: title || `Chapter ${num}`,
+        group
+      };
+    })
+    .sort((a, b) => a.number - b.number);
+
+  const chapterGroupLabel: "Part" | "Volume" | "Group" | undefined =
+    hasAnyExplicitGroup
+      ? (usesPart ? "Part" : usesVolume ? "Volume" : "Group")
+      : undefined;
+
+  const chapterGroups = hasAnyExplicitGroup
+    ? sortedChapters.map((c) => ({
+        number: c.number,
+        title: c.title,
+        group: c.group || fallbackGroup
+      }))
+    : undefined;
+
+  return {
+    chapterCount: sortedChapters.length || 1,
+    chapterTitles: sortedChapters.map((c) => c.title),
+    chapterGroupLabel,
+    chapterGroups,
+    chapters: sortedChapters
+  };
+}
+
+/**
+ * Fetches metadata (NOT verses) for all Zoroastrianism books across ZOROASTRIANISM_COLLECTIONS.
+ */
+export async function fetchZoroastrianismBooks(): Promise<ZoroastrianBookMeta[]> {
+  if (zoroastrianBooksMemoryCache && zoroastrianBooksMemoryCache.length > 0) {
+    return zoroastrianBooksMemoryCache;
+  }
+  const sessionCached = readZoroastrianBooksFromSession();
+  if (sessionCached) {
+    zoroastrianBooksMemoryCache = sessionCached;
+    for (const b of sessionCached) {
+      zoroastrianChapterMetaCache.set(`${b.collection}::${b.docId}`, {
+        chapterCount: b.chapterCount,
+        chapterTitles: b.chapterTitles,
+        chapterGroupLabel: b.chapterGroupLabel,
+        chapterGroups: b.chapterGroups,
+        chapters: b.chapters || []
+      });
+    }
+    return sessionCached;
+  }
+
+  zoroastrianLastError = null;
+  try {
+    const books: ZoroastrianBookMeta[] = [];
+
+    for (const colName of ZOROASTRIANISM_COLLECTIONS) {
+      const colRef = collection(db, "Holy Scripture Books", "Zoroastrianism", colName);
+      const snap = await getDocs(colRef);
+      for (const d of snap.docs) {
+        const data = d.data() || {};
+        const chSnap = await getDocs(
+          collection(db, "Holy Scripture Books", "Zoroastrianism", colName, d.id, "chapters")
+        );
+        const meta = buildZoroastrianChapterMeta(chSnap.docs, colName);
+        zoroastrianChapterMetaCache.set(`${colName}::${d.id}`, meta);
+        const parsedBookNum = Number(data.number ?? (Array.isArray(data.numbers) ? data.numbers[0] : 999));
+
+        books.push({
+          id: d.id,
+          docId: d.id,
+          title: typeof data.title === "string" && data.title ? data.title : d.id,
+          collection: colName,
+          category: typeof data.category === "string" && data.category ? data.category : colName,
+          slug: typeof data.slug === "string" ? data.slug : undefined,
+          number: Number.isFinite(parsedBookNum) ? parsedBookNum : 999,
+          translator: typeof data.translator === "string" ? data.translator : "",
+          source: typeof data.source === "string" ? data.source : "",
+          license: typeof data.license === "string" ? data.license : "",
+          chapterCount: meta.chapterCount,
+          chapterTitles: meta.chapterTitles,
+          chapterGroupLabel: meta.chapterGroupLabel,
+          chapterGroups: meta.chapterGroups,
+          chapters: meta.chapters
+        });
+      }
+    }
+
+    books.sort((a, b) => a.number - b.number || a.title.localeCompare(b.title));
+    if (books.length > 0) {
+      zoroastrianBooksMemoryCache = books;
+      writeZoroastrianBooksToSession(books);
+    }
+    return books;
+  } catch (err) {
+    const msg = `Failed to load Zoroastrianism books: ${err instanceof Error ? err.message : String(err)}`;
+    zoroastrianLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return [];
+  }
+}
+
+/**
+ * Loads strictly ONE chapter of a Zoroastrianism book and its `verses` subcollection.
+ * Path: Holy Scripture Books / Zoroastrianism / {collection} / {docId} / chapters / chapter_{n} / verses / {v}
+ */
+export async function fetchZoroastrianismChapter(
+  collectionName: string,
+  bookDocId: string,
+  chapterNumber: number
+): Promise<any | null> {
+  const exactCol = String(collectionName || "").trim();
+  const exactDocId = String(bookDocId || "").trim();
+  const targetChNum = Number(chapterNumber);
+
+  if (!exactCol || !exactDocId || !Number.isFinite(targetChNum) || targetChNum < 1) {
+    const msg = `Invalid Zoroastrianism request: collection="${collectionName}", docId="${bookDocId}", chapter="${chapterNumber}".`;
+    zoroastrianLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+
+  zoroastrianLastError = null;
+  try {
+    const bookSnap = await getDoc(
+      doc(db, "Holy Scripture Books", "Zoroastrianism", exactCol, exactDocId)
+    );
+    if (!bookSnap.exists()) {
+      const msg = `Zoroastrianism book "${exactDocId}" was not found in "${exactCol}".`;
+      zoroastrianLastError = msg;
+      console.warn(`[Firestore] ${msg}`);
+      return null;
+    }
+    const bookData = bookSnap.data() || {};
+
+    let meta = zoroastrianChapterMetaCache.get(`${exactCol}::${exactDocId}`);
+    if (!meta) {
+      const chaptersSnap = await getDocs(
+        collection(db, "Holy Scripture Books", "Zoroastrianism", exactCol, exactDocId, "chapters")
+      );
+      meta = buildZoroastrianChapterMeta(chaptersSnap.docs, exactCol);
+      zoroastrianChapterMetaCache.set(`${exactCol}::${exactDocId}`, meta);
+    }
+
+    const chDocRef = doc(
+      db,
+      "Holy Scripture Books",
+      "Zoroastrianism",
+      exactCol,
+      exactDocId,
+      "chapters",
+      `chapter_${targetChNum}`
+    );
+    let chSnap = await getDoc(chDocRef);
+    let resolvedChRef = chDocRef;
+    if (!chSnap.exists()) {
+      const altRef = doc(
+        db,
+        "Holy Scripture Books",
+        "Zoroastrianism",
+        exactCol,
+        exactDocId,
+        "chapters",
+        String(targetChNum)
+      );
+      const altSnap = await getDoc(altRef);
+      if (!altSnap.exists()) {
+        const msg = `Chapter ${targetChNum} of "${exactDocId}" was not found in Firestore.`;
+        zoroastrianLastError = msg;
+        console.warn(`[Firestore] ${msg}`);
+        return null;
+      }
+      chSnap = altSnap;
+      resolvedChRef = altRef;
+    }
+
+    const chData = chSnap.data() || {};
+    const resolvedChNum = Number(chData.chapter_number ?? chData.number ?? targetChNum);
+    const rawChTitle = typeof chData.title === "string" ? chData.title.trim() : "";
+    const formattedChTitle = rawChTitle || `Chapter ${resolvedChNum}`;
+    const rawPart = typeof chData.part === "string" ? chData.part.trim() : "";
+    const rawVolume = typeof chData.volume === "string" ? chData.volume.trim() : "";
+    const rawGroup = typeof chData.group === "string" ? chData.group.trim() : "";
+    const chapterGroup = rawPart || rawVolume || rawGroup || undefined;
+
+    const versesSnap = await getDocs(collection(resolvedChRef, "verses"));
+    let hasAnyOriginalText = false;
+    const sortedVerses = versesSnap.docs
+      .map((vd) => {
+        const vData = vd.data() || {};
+        const parsedNum = Number(vData.verse_number ?? vData.number ?? vd.id.replace(/\D/g, ""));
+        const rawVerseLabel = vData.verse !== undefined && vData.verse !== null ? String(vData.verse).trim() : "";
+        const rawText = typeof vData.text === "string" ? vData.text : String(vData.text ?? "");
+        const cleanedText = rawText.trim() ? rawText : "";
+        if (cleanedText) hasAnyOriginalText = true;
+        const rawTranslation = typeof vData.translation === "string" ? vData.translation : String(vData.translation ?? "");
+        const rawSection = typeof vData.section === "string" ? vData.section.trim() : "";
+        const rawNote = typeof vData.note === "string" ? vData.note : "";
+        return {
+          number: Number.isFinite(parsedNum) ? parsedNum : 0,
+          verse: rawVerseLabel || (Number.isFinite(parsedNum) ? String(parsedNum) : undefined),
+          text: cleanedText,
+          translation: rawTranslation,
+          section: rawSection || undefined,
+          note: rawNote.trim() ? rawNote : undefined
+        };
+      })
+      .sort((a, b) => a.number - b.number);
+
+    const formattedVerses = sortedVerses.map((v) => ({
+      number: v.number,
+      verse: v.verse,
+      originalText: v.text,
+      text: v.text,
+      translation: v.translation,
+      section: v.section,
+      note: v.note
+    }));
+
+    const title = typeof bookData.title === "string" && bookData.title ? bookData.title : exactDocId;
+    const translator = typeof bookData.translator === "string" ? bookData.translator.trim() : "";
+    const source = typeof bookData.source === "string" ? bookData.source : "";
+    const license = typeof bookData.license === "string" ? bookData.license : "";
+
+    return {
+      docId: exactDocId,
+      id: exactDocId,
+      bookTitle: title,
+      canonicalBook: title,
+      group: exactCol,
+      chapterGroup,
+      chapterGroupLabel: meta.chapterGroupLabel,
+      chapterGroups: meta.chapterGroups && meta.chapterGroups.length > 0 ? meta.chapterGroups : undefined,
+      tradition: "Zoroastrianism",
+      chapterCount: meta.chapterCount,
+      chapterNumber: resolvedChNum,
+      chapterTitle: formattedChTitle,
+      chapterTitles: meta.chapterTitles.length > 0 ? meta.chapterTitles : undefined,
+      totalVerses: formattedVerses.length,
+      verses: formattedVerses,
+      introSummary: `${title} — ${formattedChTitle} (${formattedVerses.length} ${formattedVerses.length === 1 ? "verse" : "verses"}).`,
+      commentary: [
+        translator ? `Translator: ${translator}` : "",
+        source ? `Source: ${source}` : "",
+        license ? `License: ${license}` : ""
+      ].filter(Boolean).join(" • "),
+      interfaithParallels: [],
+      language: hasAnyOriginalText ? "Original & English" : "English",
+      translator,
+      translationAuthor: translator,
+      source,
+      license,
+      translationLicense: license,
+      zoroastrianText: true,
+      hasTranslation: true
+    };
+  } catch (err) {
+    const msg = `Failed to load chapter ${targetChNum} of "${exactDocId}": ${err instanceof Error ? err.message : String(err)}`;
+    zoroastrianLastError = msg;
+    console.warn(`[Firestore] ${msg}`);
+    return null;
+  }
+}
+
 /**
  * Dynamic Firestore Scripture Loader
  * Supports both:
@@ -5158,6 +5507,13 @@ export async function fetchScriptureFromFirestore(
   if (em?.collection && em?.docId) {
     const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
     return fetchEgyptianMythologyChapter(em.collection, em.docId, chapter);
+  }
+
+  // Direct Zoroastrianism loader route (uses exact collection & docId)
+  const zm = options?.book?.zoroastrianSource ?? options?.zoroastrianSource;
+  if (zm?.collection && zm?.docId) {
+    const chapter = typeof docIdOrDiv === "number" ? docIdOrDiv : (docIdOrDiv !== undefined ? Number(docIdOrDiv) : 1);
+    return fetchZoroastrianismChapter(zm.collection, zm.docId, chapter);
   }
 
   // Direct Hebrew text loader route
@@ -5286,6 +5642,10 @@ async function _fetchScriptureFromFirestoreUncached(
     const em = options?.book?.egyptianSource ?? options?.egyptianSource;
     if (em?.collection && em?.docId) {
       return await fetchEgyptianMythologyChapter(em.collection, em.docId, divisionNumber);
+    }
+    const zm = options?.book?.zoroastrianSource ?? options?.zoroastrianSource;
+    if (zm?.collection && zm?.docId) {
+      return await fetchZoroastrianismChapter(zm.collection, zm.docId, divisionNumber);
     }
     if (options?.book?.tradition === "Jainism" || options?.tradition === "Jainism" || options?.book?.religion === "jainism" || bookKey.startsWith("jainism_")) {
       const exactDocId = options?.book?.docId || options?.docId || options?.book?.title || options?.bookName || options?.canonicalBook || bookKey;

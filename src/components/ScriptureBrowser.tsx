@@ -11,7 +11,7 @@ import WordOfTheDayComponent from "./WordOfTheDay";
 import { ReligiousIcon } from "./ReligiousIcon";
 import { GitaFirestoreView, ScriptureBookSelection } from "./GitaFirestoreView";
 import { DynamicCanonNavigator } from "./DynamicCanonNavigator";
-import { fetchMasterCanonsAndRoute, MasterCanonBook, fetchHebrewBooks, fetchSikhBooks, fetchSikhNitnemPrayers, SikhNitnemMeta, SikhScriptureMeta, fetchGreekMythologyBooks, GREEK_MYTHOLOGY_COLLECTIONS, GreekMythologyBookMeta, fetchMesopotamianMythologyBooks, MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS, MesopotamianMythologyBookMeta, fetchNorseMythologyBooks, NORSE_MYTHOLOGY_COLLECTIONS, NorseMythologyBookMeta, fetchWorldMythologyBooks, WORLD_MYTHOLOGY_COLLECTIONS, WorldMythologyBookMeta, fetchTaoismBooks, TAOISM_COLLECTIONS, TaoismBookMeta, fetchEgyptianMythologyBooks, EGYPTIAN_MYTHOLOGY_COLLECTIONS, EgyptianMythologyBookMeta } from "../firebase";
+import { fetchMasterCanonsAndRoute, MasterCanonBook, fetchHebrewBooks, fetchSikhBooks, fetchSikhNitnemPrayers, SikhNitnemMeta, SikhScriptureMeta, fetchGreekMythologyBooks, GREEK_MYTHOLOGY_COLLECTIONS, GreekMythologyBookMeta, fetchMesopotamianMythologyBooks, MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS, MesopotamianMythologyBookMeta, fetchNorseMythologyBooks, NORSE_MYTHOLOGY_COLLECTIONS, NorseMythologyBookMeta, fetchWorldMythologyBooks, WORLD_MYTHOLOGY_COLLECTIONS, WorldMythologyBookMeta, fetchTaoismBooks, TAOISM_COLLECTIONS, TaoismBookMeta, fetchEgyptianMythologyBooks, EGYPTIAN_MYTHOLOGY_COLLECTIONS, EgyptianMythologyBookMeta, fetchZoroastrianismBooks, ZOROASTRIANISM_COLLECTIONS, ZoroastrianBookMeta } from "../firebase";
 import { JUDAISM_BOOKS, JUDAISM_PRAYER_BOOKS } from "../data/judaismRegistry";
 import { BUDDHISM_BOOKS, isBuddhismMatch } from "../data/buddhismRegistry";
 import { JAINISM_BOOKS, JAINISM_GROUPS, isJainismMatch } from "../data/jainismRegistry";
@@ -1049,6 +1049,66 @@ export default function ScriptureBrowser({
     return () => { isMounted = false; };
   }, []);
 
+  // Dynamically load Zoroastrianism books metadata from Firestore (Holy Scripture Books / Zoroastrianism / {collection})
+  const [zoroastrianBooks, setZoroastrianBooks] = useState<ScriptureBook[]>([]);
+  const [zoroastrianLoading, setZoroastrianLoading] = useState<boolean>(false);
+  const [zoroastrianCollectionFilter, setZoroastrianCollectionFilter] = useState<string>("all");
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadZoroastrianism() {
+      setZoroastrianLoading(true);
+      try {
+        const raw = await fetchZoroastrianismBooks();
+        if (!isMounted || !raw) return;
+        const mapped: ScriptureBook[] = raw.map((b: ZoroastrianBookMeta) => ({
+          key: `zoroastrian_${b.slug || b.docId}`,
+          docId: b.docId,
+          slug: b.slug,
+          title: b.title,
+          originalTitle: "",
+          religion: "zoroastrianism" as ReligionType,
+          faith: "Zoroastrianism",
+          tradition: "Zoroastrianism",
+          language: "English",
+          collection: b.collection,
+          group: b.collection,
+          order: typeof b.number === "number" ? b.number : 999,
+          description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? "chapter" : "chapters"} in English translation${b.chapterGroupLabel ? `, grouped by ${b.chapterGroupLabel.toLowerCase()}` : ""}.`,
+          divisionsName: "Chapter",
+          divisionsCount: b.chapterCount,
+          chapterCount: b.chapterCount,
+          divisionLabels: b.chapterTitles,
+          translator: b.translator,
+          credit: b.source,
+          license: b.license,
+          sourceVersion: b.source,
+          zoroastrianSource: {
+            collection: b.collection,
+            docId: b.docId,
+            chapterCount: b.chapterCount,
+            translator: b.translator,
+            source: b.source,
+            license: b.license,
+            slug: b.slug,
+            number: b.number,
+            chapterGroupLabel: b.chapterGroupLabel,
+            chapterGroups: b.chapterGroups,
+            chapters: b.chapters
+          },
+          featuredPortions: []
+        }));
+        setZoroastrianBooks(mapped);
+      } catch (err) {
+        console.warn("Notice: Could not load Zoroastrianism books from Firestore:", err);
+      } finally {
+        if (isMounted) setZoroastrianLoading(false);
+      }
+    }
+    loadZoroastrianism();
+    return () => { isMounted = false; };
+  }, []);
+
   // States for the newly added Bible chapters and verses Quick Jump shortcut
   const [bibleReference, setBibleReference] = useState("");
   const [bibleError, setBibleError] = useState("");
@@ -1205,7 +1265,7 @@ export default function ScriptureBrowser({
   const handleSelectBookAction = (book: ScriptureBook, portionRef?: string, isAudioMode?: boolean) => {
     let resolvedBook = book;
     const isJain = resolvedBook.tradition === "Jainism" || resolvedBook.religion === "jainism";
-    if (!resolvedBook.docId || !resolvedBook.canon || !resolvedBook.hebrewSource || !resolvedBook.paliSource || !resolvedBook.mahayanaSource || !resolvedBook.jainSource || !resolvedBook.sikhSource || !resolvedBook.greekSource || !resolvedBook.mesopotamianSource || !resolvedBook.norseSource || !resolvedBook.worldMythSource || !resolvedBook.taoismSource || !resolvedBook.egyptianSource) {
+    if (!resolvedBook.docId || !resolvedBook.canon || !resolvedBook.hebrewSource || !resolvedBook.paliSource || !resolvedBook.mahayanaSource || !resolvedBook.jainSource || !resolvedBook.sikhSource || !resolvedBook.greekSource || !resolvedBook.mesopotamianSource || !resolvedBook.norseSource || !resolvedBook.worldMythSource || !resolvedBook.taoismSource || !resolvedBook.egyptianSource || !resolvedBook.zoroastrianSource) {
       const exactJainMatch = isJain
         ? JAINISM_BOOKS.find(
             b =>
@@ -1226,7 +1286,8 @@ export default function ScriptureBrowser({
                     norseMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
                     worldMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
                     taoismBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
-                    egyptianMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId);
+                    egyptianMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
+                    zoroastrianBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId);
       if (match) {
         resolvedBook = {
           ...match,
@@ -1245,6 +1306,7 @@ export default function ScriptureBrowser({
           worldMythSource: resolvedBook.worldMythSource || match.worldMythSource,
           taoismSource: resolvedBook.taoismSource || match.taoismSource,
           egyptianSource: resolvedBook.egyptianSource || match.egyptianSource,
+          zoroastrianSource: resolvedBook.zoroastrianSource || match.zoroastrianSource,
           group: resolvedBook.group || match.group,
           editions: resolvedBook.editions || match.editions,
           divisionLabels: resolvedBook.divisionLabels || match.divisionLabels
@@ -1369,8 +1431,8 @@ export default function ScriptureBrowser({
   };
 
   const allCombinedBooks = useMemo(
-    () => [...SCRIPTURE_BOOKS, ...greekMythologyBooks, ...mesopotamianMythologyBooks, ...norseMythologyBooks, ...worldMythologyBooks, ...taoismBooks, ...egyptianMythologyBooks],
-    [greekMythologyBooks, mesopotamianMythologyBooks, norseMythologyBooks, worldMythologyBooks, taoismBooks, egyptianMythologyBooks]
+    () => [...SCRIPTURE_BOOKS, ...greekMythologyBooks, ...mesopotamianMythologyBooks, ...norseMythologyBooks, ...worldMythologyBooks, ...taoismBooks, ...egyptianMythologyBooks, ...zoroastrianBooks],
+    [greekMythologyBooks, mesopotamianMythologyBooks, norseMythologyBooks, worldMythologyBooks, taoismBooks, egyptianMythologyBooks, zoroastrianBooks]
   );
 
   const filteredBooks = allCombinedBooks.filter((b) => {
@@ -1419,6 +1481,13 @@ export default function ScriptureBrowser({
     // Egyptian Mythology collection filter
     if (b.religion === "egyptian_mythology" && selectedReligion === "egyptian_mythology" && !isSearching) {
       if (egyptianCollectionFilter !== "all" && b.collection !== egyptianCollectionFilter) {
+        return false;
+      }
+    }
+
+    // Zoroastrianism collection filter
+    if (b.religion === "zoroastrianism" && selectedReligion === "zoroastrianism" && !isSearching) {
+      if (zoroastrianCollectionFilter !== "all" && b.collection !== zoroastrianCollectionFilter) {
         return false;
       }
     }
@@ -2825,6 +2894,62 @@ export default function ScriptureBrowser({
         </div>
       )}
 
+      {/* Zoroastrianism Toolbar: Collection Filter Ribbon */}
+      {selectedReligion === "zoroastrianism" && (
+        <div className="bg-[#12131a] border border-orange-500/25 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-orange-400 animate-pulse" />
+              <h4 className="text-xs font-mono uppercase tracking-widest text-orange-300 font-bold">
+                Zoroastrianism
+              </h4>
+            </div>
+            <span className="text-[11px] font-mono text-slate-400">
+              Holy Scripture Books / Zoroastrianism
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+              Filter by Collection:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                id="zoroastrian-collection-all"
+                onClick={() => setZoroastrianCollectionFilter("all")}
+                className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                  zoroastrianCollectionFilter === "all"
+                    ? "bg-orange-500/20 border-orange-500/60 text-orange-300 font-bold shadow-sm"
+                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                }`}
+              >
+                All Collections ({zoroastrianBooks.length})
+              </button>
+              {ZOROASTRIANISM_COLLECTIONS.map((colName) => {
+                const count = zoroastrianBooks.filter((b) => b.collection === colName).length;
+                const isActive = zoroastrianCollectionFilter === colName;
+                return (
+                  <button
+                    key={colName}
+                    type="button"
+                    id={`zoroastrian-collection-${colName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                    onClick={() => setZoroastrianCollectionFilter(colName)}
+                    className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                      isActive
+                        ? "bg-orange-500/20 border-orange-500/60 text-orange-300 font-bold shadow-sm"
+                        : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    {colName} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Books Display Grid or Empty State */}
       {(() => {
         const renderBookCard = (book: ScriptureBook) => {
@@ -2960,6 +3085,11 @@ export default function ScriptureBrowser({
                           {book.license}
                         </span>
                       )}
+                      {book.religion === "zoroastrianism" && book.license && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md border font-semibold bg-orange-500/10 text-orange-300 border-orange-500/25">
+                          {book.license}
+                        </span>
+                      )}
                     </div>
                     <span className="text-xs text-slate-400 font-mono shrink-0">
                       {displayCount} {displayDivisionName}{displayCount === 1 ? "" : "s"}
@@ -2969,9 +3099,9 @@ export default function ScriptureBrowser({
                   {/* Title */}
                   <div>
                     <h3
-                      onClick={book.religion === "jainism" || book.greekSource || book.mesopotamianSource || book.norseSource || book.worldMythSource || book.taoismSource || book.egyptianSource ? () => handleSelectBookAction(book) : undefined}
+                      onClick={book.religion === "jainism" || book.greekSource || book.mesopotamianSource || book.norseSource || book.worldMythSource || book.taoismSource || book.egyptianSource || book.zoroastrianSource ? () => handleSelectBookAction(book) : undefined}
                       className={`text-xl sm:text-2xl font-bold text-white group-hover:text-amber-400 transition-colors inline-flex items-center gap-2.5 ${
-                        book.religion === "jainism" || book.sikhSource || book.greekSource || book.mesopotamianSource || book.norseSource || book.worldMythSource || book.taoismSource || book.egyptianSource ? "cursor-pointer" : ""
+                        book.religion === "jainism" || book.sikhSource || book.greekSource || book.mesopotamianSource || book.norseSource || book.worldMythSource || book.taoismSource || book.egyptianSource || book.zoroastrianSource ? "cursor-pointer" : ""
                       } ${
                         /[\u0A00-\u0A7F]/.test(book.title)
                           ? "font-gurmukhi leading-relaxed"
@@ -3142,6 +3272,28 @@ export default function ScriptureBrowser({
                         <div>
                           <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
                           <span className="text-amber-300">{book.license}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {book.religion === "zoroastrianism" && (book.translator || book.credit || book.license) && (
+                    <div className="pt-2 border-t border-white/5 space-y-1 text-[11px] font-mono text-slate-300">
+                      {book.translator && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Translator:</span>
+                          <span>{book.translator}</span>
+                        </div>
+                      )}
+                      {book.credit && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Source:</span>
+                          <span>{book.credit}</span>
+                        </div>
+                      )}
+                      {book.license && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
+                          <span className="text-orange-300">{book.license}</span>
                         </div>
                       )}
                     </div>
@@ -4395,6 +4547,162 @@ export default function ScriptureBrowser({
                                       {ch.translator}
                                     </span>
                                   )}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        }
+
+        if (selectedReligion === "zoroastrianism") {
+          if (zoroastrianLoading && zoroastrianBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-orange-500/20 rounded-2xl space-y-3">
+                <Loader2 className="w-8 h-8 text-orange-400 animate-spin mx-auto" />
+                <p className="text-sm font-mono text-slate-400">Loading Zoroastrianism collections from Firestore...</p>
+              </div>
+            );
+          }
+
+          if (filteredBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl space-y-2">
+                <Search className="w-10 h-10 text-slate-600 mx-auto mb-2" />
+                <h3 className="font-serif text-lg text-slate-200">No Zoroastrianism books found</h3>
+                <p className="text-sm text-slate-400 max-w-sm mx-auto">
+                  Try clearing your search or selecting another collection.
+                </p>
+              </div>
+            );
+          }
+
+          const collectionsToShow = ZOROASTRIANISM_COLLECTIONS.filter(
+            (colName) => filteredBooks.some((b) => b.collection === colName)
+          );
+
+          return (
+            <div className="space-y-10">
+              {collectionsToShow.map((colName) => {
+                const booksInCol = filteredBooks
+                  .filter((b) => b.collection === colName)
+                  .sort((a, b) => (typeof a.order === "number" ? a.order : 999) - (typeof b.order === "number" ? b.order : 999));
+                return (
+                  <div key={colName} className="space-y-6">
+                    <div className="flex items-center justify-between border-b border-orange-500/25 pb-2.5 flex-wrap gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-orange-400" />
+                        <h3 className="font-serif text-xl font-bold text-orange-200">
+                          {colName}
+                        </h3>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-300 border border-orange-500/25">
+                          {booksInCol.length} {booksInCol.length === 1 ? "Book" : "Books"}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+                        English translations read one chapter at a time
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {booksInCol.map(renderBookCard)}
+                    </div>
+
+                    {/* Chapter directory for each book in collection */}
+                    {booksInCol.map((book) => {
+                      const chapterGroups = book.zoroastrianSource?.chapterGroups || [];
+                      if (chapterGroups.length > 0) {
+                        const groupOrder: string[] = [];
+                        const grouped = new Map<string, typeof chapterGroups>();
+                        for (const ch of chapterGroups) {
+                          const g = ch.group || book.collection || "Chapters";
+                          if (!grouped.has(g)) {
+                            grouped.set(g, []);
+                            groupOrder.push(g);
+                          }
+                          grouped.get(g)!.push(ch);
+                        }
+                        const groupLabel = book.zoroastrianSource?.chapterGroupLabel || "Part";
+                        return (
+                          <div key={`${book.key}-chapters`} className="bg-[#12131a] border border-orange-500/20 rounded-2xl p-4 sm:p-5 space-y-6 shadow-xl">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+                              <h4 className="font-serif text-base font-bold text-white">
+                                {book.title} — Chapters by {groupLabel}
+                              </h4>
+                              <span className="text-[11px] font-mono text-orange-300">
+                                {chapterGroups.length} {chapterGroups.length === 1 ? "Chapter" : "Chapters"}
+                              </span>
+                            </div>
+                            {groupOrder.map((groupName) => {
+                              const items = grouped.get(groupName) || [];
+                              return (
+                                <div key={groupName} className="space-y-3">
+                                  <div className="flex items-center gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-orange-400/80" />
+                                    <h5 className="font-serif text-sm font-bold text-orange-200 tracking-wide">
+                                      {groupName}
+                                    </h5>
+                                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-orange-500/10 text-orange-300 border border-orange-500/25">
+                                      {items.length}
+                                    </span>
+                                  </div>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                    {items.map((ch) => (
+                                      <button
+                                        key={ch.number}
+                                        type="button"
+                                        id={`zoroastrian-ch-btn-${book.slug || book.key}-${ch.number}`}
+                                        onClick={() => handleSelectBookAction(book, String(ch.number))}
+                                        className="text-left px-3 py-2.5 rounded-xl bg-white/[0.02] hover:bg-orange-500/15 border border-white/5 hover:border-orange-500/40 transition-all flex items-start gap-2.5 cursor-pointer group/ch"
+                                      >
+                                        <span className="text-[10px] font-mono font-bold text-orange-300 bg-orange-500/10 border border-orange-500/25 px-1.5 py-0.5 rounded shrink-0 mt-0.5">
+                                          {ch.number}
+                                        </span>
+                                        <span className="text-xs font-serif text-slate-200 group-hover/ch:text-white leading-snug">
+                                          {ch.title}
+                                        </span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      }
+
+                      const chapters = book.zoroastrianSource?.chapters || [];
+                      if (chapters.length === 0) return null;
+                      return (
+                        <div key={`${book.key}-chapters`} className="bg-[#12131a] border border-orange-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+                            <h4 className="font-serif text-base font-bold text-white">
+                              {book.title} — Chapters
+                            </h4>
+                            <span className="text-[11px] font-mono text-orange-300">
+                              {chapters.length} {chapters.length === 1 ? "Chapter" : "Chapters"}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            {chapters.map((ch) => (
+                              <button
+                                key={ch.number}
+                                type="button"
+                                id={`zoroastrian-ch-btn-${book.slug || book.key}-${ch.number}`}
+                                onClick={() => handleSelectBookAction(book, String(ch.number))}
+                                className="text-left px-3 py-2.5 rounded-xl bg-white/[0.02] hover:bg-orange-500/15 border border-white/5 hover:border-orange-500/40 transition-all flex items-start gap-2.5 cursor-pointer group/ch"
+                              >
+                                <span className="text-[10px] font-mono font-bold text-orange-300 bg-orange-500/10 border border-orange-500/25 px-1.5 py-0.5 rounded shrink-0 mt-0.5">
+                                  {ch.number}
+                                </span>
+                                <span className="text-xs font-serif text-slate-200 group-hover/ch:text-white leading-snug">
+                                  {ch.title}
                                 </span>
                               </button>
                             ))}

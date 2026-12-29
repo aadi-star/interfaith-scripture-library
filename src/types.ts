@@ -17,6 +17,7 @@ export type ReligionType =
   | "world_mythology_epics"
   | "taoism"
   | "egyptian_mythology"
+  | "zoroastrianism"
   | "mythology"
   | "history"
   | "space"
@@ -146,6 +147,19 @@ export interface ScriptureBook {
     number?: number;
     chapters?: { number: number; title: string; translator?: string; egyptian_chapter?: string }[];
   };
+  zoroastrianSource?: {
+    collection: string;
+    docId: string;
+    chapterCount?: number;
+    translator?: string;
+    source?: string;
+    license?: string;
+    slug?: string;
+    number?: number;
+    chapterGroupLabel?: "Part" | "Group" | "Volume";
+    chapterGroups?: { number: number; title: string; group: string }[];
+    chapters?: { number: number; title: string; group?: string }[];
+  };
   collection?: string;
   divisionLabels?: string[];
   textDirection?: string;
@@ -219,6 +233,7 @@ export interface VerseItem {
   type?: string;
   note?: string;
   latin?: boolean;
+  verse?: string;
 }
 
 export interface ScriptureReading {
@@ -290,6 +305,7 @@ export interface ScriptureReading {
   worldMythText?: boolean;
   taoismText?: boolean;
   egyptianText?: boolean;
+  zoroastrianText?: boolean;
   chapterGroup?: string;
   chapterGroupLabel?: "Part" | "Group" | "Volume";
   chapterGroups?: { number: number; title: string; group: string }[];

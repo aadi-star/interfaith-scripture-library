@@ -102,6 +102,8 @@ export const ReligiousIcon: React.FC<ReligiousIconProps> = ({
       return <Compass className={`${className} text-emerald-400`} />;
     case "egyptian_mythology":
       return <Sun className={`${className} text-amber-400`} />;
+    case "zoroastrianism":
+      return <Flame className={`${className} text-orange-400`} />;
     case "prayers":
       return <Sparkles className={`${className} text-amber-300`} />;
     default:

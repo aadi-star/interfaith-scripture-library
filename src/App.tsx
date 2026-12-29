@@ -10539,7 +10539,11 @@ export default function App() {
           ((book as any).taoismSource?.chapterGroupLabel && !loadedData.chapterGroupLabel)
         );
         const hasStaleEgyptianCache = Boolean((book as any).egyptianSource) && !loadedData.egyptianText;
-        if (!hasStaleSanskritCache && !hasStaleSikhCache && !hasStaleGreekCache && !hasStaleNorseCache && !hasStaleWorldMythCache && !hasStaleTaoismCache && !hasStaleEgyptianCache) {
+        const hasStaleZoroastrianCache = Boolean((book as any).zoroastrianSource) && (
+          !loadedData.zoroastrianText ||
+          ((book as any).zoroastrianSource?.chapterGroupLabel && !loadedData.chapterGroupLabel)
+        );
+        if (!hasStaleSanskritCache && !hasStaleSikhCache && !hasStaleGreekCache && !hasStaleNorseCache && !hasStaleWorldMythCache && !hasStaleTaoismCache && !hasStaleEgyptianCache && !hasStaleZoroastrianCache) {
           console.log(`[Offline Cache] Hit: Loaded verified Firestore cache for ${cacheKey}`);
           if (!loadedData.synchronizedAt) {
             loadedData.synchronizedAt = new Date().toISOString();
@@ -10611,7 +10615,7 @@ export default function App() {
         }
         
         // Fill in missing translation/transliteration from local fallback (like REVERT_DEMO_READINGS) if empty in Firestore!
-        const fallbackSet = ((book as any).hebrewSource || (book as any).paliSource || (book as any).mahayanaSource || (book as any).jainSource || (book as any).sikhSource || (book as any).greekSource || (book as any).mesopotamianSource || (book as any).norseSource || (book as any).worldMythSource || (book as any).taoismSource || (book as any).egyptianSource || dbData.paliCanon || dbData.mahayanaSutra || dbData.jainText || dbData.sikhText || dbData.greekText || dbData.mesopotamianText || dbData.norseText || dbData.worldMythText || dbData.taoismText || dbData.egyptianText) ? null : REVERT_DEMO_READINGS[book.key];
+        const fallbackSet = ((book as any).hebrewSource || (book as any).paliSource || (book as any).mahayanaSource || (book as any).jainSource || (book as any).sikhSource || (book as any).greekSource || (book as any).mesopotamianSource || (book as any).norseSource || (book as any).worldMythSource || (book as any).taoismSource || (book as any).egyptianSource || (book as any).zoroastrianSource || dbData.paliCanon || dbData.mahayanaSutra || dbData.jainText || dbData.sikhText || dbData.greekText || dbData.mesopotamianText || dbData.norseText || dbData.worldMythText || dbData.taoismText || dbData.egyptianText || dbData.zoroastrianText) ? null : REVERT_DEMO_READINGS[book.key];
         const localChapter = fallbackSet ? fallbackSet[String(divNum)] : null;
         
         const mergedVerses = dbData.verses.map((v: any) => {
@@ -10708,9 +10712,10 @@ export default function App() {
           worldMythText: dbData.worldMythText || Boolean((book as any).worldMythSource),
           taoismText: dbData.taoismText || Boolean((book as any).taoismSource),
           egyptianText: dbData.egyptianText || Boolean((book as any).egyptianSource),
+          zoroastrianText: dbData.zoroastrianText || Boolean((book as any).zoroastrianSource),
           chapterGroup: dbData.chapterGroup,
-          chapterGroupLabel: dbData.chapterGroupLabel || (book as any).norseSource?.chapterGroupLabel || (book as any).worldMythSource?.chapterGroupLabel || (book as any).taoismSource?.chapterGroupLabel,
-          chapterGroups: dbData.chapterGroups || (book as any).norseSource?.chapterGroups || (book as any).worldMythSource?.chapterGroups || (book as any).taoismSource?.chapterGroups,
+          chapterGroupLabel: dbData.chapterGroupLabel || (book as any).norseSource?.chapterGroupLabel || (book as any).worldMythSource?.chapterGroupLabel || (book as any).taoismSource?.chapterGroupLabel || (book as any).zoroastrianSource?.chapterGroupLabel,
+          chapterGroups: dbData.chapterGroups || (book as any).norseSource?.chapterGroups || (book as any).worldMythSource?.chapterGroups || (book as any).taoismSource?.chapterGroups || (book as any).zoroastrianSource?.chapterGroups,
           coverage: dbData.coverage || (book as any).norseSource?.coverage,
           chapterOriginalTitle: dbData.chapterOriginalTitle,
           hasTranslation: dbData.hasTranslation,
@@ -11199,6 +11204,7 @@ export default function App() {
       case "world_mythology_epics": return "from-red-500 to-amber-400";
       case "taoism": return "from-emerald-500 to-teal-400";
       case "egyptian_mythology": return "from-amber-500 to-yellow-400";
+      case "zoroastrianism": return "from-orange-500 to-rose-400";
       case "mythology": return "from-violet-500 to-fuchsia-500";
       case "history": return "from-cyan-500 to-teal-500";
       case "space": return "from-fuchsia-500 to-pink-500";
@@ -11222,6 +11228,7 @@ export default function App() {
       case "world_mythology_epics": return "from-red-600 via-red-500 to-amber-400";
       case "taoism": return "from-emerald-600 via-emerald-500 to-teal-400";
       case "egyptian_mythology": return "from-amber-600 via-amber-500 to-yellow-400";
+      case "zoroastrianism": return "from-orange-600 via-orange-500 to-rose-400";
       case "mythology": return "from-violet-600 via-violet-500 to-violet-400";
       case "history": return "from-cyan-600 via-cyan-500 to-cyan-400";
       case "space": return "from-fuchsia-600 via-fuchsia-500 to-fuchsia-400";
@@ -11245,6 +11252,7 @@ export default function App() {
       case "world_mythology_epics": return "border-red-500/20";
       case "taoism": return "border-emerald-500/20";
       case "egyptian_mythology": return "border-amber-500/25";
+      case "zoroastrianism": return "border-orange-500/25";
       case "mythology": return "border-violet-500/20";
       case "history": return "border-cyan-500/20";
       case "space": return "border-fuchsia-500/20";
@@ -11268,6 +11276,7 @@ export default function App() {
       case "world_mythology_epics": return "text-red-400";
       case "taoism": return "text-emerald-400";
       case "egyptian_mythology": return "text-amber-400";
+      case "zoroastrianism": return "text-orange-400";
       case "mythology": return "text-violet-400";
       case "history": return "text-cyan-400";
       case "space": return "text-fuchsia-400";
@@ -11952,11 +11961,14 @@ export default function App() {
                               })}
                             </select>
                           </div>
-                        ) : ((selectedBook?.norseSource?.chapterGroups && selectedBook.norseSource.chapterGroups.length > 0) || (selectedBook?.worldMythSource?.chapterGroups && selectedBook.worldMythSource.chapterGroups.length > 0) || (selectedBook?.taoismSource?.chapterGroups && selectedBook.taoismSource.chapterGroups.length > 0)) ? (
+                        ) : ((selectedBook?.norseSource?.chapterGroups && selectedBook.norseSource.chapterGroups.length > 0) || (selectedBook?.worldMythSource?.chapterGroups && selectedBook.worldMythSource.chapterGroups.length > 0) || (selectedBook?.taoismSource?.chapterGroups && selectedBook.taoismSource.chapterGroups.length > 0) || (selectedBook?.zoroastrianSource?.chapterGroups && selectedBook.zoroastrianSource.chapterGroups.length > 0)) ? (
                           (() => {
-                            const isTaoism = Boolean(selectedBook?.taoismSource?.chapterGroups?.length);
-                            const isWorldMyth = !isTaoism && Boolean(selectedBook?.worldMythSource?.chapterGroups?.length);
-                            const cGroups = isTaoism
+                            const isZoroastrian = Boolean(selectedBook?.zoroastrianSource?.chapterGroups?.length);
+                            const isTaoism = !isZoroastrian && Boolean(selectedBook?.taoismSource?.chapterGroups?.length);
+                            const isWorldMyth = !isZoroastrian && !isTaoism && Boolean(selectedBook?.worldMythSource?.chapterGroups?.length);
+                            const cGroups = isZoroastrian
+                              ? selectedBook!.zoroastrianSource!.chapterGroups!
+                              : isTaoism
                               ? selectedBook!.taoismSource!.chapterGroups!
                               : isWorldMyth
                               ? selectedBook!.worldMythSource!.chapterGroups!
@@ -11964,7 +11976,7 @@ export default function App() {
                             const gOrder: string[] = [];
                             const gMap = new Map<string, typeof cGroups>();
                             for (const ch of cGroups) {
-                              const gName = ch.group || selectedBook.collection || (isTaoism || isWorldMyth ? "Chapters" : "Poems");
+                              const gName = ch.group || selectedBook.collection || (isZoroastrian || isTaoism || isWorldMyth ? "Chapters" : "Poems");
                               if (!gMap.has(gName)) {
                                 gMap.set(gName, []);
                                 gOrder.push(gName);
@@ -11973,7 +11985,7 @@ export default function App() {
                             }
                             return gOrder.map((gName) => (
                               <div key={gName} className="mb-1.5 last:mb-0">
-                                <div className={`px-2 py-1 text-[9px] font-mono uppercase tracking-wider font-bold border-b mb-0.5 ${isTaoism ? "text-emerald-300 border-emerald-500/20" : isWorldMyth ? "text-red-300 border-red-500/20" : "text-indigo-300 border-indigo-500/20"}`}>
+                                <div className={`px-2 py-1 text-[9px] font-mono uppercase tracking-wider font-bold border-b mb-0.5 ${isZoroastrian ? "text-orange-300 border-orange-500/20" : isTaoism ? "text-emerald-300 border-emerald-500/20" : isWorldMyth ? "text-red-300 border-red-500/20" : "text-indigo-300 border-indigo-500/20"}`}>
                                   {gName}
                                 </div>
                                 {(gMap.get(gName) || []).map((ch) => {
@@ -11987,11 +11999,11 @@ export default function App() {
                                       }}
                                       className={`w-full text-left px-2 border-l-2 py-1.5 rounded text-xs transition-all flex items-center gap-1.5 ${
                                         isCurrent
-                                          ? (isTaoism ? "bg-emerald-500/15 border-emerald-400 text-emerald-200 font-bold" : isWorldMyth ? "bg-red-500/15 border-red-400 text-red-200 font-bold" : "bg-indigo-500/15 border-indigo-400 text-indigo-200 font-bold")
+                                          ? (isZoroastrian ? "bg-orange-500/15 border-orange-400 text-orange-200 font-bold" : isTaoism ? "bg-emerald-500/15 border-emerald-400 text-emerald-200 font-bold" : isWorldMyth ? "bg-red-500/15 border-red-400 text-red-200 font-bold" : "bg-indigo-500/15 border-indigo-400 text-indigo-200 font-bold")
                                           : "border-transparent text-slate-300 hover:text-white hover:bg-white/5"
                                       }`}
                                     >
-                                      <span className={`text-[9px] font-mono shrink-0 ${isTaoism ? "text-emerald-300/80" : isWorldMyth ? "text-red-300/80" : "text-indigo-300/80"}`}>{ch.number}.</span>
+                                      <span className={`text-[9px] font-mono shrink-0 ${isZoroastrian ? "text-orange-300/80" : isTaoism ? "text-emerald-300/80" : isWorldMyth ? "text-red-300/80" : "text-indigo-300/80"}`}>{ch.number}.</span>
                                       <span className="truncate">{ch.title}</span>
                                     </button>
                                   );
@@ -13033,6 +13045,7 @@ export default function App() {
                               selectedBook?.norseSource?.chapterGroups ||
                               selectedBook?.worldMythSource?.chapterGroups ||
                               selectedBook?.taoismSource?.chapterGroups ||
+                              selectedBook?.zoroastrianSource?.chapterGroups ||
                               (readingData?.bookKey === selectedBook?.key ? readingData?.chapterGroups : undefined);
                             if (groupedChapters && groupedChapters.length > 0) {
                               const gOrder: string[] = [];
@@ -14141,10 +14154,12 @@ export default function App() {
                                 ? `Taoism — ${readingData.chapterGroup || readingData.group || "Scriptures"}`
                                 : readingData?.egyptianText
                                 ? `Egyptian Mythology — ${readingData.group || "Funerary Texts"}`
+                                : readingData?.zoroastrianText
+                                ? `Zoroastrianism — ${readingData.chapterGroup ? `${readingData.group || "Gathas"} · ${readingData.chapterGroup}` : (readingData.group || "Avesta")}`
                                 : "Current Division"}
                             </div>
                             <h2 className={`text-lg font-extrabold text-white tracking-wide leading-relaxed ${readingData?.sikhText ? "font-gurmukhi" : readingData?.jainText ? "font-serif font-diacritic" : "font-serif"}`}>
-                              {(readingData?.sikhText || readingData?.greekText || readingData?.mesopotamianText || readingData?.norseText || readingData?.worldMythText || readingData?.taoismText || readingData?.egyptianText) && readingData.chapterTitle
+                              {(readingData?.sikhText || readingData?.greekText || readingData?.mesopotamianText || readingData?.norseText || readingData?.worldMythText || readingData?.taoismText || readingData?.egyptianText || readingData?.zoroastrianText) && readingData.chapterTitle
                                 ? readingData.chapterTitle
                                 : selectedBook?.divisionLabels?.[selectedDivision - 1] ||
                                   (readingData?.bookKey === selectedBook?.key ? readingData?.chapterTitles?.[selectedDivision - 1] : undefined) ||
@@ -15034,7 +15049,7 @@ export default function App() {
                     )}
 
                     {/* About this text Section */}
-                    {(readingData?.translation || readingData?.source || readingData?.language || readingData?.hebrewOnly || readingData?.paliCanon || readingData?.jainText || readingData?.sikhText || readingData?.greekText || readingData?.mesopotamianText || readingData?.norseText || readingData?.worldMythText || readingData?.taoismText || readingData?.egyptianText || (selectedBook?.canon && ["EasternOrthodox", "OrientalOrthodox"].includes(selectedBook.canon))) && (
+                    {(readingData?.translation || readingData?.source || readingData?.language || readingData?.hebrewOnly || readingData?.paliCanon || readingData?.jainText || readingData?.sikhText || readingData?.greekText || readingData?.mesopotamianText || readingData?.norseText || readingData?.worldMythText || readingData?.taoismText || readingData?.egyptianText || readingData?.zoroastrianText || (selectedBook?.canon && ["EasternOrthodox", "OrientalOrthodox"].includes(selectedBook.canon))) && (
                       <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.02] text-xs space-y-2.5 my-3 shadow-sm">
                         <div className="flex items-center justify-between border-b border-white/5 pb-2">
                           <div className="flex items-center gap-1.5 font-mono uppercase tracking-wider text-amber-400 font-bold text-[11px]">
@@ -15085,6 +15100,11 @@ export default function App() {
                             {readingData?.egyptianText && (
                               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/25 font-bold">
                                 {readingData.group || "Egyptian Mythology"}
+                              </span>
+                            )}
+                            {readingData?.zoroastrianText && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-orange-500/10 text-orange-300 border border-orange-500/25 font-bold">
+                                {readingData.group || "Zoroastrianism"}
                               </span>
                             )}
                             {readingData?.hebrewOnly && (
@@ -15353,6 +15373,47 @@ export default function App() {
                               {readingData.totalVerses !== undefined && (
                                 <div>
                                   <span className="text-slate-500 uppercase text-[9px] block">Passages:</span>
+                                  <span className="text-slate-200">{readingData.totalVerses}</span>
+                                </div>
+                              )}
+                            </>
+                          ) : readingData?.zoroastrianText ? (
+                            <>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Translator:</span>
+                                <span className="text-orange-200 font-medium">
+                                  {readingData.translator || readingData.translationAuthor || selectedBook?.translator || "N/A"}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Source:</span>
+                                <span className="text-slate-200">
+                                  {readingData.source || selectedBook?.credit || "N/A"}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">License:</span>
+                                <span className="text-orange-300">
+                                  {readingData.license || readingData.translationLicense || selectedBook?.license || "N/A"}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Collection:</span>
+                                <span className="text-slate-200">{readingData.group || selectedBook?.collection || "Avesta"}</span>
+                              </div>
+                              {readingData.chapterGroup && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">{readingData.chapterGroupLabel || "Part"}:</span>
+                                  <span className="text-orange-200">{readingData.chapterGroup}</span>
+                                </div>
+                              )}
+                              <div>
+                                <span className="text-slate-500 uppercase text-[9px] block">Language:</span>
+                                <span className="text-slate-200">{readingData.language || "English"}</span>
+                              </div>
+                              {readingData.totalVerses !== undefined && (
+                                <div>
+                                  <span className="text-slate-500 uppercase text-[9px] block">Verses:</span>
                                   <span className="text-slate-200">{readingData.totalVerses}</span>
                                 </div>
                               )}
@@ -15755,7 +15816,7 @@ export default function App() {
                                         ? "Block"
                                         : readingData?.norseText
                                         ? (v.stanza ? `Stanza ${v.stanza}` : v.type === "verse" ? "Verse" : v.type === "prose" ? "Prose" : "Entry")
-                                        : "Verse"} {readingData?.norseText && v.stanza ? "" : (readingData?.jainText && v.ref ? v.ref : v.number)}
+                                        : "Verse"} {readingData?.norseText && v.stanza ? "" : (readingData?.jainText && v.ref ? v.ref : (readingData?.zoroastrianText && v.verse ? v.verse : v.number))}
                                     </span>
                                   )}
                                   {v.notes && v.notes.length > 0 && (
@@ -16616,6 +16677,54 @@ export default function App() {
                                               lineHeight: "1.9"
                                             }}
                                             className="font-serif text-amber-100 whitespace-pre-line select-text pb-2 border-b border-white/5"
+                                            onMouseUp={handleTextSelection}
+                                          >
+                                            {highlightText(v.text ?? v.originalText ?? "", readerSearchQuery)}
+                                          </div>
+                                        )}
+                                        <div
+                                          style={{
+                                            fontSize: `${scriptureFontSize || 16}px`,
+                                            lineHeight: "1.85"
+                                          }}
+                                          className="font-serif text-slate-100 whitespace-pre-line select-text"
+                                          onMouseUp={handleTextSelection}
+                                        >
+                                          {highlightText(v.translation ?? "", readerSearchQuery)}
+                                        </div>
+                                      </>
+                                    );
+                                  })()}
+                                </div>
+                              ) : readingData?.zoroastrianText ? (
+                                <div className="space-y-3 pt-2">
+                                  {(() => {
+                                    const hasOriginal = Boolean((v.text ?? v.originalText ?? "").trim());
+                                    const verseSection = typeof v.section === "string" ? v.section.trim() : "";
+                                    return (
+                                      <>
+                                        <div className="text-[10px] font-mono uppercase tracking-widest text-orange-400/80 pb-1 border-b border-white/[0.04] flex flex-wrap items-center justify-between gap-2">
+                                          <span className="flex flex-wrap items-center gap-2">
+                                            <span>{hasOriginal ? "Original & English Translation" : "English Translation"}</span>
+                                            {verseSection && (
+                                              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-200 border border-orange-500/30 normal-case tracking-normal">
+                                                {verseSection}
+                                              </span>
+                                            )}
+                                          </span>
+                                          {(readingData.translator || readingData.translationAuthor) && (
+                                            <span className="text-[9px] text-slate-400 font-sans truncate max-w-[260px] normal-case tracking-normal">
+                                              {readingData.translator || readingData.translationAuthor}
+                                            </span>
+                                          )}
+                                        </div>
+                                        {hasOriginal && (
+                                          <div
+                                            style={{
+                                              fontSize: `${(scriptureFontSize || 16) * 1.02}px`,
+                                              lineHeight: "1.9"
+                                            }}
+                                            className="font-serif text-orange-100 whitespace-pre-line select-text pb-2 border-b border-white/5"
                                             onMouseUp={handleTextSelection}
                                           >
                                             {highlightText(v.text ?? v.originalText ?? "", readerSearchQuery)}

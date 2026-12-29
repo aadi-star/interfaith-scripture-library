@@ -61,6 +61,7 @@ export const RELIGION_LABELS: Record<string, string> = {
   world_mythology_epics: "World Mythology & Epics",
   taoism: "Taoism",
   egyptian_mythology: "Egyptian Mythology",
+  zoroastrianism: "Zoroastrianism",
   prayers: "Prayers & Hymns",
 };
 
@@ -142,6 +143,12 @@ export const RELIGION_COLORS: Record<string, { bg: string; text: string; border:
     text: "text-amber-300",
     border: "border-amber-500/25",
     accent: "bg-amber-500 text-black hover:bg-amber-400",
+  },
+  zoroastrianism: {
+    bg: "bg-orange-900/20",
+    text: "text-orange-300",
+    border: "border-orange-500/25",
+    accent: "bg-orange-500 text-black hover:bg-orange-400",
   },
   prayers: {
     bg: "bg-emerald-900/20",
