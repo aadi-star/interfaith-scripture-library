@@ -232,6 +232,14 @@ async function callGeminiWithRetry<T>(apiCallFn: () => Promise<T>, maxRetries = 
       attempt++;
       const errMsg = String(error.message || error);
 
+      const isBillingError =
+        /402|payment_required|prepayment credits|credits are depleted/i.test(errMsg);
+
+      if (isBillingError) {
+        console.warn(`[Gemini API Billing] Account prepayment credits depleted. Failing fast without retry loop.`);
+        throw error;
+      }
+
       const isDailyQuotaExhausted =
         /per day|daily|limit:\s*0\b|too_many_requests/i.test(errMsg);
 
@@ -289,6 +297,23 @@ let geminiDiskCacheData: Record<string, Record<string, any>> = {};
 try {
   if (fs.existsSync(GEMINI_CACHE_FILE)) {
     geminiDiskCacheData = JSON.parse(fs.readFileSync(GEMINI_CACHE_FILE, "utf-8"));
+    let purgedLegacy = false;
+    if ("scripture" in geminiDiskCacheData) {
+      delete geminiDiskCacheData.scripture;
+      purgedLegacy = true;
+    }
+    if ("hymnTranslation" in geminiDiskCacheData) {
+      delete geminiDiskCacheData.hymnTranslation;
+      purgedLegacy = true;
+    }
+    if (purgedLegacy) {
+      try {
+        fs.writeFileSync(GEMINI_CACHE_FILE, JSON.stringify(geminiDiskCacheData, null, 2), "utf-8");
+      } catch (writeErr) {
+        console.error("[Gemini Cache Purge Fail] Could not persist purged cache file:", writeErr);
+      }
+      console.log("[Gemini Cache Purge] Removed previously cached scripture and hymn translation entries.");
+    }
     console.log(`[Gemini Cache Load] Loaded persistent Gemini & TTS caches from disk.`);
   }
 } catch (err) {
@@ -328,7 +353,6 @@ class PersistentMap<K extends string, V> extends Map<K, V> {
   }
 }
 
-const scriptureCache = new PersistentMap<string, any>("scripture");
 const ttsCache = new PersistentMap<string, any>("tts");
 const compareCache = new PersistentMap<string, any>("compare");
 const verseAlignmentCache = new PersistentMap<string, any>("verseAlignment");
@@ -338,7 +362,6 @@ const chatCache = new PersistentMap<string, any>("chat");
 const storyCache = new PersistentMap<string, any>("story");
 const qaCache = new PersistentMap<string, any>("qa");
 const glossaryCache = new PersistentMap<string, any>("glossary");
-const hymnTranslationCache = new PersistentMap<string, any>("hymnTranslation");
 const wordCloudCache = new PersistentMap<string, any>("wordcloud");
 
 // -----------------------------------------------------------------
@@ -1843,124 +1866,6 @@ async function getOfflineScriptureFallback(
     };
   }
 
-  if (keyLower === "hidden_words") {
-    const divNum = Number(divisionNumber) || 1;
-    let intro = `A high-fidelity academic reading and commentary of the Bahá'í scripture: ${bookTitle}, `;
-    let versesArray = [];
-    let commentary = "";
-    let parallelRel = "";
-    let parallelSrc = "";
-    let parallelSim = "";
-    let parallelLes = "";
-
-    if (divNum === 1) {
-      intro += "Section 1: From the Arabic.";
-      versesArray = [
-        {
-          number: "1.1",
-          originalText: "یا ابن الروح! فی اوّل القول انصحک ان تملک قلباً زکیّاً حسناً منیراً لتملک ملکاً دایماً باقياً قدیماً.",
-          transliteration: "Yā Ibna'r-Rūḥ! Fī awwali'l-qawl unṣiḥuka an tamlika qalban zakiyyan ḥasanan munīran litamlika mulkan dā'iman bāqiyan qadīma.",
-          translation: "O SON OF SPIRIT! My first counsel is this: Possess a pure, kindly and radiant heart, that thine may be a sovereignty ancient, imperishable and everlasting."
-        },
-        {
-          number: "1.2",
-          originalText: "یا ابن الروح! احبّ الاشیاء عندی الانصاف، لا ترغب عنه ان تکن الیّ راغباً ولا تغفل منه لتکون لی امیناً، وبه توفّق ان تشاهد الاشیاء بعینک لا بعین العباد وتعرفها بمعرفتک لا بمعرفة الاحد...",
-          transliteration: "Yā Ibna'r-Rūḥ! Aḥabbu'l-ashyā'i 'indī al-inṣāf, lā targhab 'anhu in takun ilayya rāghiban wa-lā taghfal minhu litakūna lī amīnan, wa-bihi tuwaffaqu an tushāhida'l-ashyā'a bi-'aynika lā bi-'ayni'l-'ibādi wa-ta'rifahā bi-ma'rifatika lā bi-ma'rifati'l-aḥad...",
-          translation: "O SON OF SPIRIT! The best beloved of all things in My sight is Justice; turn not away therefrom if thou desirest Me, and neglect it not that I may trust in thee. By its aid thou shalt see with thine own eyes and not through the eyes of others, and shalt know of thine own knowledge and not through the knowledge of thy neighbor."
-        },
-        {
-          number: "1.3",
-          originalText: "یا ابن الانسان! کنت فی قدم ذاتی الازلية وحرکة کینونتی القدیمة، عرفت حبّی فیك فخلقتک ونقشت علیک مثالی واظهرت لک جمالی.",
-          transliteration: "Yā Ibna'l-Insān! Kuntu fī qidami dhātī al-azaliyyati wa-ḥarakati kaynūnatī al-qadīmati, 'araftu ḥubbī fīka fa-khalaqtuka wa-naqashtu 'alayka mithālī wa-azhartu laka jamālī.",
-          translation: "O SON OF MAN! Veiled in My immemorial being and in the ancient eternity of My essence, I knew My love for thee; therefore I created thee, have engraved on thee Mine image and revealed to thee My beauty."
-        },
-        {
-          number: "1.4",
-          originalText: "یا ابن الانسان! احببت خلقک فخلقتک، فاحببنی حتی اذکرک وفی روح الحیاة اثبتک.",
-          transliteration: "Yā Ibna'l-Insān! Aḥbabtu khalqaka fa-khalaqtuka, fa-aḥbibnī ḥattā adhkuraka wa-fī rūḥi'l-ḥayāti uthbitaka.",
-          translation: "O SON OF MAN! I loved thy creation, hence I created thee. Wherefore, love Me, that I may name thy name and fill thy soul with the spirit of life."
-        },
-        {
-          number: "1.5",
-          originalText: "یا ابن الانسان! لکلّ شیء دلالة، ودلالة الحبّ الصبر فی قضائی والاصطبار فی بلائی.",
-          transliteration: "Yā Ibna'l-Insān! Li-kulli shay'in dalālatun, wa-dalālatu'l-ḥubbi aṣ-ṣabru fī qaḍā'ī wa'l-iṣṭibāru fī balā'ī.",
-          translation: "O SON OF MAN! For everything there is a sign. The sign of love is fortitude under My decree and patience under My trials."
-        },
-        {
-          number: "1.6",
-          originalText: "یا ابن الروح! لا راحة لک الّا بانقطاعک عن نفسک واقبالک الیّ، لانّه ینبغی ان یکون افتخارک باسمی لا باسمک وتوکلّک علی جوادی لا علی نفسک، لانّی احببت ان اکون محبوباً فرداً لا یشارکنی احد.",
-          transliteration: "Yā Ibna'r-Rūḥ! Lā rāḥata laka illā bi-nqiṭā'ika 'an nafsika wa-iqbālika ilayya, li-annahu yanbaghī an yakūna iftikhāruka bi-ismī lā bi-ismika wa-tawakkuluka 'alā jawādī lā 'alā nafsika, li-annī aḥbabtu an akūna maḥbūban fardan lā yushārikunī aḥad.",
-          translation: "O SON OF SPIRIT! There is no peace for thee save by renouncing thyself and turning unto Me; for it behooveth thee to glory in My name, not in thine own; to put thy trust in Me and not in thyself, since I desire to be loved alone and above all that is."
-        }
-      ];
-      commentary = "The Arabic verses of 'The Hidden Words' emphasize the foundational laws of the spiritual journey: purity of heart, absolute justice as the ultimate standard of perception, the inherent nobility of human creation as an image of the Divine, and the necessity of detachment from self to find true inner peace. The call to Justice here is particularly remarkable, representing an early Baha'i assertion of independent investigation of truth.";
-      parallelRel = "christianity";
-      parallelSrc = "Matthew 5:8 / Matthew 22:37-39";
-      parallelSim = "Purity of heart as a prerequisite to see God, and loving God as the first and greatest commandment.";
-      parallelLes = "Purify your intentions daily and seek justice directly through your own eyes and investigation, rather than relying blindly on rumor or imitation.";
-    } else {
-      intro += "Section 2: From the Persian.";
-      versesArray = [
-        {
-          number: "2.1",
-          originalText: "یا ابن البیان! نخستین ندای جانان این است: ای بلبل لاهوت! جز در گلبن ملکوت آشیان مگزین. و ای هدهد سلیمان عشق! جز در سبای جانان مسکن مگیر. و ای عنقای بقا! جز در قاف وفا وطن مپذیر. این است جایگاه تو اگر ببال جان به فضای لامکان پرواز کنی و آهنگ مقام خود نمایی.",
-          transliteration: "Yā Ibna'l-Bayān! Nakhostīn nadā-ye jānān īn ast: Ey bolbol-e lāhūt! Joz dar golbon-e malakūt āshiyān magozīn. Va ey hodhod-e Soleymān-e 'eshq! Joz dar Sabā-ye jānān maskan magīr. Va ey 'anqā-ye baqā! Joz dar Qāf-e vafā vatan mapazīr...",
-          translation: "O SON OF UTTERANCE! The first call of the Beloved is this: O mystical nightingale! Abide not but in the rose-garden of the spirit. O messenger of the Solomon of love! Seek thou no shelter except in the Sheba of the well-beloved; and O immortal phoenix! dwell not save on the mount of faithfulness. There is thy habitation, if on the wings of thy soul thou soarest to the realm of the infinite and seekest to attain thy goal."
-        },
-        {
-          number: "2.2",
-          originalText: "یا ابن النور! فراموش کن غیر مرا و با روان من مأنوس شو. این از جوهر امر من است، پس به سوی آن روی آور.",
-          transliteration: "Yā Ibna'n-Nūr! Farāmūsh kon gheyro marā va bā ravān-e man ma'nūs sho. Īn az jowhar-e amr-e man ast, pas be sū-ye ān rūy āvar.",
-          translation: "O SON OF LIGHT! Forget all save Me and commune with My spirit. This is of the essence of My command, therefore turn unto it."
-        },
-        {
-          number: "2.3",
-          originalText: "یا ابن الانسان! وصایای مرا به مداد نور بر لوح روان خویش بنگار، و اگر بر این کار توانا نیستی، آنها را به مداد خون دل بنویس. و अगर بر این هم قادر نیستی، به مداد فضل من بنگار تا همواره باقی ماند.",
-          transliteration: "Yā Ibna'l-Insān! Vasāyā-ye marā be medād-e nūr bar lowḥ-e ravān-e khīsh bengār, va agar bar īn kār tavānā nīstī, ānhārā be medād-e khūn-e del benevīs. Va agar bar īn ham qāder nīstī, be medād-e fazl-e man bengār tā hamvāreh bāqī mānad.",
-          translation: "O SON OF MAN! Write down My commandments with the ink of light upon the tablet of thy spirit, and if thou canst not do this, write them with the ink of thy heart's blood. If even this thou canst not do, then write them with the ink of My grace, that they may remain forever."
-        },
-        {
-          number: "2.4",
-          originalText: "یا ابن العرش! گوش تو گوش من است، با آن بشنو. و چشم تو چشم من است, با آن ببین. تا در درون خویش بر قدس بی همتای من گواهی دهی و من در خویشتن بر مقام والای تو گواهی دهم.",
-          transliteration: "Yā Ibna'l-'Arsh! Gūsh-e to gūsh-e man ast, bā ān beshnov. Va chashm-e to chashm-e man ast, bā ān bebīn. Tā dar darūn-e khīsh bar qods-e bī-hamtā-ye man govāhī dahī va man dar khīshtan bar maqām-e vālā-ye to govāhī daham.",
-          translation: "O SON OF THE THRONE! Thy hearing is My hearing, hear thou therewith. Thy sight is My sight, see thou therewith, that in thine inmost soul thou mayest testify unto My transcendent holiness, and I in My self may bear witness unto a lofty station for thee."
-        },
-        {
-          number: "2.5",
-          originalText: "یا ابن الجود! از بیابان عدم، به گل امر خویش تو را آفریدم، و برای پرورش تو هر ذره از هستی و حقیقت تمام آفریده‌ها را مقرر داشتم.",
-          transliteration: "Yā Ibna'l-Jūd! Az biyābān-e 'adam, be gel-e amr-e khīsh torā āfarīdam, va barā-ye parvaresh-e to har zarreh az hastī va ḥaqīqat-e tamām-e āfarīdeh-hārā moqarrar dāshtam.",
-          translation: "O SON OF BOUNTY! Out of the wastes of nothingness, with the clay of My command I produced thee, and have ordained for thy training every atom in existence and the essence of all created things."
-        },
-        {
-          number: "2.6",
-          originalText: "یا ابن التراب! اگر مرا می‌خواهی، جز من مجو； و اگر جمال مرا می‌جویی، دیده از عالم بربند و آنچه در آن است； زیرا اراده من و اراده غیر من، چون آتش و آب، در یک دل نگنجد.",
-          transliteration: "Yā Ibna't-Torāb! Agar marā mī-khāhī, joz man majū; va agar jamāl-e marā mī-jū-ye, dīdeh az 'ālam barband va āncheh dar ān ast; zīrā erādeh-ye man va erādeh-ye gheyro man, chūn ātash va āb, dar yek del nagonjad.",
-          translation: "O SON OF EARTH! Wouldst thou have Me, seek none other than Me; and wouldst thou gaze upon My beauty, close thine eyes to the world and all that is therein; for My will and the will of another than Me, even as fire and water, cannot dwell together in one heart."
-        }
-      ];
-      commentary = "The Persian section of 'The Hidden Words' shifts into highly poetic Persian mystical imagery, utilizing symbols like the mystical nightingale, the Sheba of love, and the immortal phoenix to guide the human spirit. These verses deal profoundly with the concept of unity of consciousness (the heart can only hold one supreme love), divine intimacy, and the cosmic care with which the universe has been structured for human growth.";
-      parallelRel = "sufism / islam";
-      parallelSrc = "Rumi's Masnavi / Hadith Qudsi 'I was a hidden treasure...'";
-      parallelSim = "The soul as a bird of passage seeking its true nest, and the heart as the exclusive abode of divine love that must be purified of earthly attachments.";
-      parallelLes = "Cultivate faithfulness and inner listening, letting go of temporary worldly distractions to discover the quiet, permanent light of spiritual truth within.";
-    }
-
-    return {
-      isOfflineFallback: true,
-      introSummary: intro,
-      verses: versesArray,
-      commentary,
-      interfaithParallels: [
-        {
-          religion: parallelRel,
-          source: parallelSrc,
-          similarity: parallelSim,
-          lesson: parallelLes
-        }
-      ]
-    };
-  }
-
   if (["guru_granth", "dasam_granth", "varan_bhai_gurdas"].includes(keyLower)) {
     let intro = `An authentic scholarly reading and commentary of the Sikh sacred scripture: ${bookTitle}, portion: `;
     let versesArray = [];
@@ -2203,34 +2108,20 @@ async function getOfflineScriptureFallback(
       originalText2 = "γνῶθι σεαυτόν";
       translit2 = "Gnothi seauton";
       trans2 = "Know thyself, and discover the path of wisdom and cosmic harmony within your own spirit.";
-    } else if (relLower.includes("norse") || keyLower.includes("norse") || keyLower.includes("edda") || keyLower.includes("heimskringla") || keyLower.includes("gesta_danorum")) {
+    } else if (relLower.includes("norse") || keyLower.includes("norse") || keyLower.includes("edda")) {
       originalText1 = "Eigi er sárt þat, er maðr sjálfr gerir.";
       translit1 = "Eigi er sart that, er mathr sjalfr gerir";
       trans1 = "There is no wound as painful as that which a person brings upon themselves by lack of wisdom.";
       originalText2 = "Gef mér sýn í skugganna djúp, skilning rúnanna ok raddanna.";
       translit2 = "Gef mer syn i skugganna djup, skilning runanna ok raddanna";
       trans2 = "Grant me sight into the deep shadows, and understanding of the sacred runes and whispering voices.";
-    } else if (keyLower.includes("aeneid") || keyLower.includes("gallico") || relLower.includes("roman") || relLower.includes("latin") || keyLower.includes("latin")) {
+    } else if (relLower.includes("roman") || relLower.includes("latin") || keyLower.includes("latin")) {
       originalText1 = "Per aspera ad astra.";
       translit1 = "Per aspera ad astra";
       trans1 = "Through trials and steep hardships we reach the eternal stars.";
       originalText2 = "Concordia parvae res crescunt, discordia maximae dilabuntur.";
       translit2 = "Concordia parvae res crescunt, discordia maximae dilabuntur";
       trans2 = "Through harmony small things grow great, while through discord even the greatest collapse.";
-    } else if (relLower.includes("bahai") || relLower.includes("baha'i") || keyLower.includes("hidden_words") || keyLower.includes("bahaullah")) {
-      originalText1 = "یا ابن الروح! فی اوّل القول انصحک ان تملک قلباً زکیّاً حسناً منیراً...";
-      translit1 = "Yā Ibna'r-Rūḥ! Fī awwali'l-qawl unṣiḥuka an tamlika qalban zakiyyan...";
-      trans1 = "O SON OF SPIRIT! My first counsel is this: Possess a pure, kindly and radiant heart, that thine may be a sovereignty ancient, imperishable and everlasting.";
-      originalText2 = "یا ابن النور! فراموش کن غیر مرا و با روان من مأنوس شو.";
-      translit2 = "Yā Ibna'n-Nūr! Farāmūsh kon gheyro marā va bā ravān-e man ma'nūs sho.";
-      trans2 = "O SON OF LIGHT! Forget all save Me and commune with My spirit. This is of the essence of My command, therefore turn unto it.";
-    } else if (relLower.includes("space") || keyLower.includes("somnium") || relLower.includes("cosmic") || keyLower.includes("celestial")) {
-      originalText1 = "Coeli enarrant gloriam Dei et opera manuum eius adnuntiat firmamentum.";
-      translit1 = "Coeli enarrant gloriam Dei et opera manuum eius adnuntiat firmamentum";
-      trans1 = "The celestial heavens declare the ultimate glory of the Creator, and the firmament proclaims the handiwork.";
-      originalText2 = "Astra inclinant, sed non necessitant.";
-      translit2 = "Astra inclinant, sed non necessitant";
-      trans2 = "The stars map our paths, yet they do not compel our free will; we are active co-creators of our destiny.";
     } else {
       originalText1 = "Nosce te ipsum.";
       translit1 = "Nosce te ipsum";
@@ -4482,316 +4373,48 @@ app.post("/api/tts", async (req, res) => {
   }
 });
 
-/// 2. Fetch specific chapter/section details of a book
+/// 2. Fetch specific chapter/section details of a book (AI generation disabled; only hardcoded Hindu prayers in English are served)
 app.post("/api/scriptures/read", async (req, res) => {
-  try {
-    const { religion, bookKey, bookTitle, divisionNumber, divisionsName, originalTitle, targetLanguageKey, chapterLengthMode, highThinking } = req.body;
+  const { bookKey, divisionNumber } = req.body || {};
 
-    if (!bookKey || !bookTitle || divisionNumber === undefined) {
-      return res.status(400).json({ error: "Missing required params: bookKey, bookTitle, divisionNumber" });
-    }
-
-    const targetLang = targetLanguageKey || "English";
-    const lengthMode = chapterLengthMode || "curated";
-    const cacheKey = `${bookKey.toLowerCase()}:${divisionNumber}:${targetLang.toLowerCase()}:${lengthMode.toLowerCase()}:${highThinking ? "high" : "low"}`;
-
-    if (scriptureCache.has(cacheKey)) {
-      console.log(`[Cache Hit] Delivering cached scripture content for key: ${cacheKey}`);
-      return res.json(scriptureCache.get(cacheKey));
-    }
-
-    if (bookKey.toLowerCase() === "hindu_prayers") {
-      const divisionNum = Number(divisionNumber);
-      const prayer = HINDU_PRAYERS_FULL_DATA[divisionNum] || HINDU_PRAYERS_FULL_DATA[1];
-      const isEnglish = !targetLang || targetLang.toLowerCase() === "english";
-
-      if (isEnglish) {
-        const payload = {
-          introSummary: prayer.introSummary,
-          verses: prayer.verses.map(v => ({
-            number: v.number,
-            originalText: v.originalText,
-            transliteration: v.transliteration,
-            translation: v.translation
-          })),
-          commentary: `### Scholarly Commentary\n\n${prayer.commentary}\n\nThis classic devotional text provides seekers a beautiful, deep guidance for daily living, clearing negative emotions, and centering the mind on the infinite.`,
-          interfaithParallels: [
-            {
-              religion: "Buddhism",
-              source: "Dhammapada 1:5",
-              similarity: "Both text selections emphasize conquering negative thoughts, fear, and malice with boundless love and self-restraint to attain calm peace.",
-              lesson: "Focus deeply on your selfless devotion and mental peace, releasing attachment to immediate external rewards."
-            },
-            {
-              religion: "Christianity",
-              source: "Sermon on the Mount (Matthew 5:9)",
-              similarity: "Emphasizes the blessed nature of peacemakers and those seeking ultimate spiritual purity.",
-              lesson: "Approach challenges with a serene mind and dedication to selfless truth."
-            }
-          ]
-        };
-        scriptureCache.set(cacheKey, payload);
-        return res.json(payload);
-      } else {
-        try {
-          const aiClient = getGeminiClient();
-          const translationPrompt = `Translate the following sacred Hindu text contents into the language: "${targetLang}".
-You MUST preserve the array structure and keep "number", "originalText", and "transliteration" EXACTLY as provided (do not touch or translate them under any circumstances).
-Only translate the "translation" fields of the verses, the "introSummary", "commentary", and "interfaithParallels" fields into "${targetLang}".
-
-Data structure to translate:
-{
-  "introSummary": ${JSON.stringify(prayer.introSummary)},
-  "verses": ${JSON.stringify(prayer.verses.map(v => ({
-    number: v.number,
-    originalText: v.originalText,
-    transliteration: v.transliteration,
-    translation: v.translation
-  })))},
-  "commentary": ${JSON.stringify(prayer.commentary)},
-  "interfaithParallels": [
-    {
-      "religion": "Buddhism",
-      "source": "Dhammapada 1:5",
-      "similarity": "Both text selections emphasize conquering negative thoughts, fear, and malice with boundless love and self-restraint to attain calm peace.",
-      "lesson": "Focus deeply on your selfless devotion and mental peace, releasing attachment to immediate external rewards."
-    }
-  ]
-}`;
-
-          const response = await callGeminiWithRetry(() => aiClient.models.generateContent({
-            model: "gemini-3.5-flash",
-            contents: translationPrompt,
-            config: {
-              temperature: 0.1,
-              responseMimeType: "application/json",
-              responseSchema: {
-                type: Type.OBJECT,
-                properties: {
-                  introSummary: { type: Type.STRING },
-                  verses: {
-                    type: Type.ARRAY,
-                    items: {
-                      type: Type.OBJECT,
-                      properties: {
-                        number: { type: Type.STRING },
-                        originalText: { type: Type.STRING },
-                        transliteration: { type: Type.STRING },
-                        translation: { type: Type.STRING }
-                      },
-                      required: ["number", "originalText", "transliteration", "translation"]
-                    }
-                  },
-                  commentary: { type: Type.STRING },
-                  interfaithParallels: {
-                    type: Type.ARRAY,
-                    items: {
-                      type: Type.OBJECT,
-                      properties: {
-                        religion: { type: Type.STRING },
-                        source: { type: Type.STRING },
-                        similarity: { type: Type.STRING },
-                        lesson: { type: Type.STRING }
-                      },
-                      required: ["religion", "source", "similarity", "lesson"]
-                    }
-                  }
-                },
-                required: ["introSummary", "verses", "commentary", "interfaithParallels"]
-              }
-            }
-          }));
-
-          const parsedData = cleanAndParseJSON(response.text || "{}");
-          
-          if (parsedData && Array.isArray(parsedData.verses)) {
-            parsedData.verses = parsedData.verses.map((v: any, idx: number) => {
-              const originalVerse = prayer.verses[idx];
-              if (originalVerse) {
-                v.originalText = originalVerse.originalText;
-                v.transliteration = originalVerse.transliteration;
-              }
-              return v;
-            });
-          }
-
-          scriptureCache.set(cacheKey, parsedData);
-          return res.json(parsedData);
-        } catch (err: any) {
-          console.log("[Hymn Translation Log] Gemini translation failed for hindu_prayers (rate-limited/transient), using high-speed offline translation fallback. Info:", err.message || err);
-          try {
-            const textFields = [
-              prayer.introSummary || "",
-              prayer.commentary || "",
-              ...(prayer.verses || []).map((v: any) => v.translation || "")
-            ];
-
-            const translatedFields = await translateTextOfflineGoogleBatch(textFields, targetLang);
-
-            const fallbackIntro = translatedFields[0] || prayer.introSummary;
-            const fallbackCommentary = translatedFields[1] || prayer.commentary;
-
-            const fallbackVerses = (prayer.verses || []).map((v: any, idx: number) => ({
-              number: v.number,
-              originalText: v.originalText,
-              transliteration: v.transliteration,
-              translation: translatedFields[2 + idx] || v.translation
-            }));
-
-            const fallbackPayload = {
-              introSummary: fallbackIntro,
-              verses: fallbackVerses,
-              commentary: fallbackCommentary.startsWith("#") ? fallbackCommentary : `### Scholarly Commentary\n\n${fallbackCommentary}\n\nThis classic devotional text provides seekers a beautiful, deep guidance for daily living, clearing negative emotions, and centering the mind on the infinite.`,
-              interfaithParallels: [
-                {
-                  religion: "Buddhism",
-                  source: "Dhammapada 1:5",
-                  similarity: "Both text selections emphasize conquering negative thoughts, fear, and malice with boundless love and self-restraint to attain calm peace.",
-                  lesson: "Focus deeply on your selfless devotion and mental peace, releasing attachment to immediate external rewards."
-                }
-              ]
-            };
-
-            scriptureCache.set(cacheKey, fallbackPayload);
-            return res.json(fallbackPayload);
-          } catch (fallbackError: any) {
-            console.log("[Hymn Absolute Fallback Info for hindu_prayers]:", fallbackError.message || fallbackError);
-            const absoluteFallbackPayload = {
-              introSummary: prayer.introSummary,
-              verses: prayer.verses.map(v => ({
-                number: v.number,
-                originalText: v.originalText,
-                transliteration: v.transliteration,
-                translation: v.translation
-              })),
-              commentary: `### Scholarly Commentary\n\n${prayer.commentary}\n\nThis classic devotional text provides seekers a beautiful, deep guidance for daily living, clearing negative emotions, and centering the mind on the infinite.`,
-              interfaithParallels: [
-                {
-                  religion: "Buddhism",
-                  source: "Dhammapada 1:5",
-                  similarity: "Both text selections emphasize conquering negative thoughts, fear, and malice with boundless love and self-restraint to attain calm peace.",
-                  lesson: "Focus deeply on your selfless devotion and mental peace, releasing attachment to immediate external rewards."
-                }
-              ]
-            };
-            return res.json(absoluteFallbackPayload);
-          }
-        }
-      }
-    }
-
-    const ai = getGeminiClient();
-
-    let selectedPortionLabel = `${divisionsName} ${divisionNumber}`;
-    if (bookKey && bookKey.toLowerCase() === "upanishads") {
-      const upNum = Number(divisionNumber);
-      const upanishadObj = UPANISHADS_108.find(u => u.number === upNum);
-      if (upanishadObj) {
-        selectedPortionLabel = `Upanishad #${upNum}: ${upanishadObj.name} Upanishad (Translation/Meaning: "${upanishadObj.translation}", Category: "${upanishadObj.category}", Veda Source: "${upanishadObj.veda}")`;
-      }
-    } else if (bookKey && bookKey.toLowerCase().startsWith("hadith_")) {
-      selectedPortionLabel = getHadithBookName(bookKey, Number(divisionNumber));
-    }
-
-    const systemInstruction = `You are an exceptionally respectful, objective academic scholar, world-class translator, and comparative religion expert.
-Your goal is to guide readers through classical, sacred, and historical texts by generating highly authentic, beautiful, and accurate readings.
-You MUST write all generated commentary, summaries, translations, and lessons entirely in the requested output language: "${targetLang}".
-Maintain academic neutrality, historical context, and respect for spiritual and moral heritages.`;
-
-    const prompt = `Provide the sacred/historical text reading for the book and portion specified below:
-Religion: ${religion}
-Book Title: ${bookTitle} (${originalTitle || ""})
-Book Key: ${bookKey}
-Selected Portion: ${selectedPortionLabel}
-Target Language for Output: ${targetLang}
-Portion Length Mode: ${lengthMode} (Options: "full" or "curated")
-
-Requirements:
-1. Translate and explain EVERYTHING (introductory summary, verse translations, scholarly commentary, interfaith parallels, lessons) completely in "${targetLang}".
-2. Handle the "Portion Length Mode" stringently:
-   - If Portions Length Mode is "full", do NOT truncate or summarize chapters/sections. Instead, generate a highly complete and thorough version of this portion with a substantial representation of the verses/passages (typically 12 to 24 defining, successive, or representative canonical verses/sections that construct the full narrative flow of this chapter or book without gaps).
-   - If Portions Length Mode is "curated", select 4 to 8 of the most defining, foundational verses or passages for this portion.
-3. For each verse/passage generated, provide:
-   - A sequential number or coordinate key matching classical structure (e.g., "1", "2.4").
-   - The original script text (e.g. Sanskrit Devanagari, Arabic script, Greek letters, Hebrew letters, Latin etc.) where applicable. If not applicable or hard to represent, use standard authentic letters.
-   - Syllable-by-syllable phonetic transliteration using Latin characters so learners can read the accurate pronunciation.
-   - A highly precise, beautiful, classical translation in "${targetLang}".
-4. Write a 3 to 4 paragraph deep theological/historical commentary in "${targetLang}" detailing the historical context, philosophical teachings, and socio-ethical impact.
-5. Provide 2 or 3 striking interfaith parallels from OTHER world traditions, fully described and explained in "${targetLang}" with practical lessons.
-
-You must follow the schema and remain highly authentic to the named scripture. Do not hallucinate passages or compromise narrative structure.`;
-
-    const response = await callGeminiWithRetry(() => ai.models.generateContent({
-      model: "gemini-3.5-flash",
-      contents: prompt,
-      config: {
-        systemInstruction,
-        temperature: 0.2,
-        responseMimeType: "application/json",
-        thinkingConfig: { thinkingLevel: (highThinking ? "HIGH" : "LOW") as any },
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            introSummary: {
-              type: Type.STRING,
-              description: "Short introductory description summarizing this chapter or section in the target language.",
-            },
-            verses: {
-              type: Type.ARRAY,
-              description: "Collection of verses or sections representing this portion in full or curated format.",
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  number: { type: Type.STRING, description: "Verse label or coordinate (e.g., '14' or '2.4')" },
-                  originalText: { type: Type.STRING, description: "Text in its original writing script where applicable." },
-                  transliteration: { type: Type.STRING, description: "Phonetic pronunciation representation." },
-                  translation: { type: Type.STRING, description: "A highly accurate, elegant translation into the requested target language." },
-                },
-                required: ["number", "originalText", "transliteration", "translation"],
-              },
-            },
-            commentary: {
-              type: Type.STRING,
-              description: "Comprehensive scholarly analysis of this portion formatted in Markdown, written entirely in the requested target language.",
-            },
-            interfaithParallels: {
-              type: Type.ARRAY,
-              description: "Corresponding teachings from other major world scriptures of this ethical value in the requested target language.",
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  religion: { type: Type.STRING, description: "The comparative tradition name." },
-                  source: { type: Type.STRING, description: "Source passage citation." },
-                  similarity: { type: Type.STRING, description: "Description in target language showing how they correspond." },
-                  lesson: { type: Type.STRING, description: "Practical modern lesson in target language." },
-                },
-                required: ["religion", "source", "similarity", "lesson"],
-              },
-            },
-          },
-          required: ["introSummary", "verses", "commentary", "interfaithParallels"],
-        },
-      },
-    }));
-
-    const parsedData = cleanAndParseJSON(response.text || "{}");
-    scriptureCache.set(cacheKey, parsedData);
-    res.json(parsedData);
-  } catch (err: any) {
-    const bookTitle = req.body.bookTitle || "Sacred Text";
-    const divNum = req.body.divisionNumber || 1;
-    console.log(`[Offline Core Engine] Servicing locally cached scripture readings for "${bookTitle}" (Portion ${divNum})`);
-    const fallbackPayload = await getOfflineScriptureFallback(
-      req.body.religion || "other",
-      req.body.bookKey || "other",
-      bookTitle,
-      Number(divNum) || 1,
-      req.body.divisionsName || "Section",
-      req.body.originalTitle || "",
-      req.body.targetLanguageKey || "English"
-    );
-    res.json(fallbackPayload);
+  if (!bookKey || divisionNumber === undefined) {
+    return res.status(400).json({ error: "Missing required params: bookKey, divisionNumber" });
   }
+
+  if (String(bookKey).toLowerCase() === "hindu_prayers") {
+    const divisionNum = Number(divisionNumber);
+    const prayer = HINDU_PRAYERS_FULL_DATA[divisionNum];
+    if (!prayer) {
+      return res.status(404).json({ error: "Text not yet available", available: false });
+    }
+    return res.json({
+      introSummary: prayer.introSummary,
+      verses: prayer.verses.map(v => ({
+        number: v.number,
+        originalText: v.originalText,
+        transliteration: v.transliteration,
+        translation: v.translation
+      })),
+      commentary: `### Scholarly Commentary\n\n${prayer.commentary}\n\nThis classic devotional text provides seekers a beautiful, deep guidance for daily living, clearing negative emotions, and centering the mind on the infinite.`,
+      interfaithParallels: [
+        {
+          religion: "Buddhism",
+          source: "Dhammapada 1:5",
+          similarity: "Both text selections emphasize conquering negative thoughts, fear, and malice with boundless love and self-restraint to attain calm peace.",
+          lesson: "Focus deeply on your selfless devotion and mental peace, releasing attachment to immediate external rewards."
+        },
+        {
+          religion: "Christianity",
+          source: "Sermon on the Mount (Matthew 5:9)",
+          similarity: "Emphasizes the blessed nature of peacemakers and those seeking ultimate spiritual purity.",
+          lesson: "Approach challenges with a serene mind and dedication to selfless truth."
+        }
+      ]
+    });
+  }
+
+  // Scripture, hadith, and prayer generation via Gemini is disabled.
+  return res.status(404).json({ error: "Text not yet available", available: false });
 });
 
 // 3. Compare dynamic interfaith topics
@@ -5366,7 +4989,7 @@ app.post("/api/scriptures/qa", async (req, res) => {
     const systemInstruction = `You are a high-speed, elite, and wise Interfaith Scripture Q&A AI Scholar. 
 The user will ask you a question. Your goals are to:
 1. Identify the relevant religious practices, holidays, or moral philosophies described (for example, celebrations like Christmas, Diwali, Eid, Hanukkah, Easter, or virtues like non-violence, service, etc.).
-2. Pinpoint the exact source scripture books from our registered library (e.g., "bible_nt" for New Testament, "bhagavad_gita" for Bhagavad Gita, "quran" for Quran, "dhammapada" for Dhammapada, "tao_te_ching" for Tao Te Ching, etc.). If no exact book in our registry fits, choose the best standard sacred book.
+2. Pinpoint the exact source scripture books from our registered library (e.g., "bible_nt" for New Testament, "bhagavad_gita" for Bhagavad Gita, "quran" for Quran, "dhammapada" for Dhammapada, etc.). If no exact book in our registry fits, choose the best standard sacred book.
 3. Fetch or retrieve the precise canonical passages/narratives that explain this answer (without making the reader search or read the entire text manually).
 4. Provide a high-quality, immediate explanation of WHY this is done or celebrated, backed directly by these scriptural contexts.
 5. Extract a unifying moral lesson shared across these traditions.
@@ -5392,22 +5015,10 @@ Registered Book Keys for reference:
 - guru_granth
 - dasam_granth
 - varan_bhai_gurdas
-- tao_te_ching
 - poetic_edda
 - the_odyssey
-- shahnameh
-- the_aeneid
-- nibelungenlied
 - mahabharata
-- zafarnama
-- morte_arthur
-- gesta_danorum
-- anabasis_alexander
-- siva_chhatrapati
-- mewar_annals_pratap
-- commentarii_bello_gallico
 - lalitavistara
-- somnium
 - epic_gilgamesh
 - homers_iliad
 - journey_west
@@ -5523,14 +5134,21 @@ Provide the output strictly structured as a JSON object containing:
     glossaryCache.set(cacheKey, data);
     res.json(data);
   } catch (err: any) {
-    console.error(`[Glossary Define Error] Failed to define "${term}":`, err?.message || err);
-    const message = err?.message || "Failed to generate glossary definition.";
-    const status = message.includes("429") || message.includes("too_many_requests") || message.includes("RESOURCE_EXHAUSTED")
+    const rawMessage = String(err?.message || "Failed to generate glossary definition.");
+    const isBillingDepleted = /402|payment_required|prepayment credits|credits are depleted/i.test(rawMessage);
+    if (isBillingDepleted) {
+      console.warn(`[Glossary Define Billing] Prepayment credits depleted for "${term}".`);
+      return res.status(402).json({
+        error: "AI Studio prepayment credits are depleted. Please add funds in AI Studio (Settings / Billing) to enable live glossary lookups."
+      });
+    }
+    console.error(`[Glossary Define Error] Failed to define "${term}":`, rawMessage);
+    const status = rawMessage.includes("429") || rawMessage.includes("too_many_requests") || rawMessage.includes("RESOURCE_EXHAUSTED")
       ? 429
-      : message.includes("STANDBY") || message.includes("503") || message.includes("UNAVAILABLE")
+      : rawMessage.includes("STANDBY") || rawMessage.includes("503") || rawMessage.includes("UNAVAILABLE")
       ? 503
       : 500;
-    res.status(status).json({ error: message });
+    res.status(status).json({ error: rawMessage });
   }
 });
 
@@ -5642,151 +5260,10 @@ Provide the output strictly structured as a JSON object containing:
   }
 });
 
-// Endpoint for translating devotional prayers, slokas and aartis in the Lyrics Anthology
+// Endpoint for devotional prayers, slokas and aartis (Gemini & automated translation disabled; returns original English text)
 app.post("/api/translate-hymn", async (req, res) => {
-  const { key, title, intro, commentary, deity, verses, targetLanguage } = req.body || {};
-  const cacheKey = `${key}_${targetLanguage}`;
-  try {
-    if (!targetLanguage || targetLanguage === "English") {
-      return res.json({ key, title, intro, commentary, deity, verses });
-    }
-
-    if (hymnTranslationCache.has(cacheKey)) {
-      return res.json(hymnTranslationCache.get(cacheKey));
-    }
-
-    const ai = getGeminiClient();
-
-    const systemInstruction = `You are a world-class professional translator and academic scholar of comparative religion.
-Your goal is to translate sacred devotional content from English to "${targetLanguage}" with complete respect, high literary beauty, and precise flow.
-You MUST output ONLY valid JSON containing the translated fields matching the specified schema. Do not add any markdown formatting, preamble, or commentary.`;
-
-    const prompt = `Translate the following devotional hymn elements from English into "${targetLanguage}".
-Main Title: "${title}"
-Deity Name: "${deity}"
-Intro summary: "${intro}"
-Commentary: "${commentary}"
-
-Each verse to translate:
-${JSON.stringify((verses || []).map((v: any, index: number) => ({ index, number: v.number, translation: v.translation || "" })))}
-
-For each verse:
-1. Translate the English meaning ('translation') into "${targetLanguage}".`;
-
-    const response = await callGeminiWithRetry(() => ai.models.generateContent({
-      model: "gemini-3.5-flash",
-      contents: [{ parts: [{ text: prompt }] }],
-      config: {
-        systemInstruction,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            title: { type: Type.STRING, description: "The translated Title of the hymn" },
-            deity: { type: Type.STRING, description: "The translated Deity name" },
-            intro: { type: Type.STRING, description: "The translated dynamic Intro summary paragraphs" },
-            commentary: { type: Type.STRING, description: "The translated custom Commentary" },
-            verses: {
-              type: Type.ARRAY,
-              description: "The list of translated verse items mirroring original orders",
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  index: { type: Type.INTEGER, description: "The matching zero-based index of this verse" },
-                  translation: { type: Type.STRING, description: "The translated verse text in destination language" }
-                },
-                required: ["index", "translation"]
-              }
-            }
-          },
-          required: ["title", "deity", "intro", "commentary", "verses"]
-        }
-      }
-    }));
-
-    const bodyText = response.text || response.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!bodyText) {
-      throw new Error("No response body received from translation model.");
-    }
-    
-    const translatedJSON = cleanAndParseJSON(bodyText);
-    
-    // Merge translated verses back into original structure to preserve original script and transliteration
-    const mergedVerses = (verses || []).map((v: any, idx: number) => {
-      const transItem = translatedJSON.verses?.find((tv: any) => {
-        if (!tv) return false;
-        return (tv.index !== undefined && Number(tv.index) === idx) ||
-               (tv.number !== undefined && String(tv.number) === String(v.number));
-      });
-      return {
-        ...v,
-        translation: (transItem && transItem.translation) ? transItem.translation : v.translation,
-        original: v.original, // Force-preserve original Sanskrit/Hindi/Arabic/Hebrew script
-        transliteration: v.transliteration // Force-preserve phonetic Romanized guides
-      };
-    });
-
-    const resultPayload = {
-      key,
-      title: translatedJSON.title || title,
-      deity: translatedJSON.deity || deity,
-      intro: translatedJSON.intro || intro,
-      commentary: translatedJSON.commentary || commentary,
-      verses: mergedVerses
-    };
-
-    hymnTranslationCache.set(cacheKey, resultPayload);
-    res.json(resultPayload);
-
-  } catch (error: any) {
-    console.log("[Hymn Translation] Directing to offline translation fallback layer...");
-    try {
-      const textFields = [
-        title || "",
-        deity || "",
-        intro || "",
-        commentary || "",
-        ...(verses || []).map((v: any) => v.translation || "")
-      ];
-
-      const translatedFields = await translateTextOfflineGoogleBatch(textFields, targetLanguage);
-
-      const fallbackTitle = translatedFields[0] || title;
-      const fallbackDeity = translatedFields[1] || deity;
-      const fallbackIntro = translatedFields[2] || intro;
-      const fallbackCommentary = translatedFields[3] || commentary;
-
-      const fallbackVerses = (verses || []).map((v: any, idx: number) => ({
-        ...v,
-        translation: translatedFields[4 + idx] || v.translation
-      }));
-
-      const resultPayload = {
-        key,
-        title: fallbackTitle,
-        deity: fallbackDeity,
-        intro: fallbackIntro,
-        commentary: fallbackCommentary,
-        verses: fallbackVerses,
-        isFallback: true
-      };
-
-      hymnTranslationCache.set(cacheKey, resultPayload);
-      res.json(resultPayload);
-    } catch (fallbackError: any) {
-      console.log("[Hymn Absolute Fallback Info]:", fallbackError.message || fallbackError);
-      res.json({
-        key,
-        title,
-        deity,
-        intro,
-        commentary,
-        verses,
-        isFallback: true,
-        errorMsg: error.message || String(error)
-      });
-    }
-  }
+  const { key, title, intro, commentary, deity, verses } = req.body || {};
+  return res.json({ key, title, intro, commentary, deity, verses });
 });
 
 app.post("/api/art/synthesize", async (req, res) => {

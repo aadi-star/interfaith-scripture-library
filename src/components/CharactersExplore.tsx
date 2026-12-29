@@ -454,6 +454,12 @@ export default function CharactersExplore({
     { key: "history", label: "Historical Epics" }
   ];
 
+  const getCharTraditionLabel = (rel: string) => {
+    if (rel === "mythology") return "Mythology & Lore";
+    if (rel === "history") return "Historical Epics";
+    return RELIGION_LABELS[rel] || rel;
+  };
+
   // Specific color helper
   const getCharAccentColor = (rel: string) => {
     switch (rel) {
@@ -615,7 +621,7 @@ export default function CharactersExplore({
                           </h3>
                         </div>
                         <span className={`text-[8px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0 ${getCharAccentColor(char.religion)}`}>
-                          {RELIGION_LABELS[char.religion] || char.religion}
+                          {getCharTraditionLabel(char.religion)}
                         </span>
                       </div>
                       <p className="text-[10px] text-slate-400 font-mono truncate mt-0.5">
@@ -687,7 +693,7 @@ export default function CharactersExplore({
 
                   <div className="flex flex-col items-start sm:items-end gap-1.5 shrink-0 bg-black/75 backdrop-blur-sm p-2 px-3.5 rounded-lg border border-white/5">
                     <span className={`text-[10px] font-mono px-3 py-0.5 rounded-full uppercase font-bold ${getCharAccentColor(selectedChar.religion)}`}>
-                      {RELIGION_LABELS[selectedChar.religion]}
+                      {getCharTraditionLabel(selectedChar.religion)}
                     </span>
                     {selectedChar.originalName && (
                       <span className="text-[11px] font-serif font-bold text-amber-200/80 tracking-wider">
@@ -941,7 +947,7 @@ export default function CharactersExplore({
             <div className="p-6 sm:p-8 space-y-4 overflow-y-auto">
               <div>
                 <span className={`text-[10px] uppercase tracking-wider font-mono px-3 py-0.5 rounded-full font-bold ${getCharAccentColor(lightboxChar.religion)}`}>
-                  {RELIGION_LABELS[lightboxChar.religion]}
+                  {getCharTraditionLabel(lightboxChar.religion)}
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-serif font-bold text-white mt-2">
                   {lightboxChar.name}

@@ -1056,46 +1056,7 @@ export function FullLyricsAnthology({
 
   useEffect(() => {
     setTranslatedHymn(null);
-
-    if (!hymnLanguage || hymnLanguage.toLowerCase() === "english") {
-      return;
-    }
-
-    const cacheKey = `${selectedHymnKey}:${hymnLanguage}`;
-    if (translationCacheRef.current[cacheKey]) {
-      setTranslatedHymn(translationCacheRef.current[cacheKey]);
-      return;
-    }
-
-    setIsTranslating(true);
-    fetch("/api/translate-hymn", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        key: originalHymn.key,
-        title: originalHymn.title,
-        deity: originalHymn.deity,
-        intro: originalHymn.intro,
-        commentary: originalHymn.commentary,
-        verses: originalHymn.verses,
-        targetLanguage: hymnLanguage
-      })
-    })
-    .then(async (res) => {
-      if (!res.ok) {
-        throw new Error("Unable to retrieve translation from server.");
-      }
-      const data = await res.json();
-      translationCacheRef.current[cacheKey] = data;
-      setTranslatedHymn(data);
-    })
-    .catch((err) => {
-      console.warn("[Hymn Translation Status] (Defaulting to English):", err.message || err);
-      setTranslatedHymn(null);
-    })
-    .finally(() => {
-      setIsTranslating(false);
-    });
+    setIsTranslating(false);
   }, [selectedHymnKey, hymnLanguage]);
 
   const activeHymn = translatedHymn && translatedHymn.key === selectedHymnKey ? translatedHymn : originalHymn;

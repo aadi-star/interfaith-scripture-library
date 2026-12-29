@@ -12,8 +12,6 @@ import {
   BookOpen,
   Scroll,
   Infinity,
-  Atom,
-  Shield,
   Scale,
   Heart,
   Sparkles,
@@ -68,14 +66,8 @@ export const ReligiousIcon: React.FC<ReligiousIconProps> = ({
   if (lowerKey.includes("jain")) {
     return <Heart className={`${className} text-pink-400 fill-pink-400/10`} />;
   }
-  if (lowerKey === "somnium") {
-    return <Atom className={`${className} text-purple-400`} />;
-  }
-  if (lowerKey === "analects" || lowerKey.includes("dharmashastra")) {
+  if (lowerKey.includes("dharmashastra")) {
     return <Scale className={`${className} text-teal-400`} />;
-  }
-  if (lowerKey === "tao_te_ching") {
-    return <Compass className={`${className} text-teal-300`} />;
   }
   if (lowerKey.includes("guru_granth") || lowerKey.includes("dasam_granth") || lowerKey.includes("sikh")) {
     return <Infinity className={`${className} text-amber-500`} />;
@@ -104,12 +96,12 @@ export const ReligiousIcon: React.FC<ReligiousIconProps> = ({
       return <Scroll className={`${className} text-teal-400`} />;
     case "norse_mythology":
       return <Compass className={`${className} text-indigo-400`} />;
-    case "mythology":
-      return <Sparkles className={`${className} text-violet-400 animate-pulse`} />;
-    case "history":
-      return <Shield className={`${className} text-slate-400`} />;
-    case "space":
-      return <Atom className={`${className} text-purple-400`} />;
+    case "world_mythology_epics":
+      return <Scroll className={`${className} text-red-400`} />;
+    case "taoism":
+      return <Compass className={`${className} text-emerald-400`} />;
+    case "egyptian_mythology":
+      return <Sun className={`${className} text-amber-400`} />;
     case "prayers":
       return <Sparkles className={`${className} text-amber-300`} />;
     default:

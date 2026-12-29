@@ -14,6 +14,9 @@ export type ReligionType =
   | "greek_mythology"
   | "mesopotamian_mythology"
   | "norse_mythology"
+  | "world_mythology_epics"
+  | "taoism"
+  | "egyptian_mythology"
   | "mythology"
   | "history"
   | "space"
@@ -105,8 +108,43 @@ export interface ScriptureBook {
     coverage?: string;
     slug?: string;
     number?: number;
-    chapterGroupLabel?: "Part" | "Group";
+    chapterGroupLabel?: "Part" | "Group" | "Volume";
     chapterGroups?: { number: number; title: string; group: string }[];
+  };
+  worldMythSource?: {
+    collection: string;
+    docId: string;
+    chapterCount?: number;
+    translator?: string;
+    source?: string;
+    license?: string;
+    slug?: string;
+    number?: number;
+    chapterGroupLabel?: "Part" | "Group" | "Volume";
+    chapterGroups?: { number: number; title: string; group: string }[];
+  };
+  taoismSource?: {
+    collection: string;
+    docId: string;
+    chapterCount?: number;
+    translator?: string;
+    source?: string;
+    license?: string;
+    slug?: string;
+    number?: number;
+    chapterGroupLabel?: "Part" | "Group" | "Volume";
+    chapterGroups?: { number: number; title: string; group: string }[];
+  };
+  egyptianSource?: {
+    collection: string;
+    docId: string;
+    chapterCount?: number;
+    translator?: string;
+    source?: string;
+    license?: string;
+    slug?: string;
+    number?: number;
+    chapters?: { number: number; title: string; translator?: string; egyptian_chapter?: string }[];
   };
   collection?: string;
   divisionLabels?: string[];
@@ -180,6 +218,7 @@ export interface VerseItem {
   stanza?: string | number;
   type?: string;
   note?: string;
+  latin?: boolean;
 }
 
 export interface ScriptureReading {
@@ -210,6 +249,7 @@ export interface ScriptureReading {
   tradition?: string;
   synchronizedAt?: string;
   syncSource?: "api" | "cache" | "demo" | "firestore";
+  origin?: "firestore";
   notes?: string;
   isPartial?: boolean;
   translationMethod?: string;
@@ -244,10 +284,14 @@ export interface ScriptureReading {
   greekText?: boolean;
   alignment?: string;
   fumigation?: string;
+  editor_note?: string;
   mesopotamianText?: boolean;
   norseText?: boolean;
+  worldMythText?: boolean;
+  taoismText?: boolean;
+  egyptianText?: boolean;
   chapterGroup?: string;
-  chapterGroupLabel?: "Part" | "Group";
+  chapterGroupLabel?: "Part" | "Group" | "Volume";
   chapterGroups?: { number: number; title: string; group: string }[];
   chapterOriginalTitle?: string;
   coverage?: string;

@@ -210,12 +210,14 @@ export const KeyTermsSidebar: React.FC<KeyTermsSidebarProps> = ({
         } catch {
           // keep default message
         }
-        throw new Error(serverMessage);
+        setError(serverMessage);
+        return;
       }
 
       const data = await response.json();
       if (data.error) {
-        throw new Error(data.error);
+        setError(data.error);
+        return;
       }
 
       setSelectedTerm({
@@ -227,8 +229,7 @@ export const KeyTermsSidebar: React.FC<KeyTermsSidebarProps> = ({
         interfaithComparative: data.interfaithComparative || "No comparative parallel calculated."
       });
     } catch (err: any) {
-      console.error(err);
-      setError(err.message || "Failed to translate and define term. Please check connection.");
+      setError(err?.message || "Failed to translate and define term. Please check connection.");
     } finally {
       setLoading(false);
     }
@@ -240,15 +241,12 @@ export const KeyTermsSidebar: React.FC<KeyTermsSidebarProps> = ({
     setError(null);
   };
 
-  // Trigger default selection if matched terms exist and none is chosen
+  // Trigger default selection only for local curated terms (never auto-fire billable API lookups)
   useEffect(() => {
     if (matchedTerms.length > 0 && !selectedTerm && !loading && !error) {
       const firstCurated = matchedTerms.find(t => t.source === "curated");
       if (firstCurated) {
         handleSelectCuratedTerm(firstCurated.id);
-      } else {
-        // Look up first scholarly term once
-        handleDefineTerm(matchedTerms[0].term);
       }
     }
   }, [matchedTerms, selectedTerm, loading, error]);

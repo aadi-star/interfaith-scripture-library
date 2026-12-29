@@ -11,7 +11,7 @@ import WordOfTheDayComponent from "./WordOfTheDay";
 import { ReligiousIcon } from "./ReligiousIcon";
 import { GitaFirestoreView, ScriptureBookSelection } from "./GitaFirestoreView";
 import { DynamicCanonNavigator } from "./DynamicCanonNavigator";
-import { fetchMasterCanonsAndRoute, MasterCanonBook, fetchHebrewBooks, fetchSikhBooks, fetchSikhNitnemPrayers, SikhNitnemMeta, SikhScriptureMeta, fetchGreekMythologyBooks, GREEK_MYTHOLOGY_COLLECTIONS, GreekMythologyBookMeta, fetchMesopotamianMythologyBooks, MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS, MesopotamianMythologyBookMeta, fetchNorseMythologyBooks, NORSE_MYTHOLOGY_COLLECTIONS, NorseMythologyBookMeta } from "../firebase";
+import { fetchMasterCanonsAndRoute, MasterCanonBook, fetchHebrewBooks, fetchSikhBooks, fetchSikhNitnemPrayers, SikhNitnemMeta, SikhScriptureMeta, fetchGreekMythologyBooks, GREEK_MYTHOLOGY_COLLECTIONS, GreekMythologyBookMeta, fetchMesopotamianMythologyBooks, MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS, MesopotamianMythologyBookMeta, fetchNorseMythologyBooks, NORSE_MYTHOLOGY_COLLECTIONS, NorseMythologyBookMeta, fetchWorldMythologyBooks, WORLD_MYTHOLOGY_COLLECTIONS, WorldMythologyBookMeta, fetchTaoismBooks, TAOISM_COLLECTIONS, TaoismBookMeta, fetchEgyptianMythologyBooks, EGYPTIAN_MYTHOLOGY_COLLECTIONS, EgyptianMythologyBookMeta } from "../firebase";
 import { JUDAISM_BOOKS, JUDAISM_PRAYER_BOOKS } from "../data/judaismRegistry";
 import { BUDDHISM_BOOKS, isBuddhismMatch } from "../data/buddhismRegistry";
 import { JAINISM_BOOKS, JAINISM_GROUPS, isJainismMatch } from "../data/jainismRegistry";
@@ -247,11 +247,6 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
         url: "https://www.worldreligionsphotolibrary.com/images/gallery/harmandir_sahib_amritsar.jpg",
         caption: "The absolute radiance of Sri Harmandir Sahib (the Golden Temple) reflecting in the Pool of Nectar under starlight."
       };
-    case "tao_te_ching":
-      return {
-        url: "https://images.unsplash.com/photo-1508672019048-805c876b67e2?auto=format&fit=crop&w=600&q=80",
-        caption: "Ethereal misty mountain ranges with winding paths, symbolizing flowing effortlessly with the eternal Tao (Wu Wei)."
-      };
     case "norse_myth_poetic-edda":
       return {
         url: "https://images.unsplash.com/photo-1608988220025-a74ef43d463e?auto=format&fit=crop&w=600&q=80",
@@ -261,6 +256,11 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
       return {
         url: "https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80",
         caption: "A rustic medieval drinking horn resting on weathered slate, evoking the halls of Valhalla and poetic lore of the Prose Edda."
+      };
+    case "world_myth_kojiki":
+      return {
+        url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=600&q=80",
+        caption: "Sacred Torii gate standing majestically in quiet morning waters under a soft pink sky, symbolizing Shinto harmony with all spirits of nature."
       };
     case "greek_myth_odyssey":
       return {
@@ -302,16 +302,6 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
         url: "https://images.unsplash.com/photo-1615672924033-f111815e9ff0?auto=format&fit=crop&w=600&q=80",
         caption: "Traditional depictions of sages, seekers, and scholars gathering to learn the duties and moral struggles of the Mahabharata."
       };
-    case "zafarnama":
-      return {
-        url: "https://pluralism.org/files/pluralism/files/symbols/khanda.png",
-        caption: "The pristine sacred Sikh Khanda symbol, representing spiritual sovereignty and the letter of moral victory."
-      };
-    case "morte_arthur":
-      return {
-        url: "https://image.shutterstock.com/image-photo/interior-medieval-gothic-cathedral-glowing-260nw-2101348821.jpg",
-        caption: "Classic Gothic arches illuminated by stained-glass window beams, representing holy knightly honor and chivalric quests."
-      };
     case "mesopotamian_myth_gilgamesh":
       return {
         url: "https://images.unsplash.com/photo-1533158326339-7f3cf2404354?auto=format&fit=crop&w=600&q=80",
@@ -322,6 +312,11 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
         url: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=600&q=80",
         caption: "Ancient cosmic imagery evoking the Babylonian creation epic Enūma Eliš."
       };
+    case "mesopotamian_myth_descent-of-ishtar":
+      return {
+        url: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",
+        caption: "Dimly lit ancient arched gates evoking Ishtar's descent through the seven gates of the underworld."
+      };
     case "greek_myth_iliad":
       return {
         url: "https://images.unsplash.com/photo-1531572753726-0fd02dd4245c?auto=format&fit=crop&w=600&q=80",
@@ -331,11 +326,6 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
       return {
         url: "https://www.worldreligionsphotolibrary.com/images/gallery/epics-pilgrim-journey-monk.jpg",
         caption: "An epic pilgrimage across rugged ranges, representing the historic and mythological journey of Xuanzang to obtain sacred scriptures."
-      };
-    case "somnium":
-      return {
-        url: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80",
-        caption: "A cosmic vision of starlit nebulae and distant planetary orbits, representing Kepler's dream of lunar flight."
       };
     case "rigveda":
       return {
@@ -357,46 +347,6 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
         url: "https://images.unsplash.com/photo-1604881990409-b9f246db39da?auto=format&fit=crop&w=600&q=80",
         caption: "Glowing OM symbol, denoting the herbal cures, environmental preservation, and daily chants of the Atharvaveda."
       };
-    case "shahnameh":
-      return {
-        url: "https://images.unsplash.com/photo-1527126800417-a4dc8bc2b435?auto=format&fit=crop&w=600&q=80",
-        caption: "Equestrian warriors and epic stone reliefs at Persepolis, evoking the crown jewels of Persian mythological cycles."
-      };
-    case "the_aeneid":
-      return {
-        url: "https://images.unsplash.com/photo-1533158326339-7f3cf2404354?auto=format&fit=crop&w=600&q=80",
-        caption: "High architectural columns of classical antiquity, symbolizing the epic establishing of Rome by Aeneas."
-      };
-    case "nibelungenlied":
-      return {
-        url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80",
-        caption: "Ethereal pine forests shrouded in mountain fog, illustrating German heroic epics, betrayal, and destiny."
-      };
-    case "gesta_danorum":
-      return {
-        url: "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=600&q=80",
-        caption: "A gray, weathered stone castle tower overlooking coastal cliffs, evoking the dark, cold Denmark of Amleth's tragedy."
-      };
-    case "anabasis_alexander":
-      return {
-        url: "https://images.unsplash.com/photo-1503152394-c571994fd383?auto=format&fit=crop&w=600&q=80",
-        caption: "A historical white classical Greek marble carving, evoking the world campaigns of Alexander of Macedon."
-      };
-    case "siva_chhatrapati":
-      return {
-        url: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=600&q=80",
-        caption: "Scenic mountain passes of the rugged Western Ghats, reflecting the defensive forts and sovereignty of Chhatrapati Shivaji."
-      };
-    case "mewar_annals_pratap":
-      return {
-        url: "https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=600&q=80",
-        caption: "Sunset over Rajput fortress towers and ancient lakes, reflecting Maharana Pratap's unyielding epic loyalty."
-      };
-    case "commentarii_bello_gallico":
-      return {
-        url: "https://images.unsplash.com/photo-1516222338250-863216ce01fa?auto=format&fit=crop&w=600&q=80",
-        caption: "Roman architectural columns standing tall against clear skies, representing Caesar's administrative speed."
-      };
     case "lalitavistara":
       return {
         url: "https://pluralism.org/files/pluralism/files/symbols/dharmawheel.png",
@@ -406,11 +356,6 @@ export function getBookImage(book: ScriptureBook): { url: string; caption: strin
       return {
         url: "https://pluralism.org/files/pluralism/files/symbols/cross.png",
         caption: "The pristine Christian Cross, representing eternal grace, redemption, and reconciliation."
-      };
-    case "saga_ragnar_lothbrok":
-      return {
-        url: "https://images.unsplash.com/photo-1506458959157-965f8c07b9bb?auto=format&fit=crop&w=600&q=80",
-        caption: "Viking ships navigating dark Northern fjords under a crisp sky, representing historical voyages."
       };
     case "hindu_prayers":
       return {
@@ -794,7 +739,7 @@ export default function ScriptureBrowser({
   }, []);
 
   // Dynamic Mesopotamian Mythology books from Firestore
-  // Path: Holy Scripture Books / Mesopotamian Mythology / {"Creation" | "Heroes"} / {docId}
+  // Path: Holy Scripture Books / Mesopotamian Mythology / {"Creation" | "Heroes" | "Underworld"} / {docId}
   const [mesopotamianMythologyBooks, setMesopotamianMythologyBooks] = useState<ScriptureBook[]>([]);
   const [mesopotamianMythLoading, setMesopotamianMythLoading] = useState<boolean>(false);
   const [mesopotamianMythCollectionFilter, setMesopotamianMythCollectionFilter] = useState<string>("all");
@@ -806,28 +751,32 @@ export default function ScriptureBrowser({
       try {
         const raw = await fetchMesopotamianMythologyBooks();
         if (!isMounted || !raw) return;
-        const mapped: ScriptureBook[] = raw.map((b: MesopotamianMythologyBookMeta) => ({
-          key: `mesopotamian_myth_${b.slug || b.docId}`,
-          docId: b.docId,
-          slug: b.slug,
-          title: b.title,
-          originalTitle: "",
-          religion: "mesopotamian_mythology" as ReligionType,
-          faith: "Mesopotamian Mythology",
-          tradition: "Mesopotamian Mythology",
-          language: "English",
-          collection: b.collection,
-          group: b.collection,
-          order: Number(b.number) || 999,
-          description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? "tablet" : "tablets"} in English translation.`,
-          divisionsName: "Tablet",
-          divisionsCount: b.chapterCount,
-          chapterCount: b.chapterCount,
-          divisionLabels: b.chapterTitles,
-          translator: b.translator,
-          credit: b.source,
-          license: b.license,
-          sourceVersion: b.source,
+        const mapped: ScriptureBook[] = raw.map((b: MesopotamianMythologyBookMeta) => {
+          const isUnderworld = b.collection === "Underworld";
+          const unitSingular = isUnderworld ? "chapter" : "tablet";
+          const unitPlural = isUnderworld ? "chapters" : "tablets";
+          return {
+            key: `mesopotamian_myth_${b.slug || b.docId}`,
+            docId: b.docId,
+            slug: b.slug,
+            title: b.title,
+            originalTitle: "",
+            religion: "mesopotamian_mythology" as ReligionType,
+            faith: "Mesopotamian Mythology",
+            tradition: "Mesopotamian Mythology",
+            language: "English",
+            collection: b.collection,
+            group: b.collection,
+            order: Number(b.number) || 999,
+            description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? unitSingular : unitPlural} in English translation.`,
+            divisionsName: isUnderworld ? "Chapter" : "Tablet",
+            divisionsCount: b.chapterCount,
+            chapterCount: b.chapterCount,
+            divisionLabels: b.chapterTitles,
+            translator: b.translator,
+            credit: b.source,
+            license: b.license,
+            sourceVersion: b.source,
           mesopotamianSource: {
             collection: b.collection,
             docId: b.docId,
@@ -838,8 +787,9 @@ export default function ScriptureBrowser({
             slug: b.slug,
             number: b.number
           },
-          featuredPortions: []
-        }));
+            featuredPortions: []
+          };
+        });
         setMesopotamianMythologyBooks(mapped);
       } catch (err) {
         console.warn("Notice: Could not load Mesopotamian Mythology books from Firestore:", err);
@@ -916,6 +866,186 @@ export default function ScriptureBrowser({
       }
     }
     loadNorseMythology();
+    return () => { isMounted = false; };
+  }, []);
+
+  // Dynamic World Mythology & Epics books from Firestore
+  // Path: Holy Scripture Books / World Mythology & Epics / {"Shinto"} / {docId}
+  const [worldMythologyBooks, setWorldMythologyBooks] = useState<ScriptureBook[]>([]);
+  const [worldMythLoading, setWorldMythLoading] = useState<boolean>(false);
+  const [worldMythCollectionFilter, setWorldMythCollectionFilter] = useState<string>("all");
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadWorldMythology() {
+      setWorldMythLoading(true);
+      try {
+        const raw = await fetchWorldMythologyBooks();
+        if (!isMounted || !raw) return;
+        const mapped: ScriptureBook[] = raw.map((b: WorldMythologyBookMeta) => {
+          const isEnglishOnly = b.slug === "kojiki";
+          return {
+            key: `world_myth_${b.slug || b.docId}`,
+            docId: b.docId,
+            slug: b.slug,
+            title: b.title,
+            originalTitle: "",
+            religion: "world_mythology_epics" as ReligionType,
+            faith: "World Mythology & Epics",
+            tradition: "World Mythology & Epics",
+            language: isEnglishOnly ? "English" : "English",
+            collection: b.collection,
+            group: b.collection,
+            order: Number(b.number) || 999,
+            description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? "chapter" : "chapters"} in English translation, grouped by ${b.chapterGroupLabel.toLowerCase()}.`,
+            divisionsName: "Chapter",
+            divisionsCount: b.chapterCount,
+            chapterCount: b.chapterCount,
+            divisionLabels: b.chapterTitles,
+            translator: b.translator,
+            credit: b.source,
+            license: b.license,
+            sourceVersion: b.source,
+            worldMythSource: {
+              collection: b.collection,
+              docId: b.docId,
+              chapterCount: b.chapterCount,
+              translator: b.translator,
+              source: b.source,
+              license: b.license,
+              slug: b.slug,
+              number: b.number,
+              chapterGroupLabel: b.chapterGroupLabel,
+              chapterGroups: b.chapterGroups
+            },
+            featuredPortions: []
+          };
+        });
+        setWorldMythologyBooks(mapped);
+      } catch (err) {
+        console.warn("Notice: Could not load World Mythology & Epics books from Firestore:", err);
+      } finally {
+        if (isMounted) setWorldMythLoading(false);
+      }
+    }
+    loadWorldMythology();
+    return () => { isMounted = false; };
+  }, []);
+
+  // Dynamically load Taoism books metadata from Firestore (Holy Scripture Books / Taoism / {collection})
+  const [taoismBooks, setTaoismBooks] = useState<ScriptureBook[]>([]);
+  const [taoismLoading, setTaoismLoading] = useState<boolean>(false);
+  const [taoismCollectionFilter, setTaoismCollectionFilter] = useState<string>("all");
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadTaoism() {
+      setTaoismLoading(true);
+      try {
+        const raw = await fetchTaoismBooks();
+        if (!isMounted || !raw) return;
+        const mapped: ScriptureBook[] = raw.map((b: TaoismBookMeta) => ({
+          key: `taoism_${b.slug || b.docId}`,
+          docId: b.docId,
+          slug: b.slug,
+          title: b.title,
+          originalTitle: "",
+          religion: "taoism" as ReligionType,
+          faith: "Taoism",
+          tradition: "Taoism",
+          language: "English",
+          collection: b.collection,
+          group: b.collection,
+          order: Number(b.number) || 999,
+          description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? "chapter" : "chapters"} in English translation, grouped by ${b.chapterGroupLabel.toLowerCase()}.`,
+          divisionsName: "Chapter",
+          divisionsCount: b.chapterCount,
+          chapterCount: b.chapterCount,
+          divisionLabels: b.chapterTitles,
+          translator: b.translator,
+          credit: b.source,
+          license: b.license,
+          sourceVersion: b.source,
+          taoismSource: {
+            collection: b.collection,
+            docId: b.docId,
+            chapterCount: b.chapterCount,
+            translator: b.translator,
+            source: b.source,
+            license: b.license,
+            slug: b.slug,
+            number: b.number,
+            chapterGroupLabel: b.chapterGroupLabel,
+            chapterGroups: b.chapterGroups
+          },
+          featuredPortions: []
+        }));
+        setTaoismBooks(mapped);
+      } catch (err) {
+        console.warn("Notice: Could not load Taoism books from Firestore:", err);
+      } finally {
+        if (isMounted) setTaoismLoading(false);
+      }
+    }
+    loadTaoism();
+    return () => { isMounted = false; };
+  }, []);
+
+  // Dynamically load Egyptian Mythology books metadata from Firestore (Holy Scripture Books / Egyptian Mythology / {collection})
+  const [egyptianMythologyBooks, setEgyptianMythologyBooks] = useState<ScriptureBook[]>([]);
+  const [egyptianLoading, setEgyptianLoading] = useState<boolean>(false);
+  const [egyptianCollectionFilter, setEgyptianCollectionFilter] = useState<string>("all");
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadEgyptianMythology() {
+      setEgyptianLoading(true);
+      try {
+        const raw = await fetchEgyptianMythologyBooks();
+        if (!isMounted || !raw) return;
+        const mapped: ScriptureBook[] = raw.map((b: EgyptianMythologyBookMeta) => ({
+          key: `egyptian_myth_${b.slug || b.docId}`,
+          docId: b.docId,
+          slug: b.slug,
+          title: b.title,
+          originalTitle: "",
+          religion: "egyptian_mythology" as ReligionType,
+          faith: "Egyptian Mythology",
+          tradition: "Egyptian Mythology",
+          language: "English",
+          collection: b.collection,
+          group: b.collection,
+          order: Number(b.number) || 999,
+          description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? "chapter" : "chapters"} in English translation.`,
+          divisionsName: "Chapter",
+          divisionsCount: b.chapterCount,
+          chapterCount: b.chapterCount,
+          divisionLabels: b.chapterTitles,
+          translator: b.translator,
+          credit: b.source,
+          license: b.license,
+          sourceVersion: b.source,
+          egyptianSource: {
+            collection: b.collection,
+            docId: b.docId,
+            chapterCount: b.chapterCount,
+            translator: b.translator,
+            source: b.source,
+            license: b.license,
+            slug: b.slug,
+            number: b.number,
+            chapters: b.chapters
+          },
+          featuredPortions: []
+        }));
+        setEgyptianMythologyBooks(mapped);
+      } catch (err) {
+        console.warn("Notice: Could not load Egyptian Mythology books from Firestore:", err);
+      } finally {
+        if (isMounted) setEgyptianLoading(false);
+      }
+    }
+    loadEgyptianMythology();
     return () => { isMounted = false; };
   }, []);
 
@@ -1075,7 +1205,7 @@ export default function ScriptureBrowser({
   const handleSelectBookAction = (book: ScriptureBook, portionRef?: string, isAudioMode?: boolean) => {
     let resolvedBook = book;
     const isJain = resolvedBook.tradition === "Jainism" || resolvedBook.religion === "jainism";
-    if (!resolvedBook.docId || !resolvedBook.canon || !resolvedBook.hebrewSource || !resolvedBook.paliSource || !resolvedBook.mahayanaSource || !resolvedBook.jainSource || !resolvedBook.sikhSource || !resolvedBook.greekSource || !resolvedBook.mesopotamianSource || !resolvedBook.norseSource) {
+    if (!resolvedBook.docId || !resolvedBook.canon || !resolvedBook.hebrewSource || !resolvedBook.paliSource || !resolvedBook.mahayanaSource || !resolvedBook.jainSource || !resolvedBook.sikhSource || !resolvedBook.greekSource || !resolvedBook.mesopotamianSource || !resolvedBook.norseSource || !resolvedBook.worldMythSource || !resolvedBook.taoismSource || !resolvedBook.egyptianSource) {
       const exactJainMatch = isJain
         ? JAINISM_BOOKS.find(
             b =>
@@ -1093,7 +1223,10 @@ export default function ScriptureBrowser({
                     sikhNitnemPrayers.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
                     greekMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
                     mesopotamianMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
-                    norseMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId);
+                    norseMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
+                    worldMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
+                    taoismBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId) ||
+                    egyptianMythologyBooks.find(b => b.key === resolvedBook.key || b.docId === resolvedBook.docId);
       if (match) {
         resolvedBook = {
           ...match,
@@ -1109,6 +1242,9 @@ export default function ScriptureBrowser({
           greekSource: resolvedBook.greekSource || match.greekSource,
           mesopotamianSource: resolvedBook.mesopotamianSource || match.mesopotamianSource,
           norseSource: resolvedBook.norseSource || match.norseSource,
+          worldMythSource: resolvedBook.worldMythSource || match.worldMythSource,
+          taoismSource: resolvedBook.taoismSource || match.taoismSource,
+          egyptianSource: resolvedBook.egyptianSource || match.egyptianSource,
           group: resolvedBook.group || match.group,
           editions: resolvedBook.editions || match.editions,
           divisionLabels: resolvedBook.divisionLabels || match.divisionLabels
@@ -1233,8 +1369,8 @@ export default function ScriptureBrowser({
   };
 
   const allCombinedBooks = useMemo(
-    () => [...SCRIPTURE_BOOKS, ...greekMythologyBooks, ...mesopotamianMythologyBooks, ...norseMythologyBooks],
-    [greekMythologyBooks, mesopotamianMythologyBooks, norseMythologyBooks]
+    () => [...SCRIPTURE_BOOKS, ...greekMythologyBooks, ...mesopotamianMythologyBooks, ...norseMythologyBooks, ...worldMythologyBooks, ...taoismBooks, ...egyptianMythologyBooks],
+    [greekMythologyBooks, mesopotamianMythologyBooks, norseMythologyBooks, worldMythologyBooks, taoismBooks, egyptianMythologyBooks]
   );
 
   const filteredBooks = allCombinedBooks.filter((b) => {
@@ -1262,6 +1398,27 @@ export default function ScriptureBrowser({
     // Norse Mythology collection filter
     if (b.religion === "norse_mythology" && selectedReligion === "norse_mythology" && !isSearching) {
       if (norseMythCollectionFilter !== "all" && b.collection !== norseMythCollectionFilter) {
+        return false;
+      }
+    }
+
+    // World Mythology & Epics collection filter
+    if (b.religion === "world_mythology_epics" && selectedReligion === "world_mythology_epics" && !isSearching) {
+      if (worldMythCollectionFilter !== "all" && b.collection !== worldMythCollectionFilter) {
+        return false;
+      }
+    }
+
+    // Taoism collection filter
+    if (b.religion === "taoism" && selectedReligion === "taoism" && !isSearching) {
+      if (taoismCollectionFilter !== "all" && b.collection !== taoismCollectionFilter) {
+        return false;
+      }
+    }
+
+    // Egyptian Mythology collection filter
+    if (b.religion === "egyptian_mythology" && selectedReligion === "egyptian_mythology" && !isSearching) {
+      if (egyptianCollectionFilter !== "all" && b.collection !== egyptianCollectionFilter) {
         return false;
       }
     }
@@ -2500,6 +2657,174 @@ export default function ScriptureBrowser({
         </div>
       )}
 
+      {/* World Mythology & Epics Toolbar: Collection Filter Ribbon */}
+      {selectedReligion === "world_mythology_epics" && (
+        <div className="bg-[#12131a] border border-red-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-red-400 animate-pulse" />
+              <h4 className="text-xs font-mono uppercase tracking-widest text-red-300 font-bold">
+                World Mythology &amp; Epics
+              </h4>
+            </div>
+            <span className="text-[11px] font-mono text-slate-400">
+              Holy Scripture Books / World Mythology &amp; Epics
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+              Filter by Collection:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                id="world-myth-collection-all"
+                onClick={() => setWorldMythCollectionFilter("all")}
+                className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                  worldMythCollectionFilter === "all"
+                    ? "bg-red-500/20 border-red-500/60 text-red-300 font-bold shadow-sm"
+                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                }`}
+              >
+                All Collections ({worldMythologyBooks.length})
+              </button>
+              {WORLD_MYTHOLOGY_COLLECTIONS.map((colName) => {
+                const count = worldMythologyBooks.filter((b) => b.collection === colName).length;
+                const isActive = worldMythCollectionFilter === colName;
+                return (
+                  <button
+                    key={colName}
+                    type="button"
+                    id={`world-myth-collection-${colName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                    onClick={() => setWorldMythCollectionFilter(colName)}
+                    className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                      isActive
+                        ? "bg-red-500/20 border-red-500/60 text-red-300 font-bold shadow-sm"
+                        : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    {colName} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Taoism Toolbar: Collection Filter Ribbon */}
+      {selectedReligion === "taoism" && (
+        <div className="bg-[#12131a] border border-emerald-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <h4 className="text-xs font-mono uppercase tracking-widest text-emerald-300 font-bold">
+                Taoism
+              </h4>
+            </div>
+            <span className="text-[11px] font-mono text-slate-400">
+              Holy Scripture Books / Taoism
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+              Filter by Collection:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                id="taoism-collection-all"
+                onClick={() => setTaoismCollectionFilter("all")}
+                className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                  taoismCollectionFilter === "all"
+                    ? "bg-emerald-500/20 border-emerald-500/60 text-emerald-300 font-bold shadow-sm"
+                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                }`}
+              >
+                All Collections ({taoismBooks.length})
+              </button>
+              {TAOISM_COLLECTIONS.map((colName) => {
+                const count = taoismBooks.filter((b) => b.collection === colName).length;
+                const isActive = taoismCollectionFilter === colName;
+                return (
+                  <button
+                    key={colName}
+                    type="button"
+                    id={`taoism-collection-${colName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                    onClick={() => setTaoismCollectionFilter(colName)}
+                    className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                      isActive
+                        ? "bg-emerald-500/20 border-emerald-500/60 text-emerald-300 font-bold shadow-sm"
+                        : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    {colName} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Egyptian Mythology Toolbar: Collection Filter Ribbon */}
+      {selectedReligion === "egyptian_mythology" && (
+        <div className="bg-[#12131a] border border-amber-500/25 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <h4 className="text-xs font-mono uppercase tracking-widest text-amber-300 font-bold">
+                Egyptian Mythology
+              </h4>
+            </div>
+            <span className="text-[11px] font-mono text-slate-400">
+              Holy Scripture Books / Egyptian Mythology
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+              Filter by Collection:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                id="egyptian-collection-all"
+                onClick={() => setEgyptianCollectionFilter("all")}
+                className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                  egyptianCollectionFilter === "all"
+                    ? "bg-amber-500/20 border-amber-500/60 text-amber-300 font-bold shadow-sm"
+                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                }`}
+              >
+                All Collections ({egyptianMythologyBooks.length})
+              </button>
+              {EGYPTIAN_MYTHOLOGY_COLLECTIONS.map((colName) => {
+                const count = egyptianMythologyBooks.filter((b) => b.collection === colName).length;
+                const isActive = egyptianCollectionFilter === colName;
+                return (
+                  <button
+                    key={colName}
+                    type="button"
+                    id={`egyptian-collection-${colName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                    onClick={() => setEgyptianCollectionFilter(colName)}
+                    className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                      isActive
+                        ? "bg-amber-500/20 border-amber-500/60 text-amber-300 font-bold shadow-sm"
+                        : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    {colName} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Books Display Grid or Empty State */}
       {(() => {
         const renderBookCard = (book: ScriptureBook) => {
@@ -2620,6 +2945,21 @@ export default function ScriptureBrowser({
                           {book.license}
                         </span>
                       )}
+                      {book.religion === "world_mythology_epics" && book.license && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md border font-semibold bg-red-500/10 text-red-300 border-red-500/25">
+                          {book.license}
+                        </span>
+                      )}
+                      {book.religion === "taoism" && book.license && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md border font-semibold bg-emerald-500/10 text-emerald-300 border-emerald-500/25">
+                          {book.license}
+                        </span>
+                      )}
+                      {book.religion === "egyptian_mythology" && book.license && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md border font-semibold bg-amber-500/10 text-amber-300 border-amber-500/25">
+                          {book.license}
+                        </span>
+                      )}
                     </div>
                     <span className="text-xs text-slate-400 font-mono shrink-0">
                       {displayCount} {displayDivisionName}{displayCount === 1 ? "" : "s"}
@@ -2629,9 +2969,9 @@ export default function ScriptureBrowser({
                   {/* Title */}
                   <div>
                     <h3
-                      onClick={book.religion === "jainism" || book.greekSource || book.mesopotamianSource || book.norseSource ? () => handleSelectBookAction(book) : undefined}
+                      onClick={book.religion === "jainism" || book.greekSource || book.mesopotamianSource || book.norseSource || book.worldMythSource || book.taoismSource || book.egyptianSource ? () => handleSelectBookAction(book) : undefined}
                       className={`text-xl sm:text-2xl font-bold text-white group-hover:text-amber-400 transition-colors inline-flex items-center gap-2.5 ${
-                        book.religion === "jainism" || book.sikhSource || book.greekSource || book.mesopotamianSource || book.norseSource ? "cursor-pointer" : ""
+                        book.religion === "jainism" || book.sikhSource || book.greekSource || book.mesopotamianSource || book.norseSource || book.worldMythSource || book.taoismSource || book.egyptianSource ? "cursor-pointer" : ""
                       } ${
                         /[\u0A00-\u0A7F]/.test(book.title)
                           ? "font-gurmukhi leading-relaxed"
@@ -2736,6 +3076,72 @@ export default function ScriptureBrowser({
                         <div className="pt-1 text-amber-200/90">
                           <span className="text-slate-500 uppercase text-[9px] mr-1.5">Coverage:</span>
                           <span>{book.norseSource.coverage}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {book.religion === "world_mythology_epics" && (book.translator || book.credit || book.license) && (
+                    <div className="pt-2 border-t border-white/5 space-y-1 text-[11px] font-mono text-slate-300">
+                      {book.translator && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Translator:</span>
+                          <span>{book.translator}</span>
+                        </div>
+                      )}
+                      {book.credit && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Source:</span>
+                          <span>{book.credit}</span>
+                        </div>
+                      )}
+                      {book.license && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
+                          <span className="text-red-300">{book.license}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {book.religion === "taoism" && (book.translator || book.credit || book.license) && (
+                    <div className="pt-2 border-t border-white/5 space-y-1 text-[11px] font-mono text-slate-300">
+                      {book.translator && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Translator:</span>
+                          <span>{book.translator}</span>
+                        </div>
+                      )}
+                      {book.credit && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Source:</span>
+                          <span>{book.credit}</span>
+                        </div>
+                      )}
+                      {book.license && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
+                          <span className="text-emerald-300">{book.license}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {book.religion === "egyptian_mythology" && (book.translator || book.credit || book.license) && (
+                    <div className="pt-2 border-t border-white/5 space-y-1 text-[11px] font-mono text-slate-300">
+                      {book.translator && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Translator:</span>
+                          <span>{book.translator}</span>
+                        </div>
+                      )}
+                      {book.credit && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Source:</span>
+                          <span>{book.credit}</span>
+                        </div>
+                      )}
+                      {book.license && (
+                        <div>
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
+                          <span className="text-amber-300">{book.license}</span>
                         </div>
                       )}
                     </div>
@@ -3505,6 +3911,8 @@ export default function ScriptureBrowser({
                 const subtitle =
                   colName === "Creation"
                     ? "Babylonian creation myth in English translation across seven tablets"
+                    : colName === "Underworld"
+                    ? "Mesopotamian underworld poem in English translation"
                     : "Ancient Mesopotamian heroic epic in English translation with column and line references";
                 return (
                   <div key={colName} className="space-y-4">
@@ -3645,6 +4053,352 @@ export default function ScriptureBrowser({
                               </div>
                             );
                           })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        }
+
+        if (selectedReligion === "world_mythology_epics") {
+          if (worldMythLoading && worldMythologyBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-red-500/20 rounded-2xl space-y-3">
+                <Loader2 className="w-8 h-8 text-red-400 animate-spin mx-auto" />
+                <p className="text-sm font-mono text-slate-400">Loading World Mythology &amp; Epics collections from Firestore...</p>
+              </div>
+            );
+          }
+
+          if (filteredBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl space-y-2">
+                <Search className="w-10 h-10 text-slate-600 mx-auto mb-2" />
+                <h3 className="font-serif text-lg text-slate-200">No World Mythology &amp; Epics books found</h3>
+                <p className="text-sm text-slate-400 max-w-sm mx-auto">
+                  Try clearing your search or selecting another collection.
+                </p>
+              </div>
+            );
+          }
+
+          const collectionsToShow = WORLD_MYTHOLOGY_COLLECTIONS.filter(
+            (colName) => filteredBooks.some((b) => b.collection === colName)
+          );
+
+          return (
+            <div className="space-y-10">
+              {collectionsToShow.map((colName) => {
+                const booksInCol = filteredBooks
+                  .filter((b) => b.collection === colName)
+                  .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+                return (
+                  <div key={colName} className="space-y-6">
+                    <div className="flex items-center justify-between border-b border-red-500/25 pb-2.5 flex-wrap gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
+                        <h3 className="font-serif text-xl font-bold text-red-200">
+                          {colName}
+                        </h3>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-red-500/10 text-red-300 border border-red-500/25">
+                          {booksInCol.length} {booksInCol.length === 1 ? "Book" : "Books"}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+                        English translations grouped by volume
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {booksInCol.map(renderBookCard)}
+                    </div>
+
+                    {/* Grouped chapter directory for each book in collection */}
+                    {booksInCol.map((book) => {
+                      const chapterGroups = book.worldMythSource?.chapterGroups || [];
+                      if (chapterGroups.length === 0) return null;
+                      const groupOrder: string[] = [];
+                      const grouped = new Map<string, typeof chapterGroups>();
+                      for (const ch of chapterGroups) {
+                        const g = ch.group || book.collection || "Chapters";
+                        if (!grouped.has(g)) {
+                          grouped.set(g, []);
+                          groupOrder.push(g);
+                        }
+                        grouped.get(g)!.push(ch);
+                      }
+                      const groupLabel = book.worldMythSource?.chapterGroupLabel || "Volume";
+                      return (
+                        <div key={`${book.key}-chapters`} className="bg-[#12131a] border border-red-500/20 rounded-2xl p-4 sm:p-5 space-y-6 shadow-xl">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+                            <h4 className="font-serif text-base font-bold text-white">
+                              {book.title} — Chapters by {groupLabel}
+                            </h4>
+                            <span className="text-[11px] font-mono text-red-300">
+                              {chapterGroups.length} {chapterGroups.length === 1 ? "Chapter" : "Chapters"}
+                            </span>
+                          </div>
+                          {groupOrder.map((groupName) => {
+                            const items = grouped.get(groupName) || [];
+                            return (
+                              <div key={groupName} className="space-y-3">
+                                <div className="flex items-center gap-2">
+                                  <span className="w-2 h-2 rounded-full bg-red-400/80" />
+                                  <h5 className="font-serif text-sm font-bold text-red-200 tracking-wide">
+                                    {groupName}
+                                  </h5>
+                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-red-500/10 text-red-300 border border-red-500/25">
+                                    {items.length}
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                  {items.map((ch) => (
+                                    <button
+                                      key={ch.number}
+                                      type="button"
+                                      id={`world-myth-ch-btn-${book.slug || book.key}-${ch.number}`}
+                                      onClick={() => handleSelectBookAction(book, String(ch.number))}
+                                      className="text-left px-3 py-2.5 rounded-xl bg-white/[0.02] hover:bg-red-500/15 border border-white/5 hover:border-red-500/40 transition-all flex items-start gap-2.5 cursor-pointer group/ch"
+                                    >
+                                      <span className="text-[10px] font-mono font-bold text-red-300 bg-red-500/10 border border-red-500/25 px-1.5 py-0.5 rounded shrink-0 mt-0.5">
+                                        {ch.number}
+                                      </span>
+                                      <span className="text-xs font-serif text-slate-200 group-hover/ch:text-white leading-snug">
+                                        {ch.title}
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        }
+
+        if (selectedReligion === "taoism") {
+          if (taoismLoading && taoismBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-emerald-500/20 rounded-2xl space-y-3">
+                <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mx-auto" />
+                <p className="text-sm font-mono text-slate-400">Loading Taoism collections from Firestore...</p>
+              </div>
+            );
+          }
+
+          if (filteredBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl space-y-2">
+                <Search className="w-10 h-10 text-slate-600 mx-auto mb-2" />
+                <h3 className="font-serif text-lg text-slate-200">No Taoism books found</h3>
+                <p className="text-sm text-slate-400 max-w-sm mx-auto">
+                  Try clearing your search or selecting another collection.
+                </p>
+              </div>
+            );
+          }
+
+          const collectionsToShow = TAOISM_COLLECTIONS.filter(
+            (colName) => filteredBooks.some((b) => b.collection === colName)
+          );
+
+          return (
+            <div className="space-y-10">
+              {collectionsToShow.map((colName) => {
+                const booksInCol = filteredBooks
+                  .filter((b) => b.collection === colName)
+                  .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+                return (
+                  <div key={colName} className="space-y-6">
+                    <div className="flex items-center justify-between border-b border-emerald-500/25 pb-2.5 flex-wrap gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                        <h3 className="font-serif text-xl font-bold text-emerald-200">
+                          {colName}
+                        </h3>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                          {booksInCol.length} {booksInCol.length === 1 ? "Book" : "Books"}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+                        English translations grouped by part
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {booksInCol.map(renderBookCard)}
+                    </div>
+
+                    {/* Grouped chapter directory for each book in collection */}
+                    {booksInCol.map((book) => {
+                      const chapterGroups = book.taoismSource?.chapterGroups || [];
+                      if (chapterGroups.length === 0) return null;
+                      const groupOrder: string[] = [];
+                      const grouped = new Map<string, typeof chapterGroups>();
+                      for (const ch of chapterGroups) {
+                        const g = ch.group || book.collection || "Chapters";
+                        if (!grouped.has(g)) {
+                          grouped.set(g, []);
+                          groupOrder.push(g);
+                        }
+                        grouped.get(g)!.push(ch);
+                      }
+                      const groupLabel = book.taoismSource?.chapterGroupLabel || "Part";
+                      return (
+                        <div key={`${book.key}-chapters`} className="bg-[#12131a] border border-emerald-500/20 rounded-2xl p-4 sm:p-5 space-y-6 shadow-xl">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+                            <h4 className="font-serif text-base font-bold text-white">
+                              {book.title} — Chapters by {groupLabel}
+                            </h4>
+                            <span className="text-[11px] font-mono text-emerald-300">
+                              {chapterGroups.length} {chapterGroups.length === 1 ? "Chapter" : "Chapters"}
+                            </span>
+                          </div>
+                          {groupOrder.map((groupName) => {
+                            const items = grouped.get(groupName) || [];
+                            return (
+                              <div key={groupName} className="space-y-3">
+                                <div className="flex items-center gap-2">
+                                  <span className="w-2 h-2 rounded-full bg-emerald-400/80" />
+                                  <h5 className="font-serif text-sm font-bold text-emerald-200 tracking-wide">
+                                    {groupName}
+                                  </h5>
+                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                                    {items.length}
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                  {items.map((ch) => (
+                                    <button
+                                      key={ch.number}
+                                      type="button"
+                                      id={`taoism-ch-btn-${book.slug || book.key}-${ch.number}`}
+                                      onClick={() => handleSelectBookAction(book, String(ch.number))}
+                                      className="text-left px-3 py-2.5 rounded-xl bg-white/[0.02] hover:bg-emerald-500/15 border border-white/5 hover:border-emerald-500/40 transition-all flex items-start gap-2.5 cursor-pointer group/ch"
+                                    >
+                                      <span className="text-[10px] font-mono font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.5 rounded shrink-0 mt-0.5">
+                                        {ch.number}
+                                      </span>
+                                      <span className="text-xs font-serif text-slate-200 group-hover/ch:text-white leading-snug">
+                                        {ch.title}
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        }
+
+        if (selectedReligion === "egyptian_mythology") {
+          if (egyptianLoading && egyptianMythologyBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-amber-500/20 rounded-2xl space-y-3">
+                <Loader2 className="w-8 h-8 text-amber-400 animate-spin mx-auto" />
+                <p className="text-sm font-mono text-slate-400">Loading Egyptian Mythology collections from Firestore...</p>
+              </div>
+            );
+          }
+
+          if (filteredBooks.length === 0) {
+            return (
+              <div className="py-16 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl space-y-2">
+                <Search className="w-10 h-10 text-slate-600 mx-auto mb-2" />
+                <h3 className="font-serif text-lg text-slate-200">No Egyptian Mythology books found</h3>
+                <p className="text-sm text-slate-400 max-w-sm mx-auto">
+                  Try clearing your search or selecting another collection.
+                </p>
+              </div>
+            );
+          }
+
+          const collectionsToShow = EGYPTIAN_MYTHOLOGY_COLLECTIONS.filter(
+            (colName) => filteredBooks.some((b) => b.collection === colName)
+          );
+
+          return (
+            <div className="space-y-10">
+              {collectionsToShow.map((colName) => {
+                const booksInCol = filteredBooks
+                  .filter((b) => b.collection === colName)
+                  .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+                return (
+                  <div key={colName} className="space-y-6">
+                    <div className="flex items-center justify-between border-b border-amber-500/25 pb-2.5 flex-wrap gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                        <h3 className="font-serif text-xl font-bold text-amber-200">
+                          {colName}
+                        </h3>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25">
+                          {booksInCol.length} {booksInCol.length === 1 ? "Book" : "Books"}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+                        English translations read one chapter at a time
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {booksInCol.map(renderBookCard)}
+                    </div>
+
+                    {/* Chapter directory showing each chapter title and translator */}
+                    {booksInCol.map((book) => {
+                      const chapters = book.egyptianSource?.chapters || [];
+                      if (chapters.length === 0) return null;
+                      return (
+                        <div key={`${book.key}-chapters`} className="bg-[#12131a] border border-amber-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+                            <h4 className="font-serif text-base font-bold text-white">
+                              {book.title} — Chapters
+                            </h4>
+                            <span className="text-[11px] font-mono text-amber-300">
+                              {chapters.length} {chapters.length === 1 ? "Chapter" : "Chapters"}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            {chapters.map((ch) => (
+                              <button
+                                key={ch.number}
+                                type="button"
+                                id={`egyptian-ch-btn-${book.slug || book.key}-${ch.number}`}
+                                onClick={() => handleSelectBookAction(book, String(ch.number))}
+                                className="text-left px-3 py-2.5 rounded-xl bg-white/[0.02] hover:bg-amber-500/15 border border-white/5 hover:border-amber-500/40 transition-all flex items-start gap-2.5 cursor-pointer group/ch"
+                              >
+                                <span className="text-[10px] font-mono font-bold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded shrink-0 mt-0.5">
+                                  {ch.number}
+                                </span>
+                                <span className="min-w-0 flex-1 flex flex-col gap-0.5">
+                                  <span className="text-xs font-serif text-slate-200 group-hover/ch:text-white leading-snug">
+                                    {ch.title}
+                                  </span>
+                                  {ch.translator && (
+                                    <span className="text-[10px] font-mono text-amber-300/80 leading-tight">
+                                      {ch.translator}
+                                    </span>
+                                  )}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       );
                     })}

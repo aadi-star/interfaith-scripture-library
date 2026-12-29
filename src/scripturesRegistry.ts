@@ -58,10 +58,9 @@ export const RELIGION_LABELS: Record<string, string> = {
   greek_mythology: "Greek Mythology",
   mesopotamian_mythology: "Mesopotamian Mythology",
   norse_mythology: "Norse Mythology",
-  mythology: "Mythology & Lore",
-  history: "Historical Epics & Lore",
-  space: "Cosmic & Space Chronicles",
-  other: "Other Sacred Texts",
+  world_mythology_epics: "World Mythology & Epics",
+  taoism: "Taoism",
+  egyptian_mythology: "Egyptian Mythology",
   prayers: "Prayers & Hymns",
 };
 
@@ -126,29 +125,23 @@ export const RELIGION_COLORS: Record<string, { bg: string; text: string; border:
     border: "border-indigo-500/20",
     accent: "bg-indigo-500 text-white hover:bg-indigo-400",
   },
-  mythology: {
-    bg: "bg-violet-900/20",
-    text: "text-violet-300",
-    border: "border-violet-500/20",
-    accent: "bg-violet-500 text-black hover:bg-violet-400",
+  world_mythology_epics: {
+    bg: "bg-red-900/20",
+    text: "text-red-300",
+    border: "border-red-500/20",
+    accent: "bg-red-500 text-white hover:bg-red-400",
   },
-  history: {
-    bg: "bg-cyan-900/20",
-    text: "text-cyan-300",
-    border: "border-cyan-500/20",
-    accent: "bg-cyan-500 text-black hover:bg-cyan-400",
+  taoism: {
+    bg: "bg-emerald-900/20",
+    text: "text-emerald-300",
+    border: "border-emerald-500/20",
+    accent: "bg-emerald-500 text-black hover:bg-emerald-400",
   },
-  space: {
-    bg: "bg-fuchsia-900/20",
-    text: "text-fuchsia-300",
-    border: "border-fuchsia-500/20",
-    accent: "bg-fuchsia-500 text-black hover:bg-fuchsia-400",
-  },
-  other: {
-    bg: "bg-slate-50/70",
-    text: "text-slate-900",
-    border: "border-slate-200",
-    accent: "bg-slate-600 text-white hover:bg-slate-700",
+  egyptian_mythology: {
+    bg: "bg-amber-900/20",
+    text: "text-amber-300",
+    border: "border-amber-500/25",
+    accent: "bg-amber-500 text-black hover:bg-amber-400",
   },
   prayers: {
     bg: "bg-emerald-900/20",
@@ -1552,81 +1545,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     imageCaption: "Timeless sacred manuscripts preserving the devotional poetry of Bhai Gurdas Ji."
   },
 
-  // --- OTHER FAITHS ---
-  {
-    key: "tao_te_ching",
-    title: "Tao Te Ching (Taoism)",
-    originalTitle: "道德經",
-    religion: "other",
-    description: "The classic Chinese text composed by sage Lao Tzu. Using elegant, cryptic verses, it explains the flow of the universe (Tao/The Way), the virtue of effortless action (Wu Wei), humility, simplicity, and harmonious living with nature.",
-    divisionsName: "Verse/Chapter",
-    divisionsCount: 81,
-    featuredPortions: [
-      { name: "Chapter 1: Defining the Tao", reference: "1", topicMessage: "The Tao that can be spoken is not the eternal Tao. Discussing mystery and manifestation." },
-      { name: "Chapter 8: Like Water", reference: "8", topicMessage: "Explains how the highest goodness is like water, benefitting all things without contending." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A majestic, misty mountain forest river flowing gently around boulders, tracing the classic Taoist virtue of effortless action (Wu Wei)."
-  },
-  {
-    key: "heimskringla",
-    title: "Heimskringla",
-    originalTitle: "Heimskringla",
-    religion: "mythology",
-    description: "A magnificent collection of sagas about Norse kings, their conquests, journeys, and encounters with ancient deities, compiled by Snorri Sturluson.",
-    divisionsName: "Saga",
-    divisionsCount: 16,
-    featuredPortions: [
-      { name: "Ynglinga Saga", reference: "1", topicMessage: "The mythical origin of the Swedish royal dynasty traced directly back to the Norse gods Odin, Frey, and Njord." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A replica Viking longship carving through mist-filled fjords under cold Nordic skies."
-  },
-  {
-    key: "shahnameh",
-    title: "Shahnameh",
-    originalTitle: "شاهنامه",
-    religion: "mythology",
-    description: "The national epic of Greater Iran composed by the poet Ferdowsi. It chronicles the mythical, heroic, and historical past of ancient Persia, depicting characters like Rostam, his unparalleled strength, and the tragic conflicts of duty and family.",
-    divisionsName: "Seas / Reign",
-    divisionsCount: 50,
-    featuredPortions: [
-      { name: "The Tragedy of Rostam and Sohrab", reference: "12", topicMessage: "A heart-wrenching battle between the greatest Persian hero Rostam and his unrecognized son Sohrab." },
-      { name: "The Reign of Jamshid", reference: "4", topicMessage: "The golden age of legendary king Jamshid and the ultimate rise of human hubris." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1561361531-7e470c3d9a6c?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Equestrian warrior and kingly stone reliefs at Persepolis, evoking the Persian heroic ages of Rostam and the Shahnameh."
-  },
-  {
-    key: "the_aeneid",
-    title: "The Aeneid",
-    originalTitle: "Aeneis",
-    religion: "history",
-    description: "Virgil's legendary Latin epic tracking Aeneas, a Trojan survivor who travels to Italy to establish the legendary character and destiny of Rome. Focuses on 'pietas'—devotion to duty, country, and family.",
-    divisionsName: "Book",
-    divisionsCount: 12,
-    featuredPortions: [
-      { name: "Book 6: Descent to Underworld", reference: "6", topicMessage: "Aeneas meets his father Anchises and receives the golden vision of future Roman history and heroes." },
-      { name: "Book 4: The Tragedy of Dido", reference: "4", topicMessage: "The conflict between personal desires of love and cosmic epic duty to found Rome." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "The massive ancient columns and structural archways of the Roman Colosseum, symbolizing the founding epic of Rome by Aeneas."
-  },
-  {
-    key: "nibelungenlied",
-    title: "Nibelungenlied",
-    originalTitle: "Der Nibelunge Liet",
-    religion: "history",
-    description: "An epic poem in Middle High German. It tells the heroic story of the dragon-slayer Siegfried, his marriage to Kriemhild, royal betrayals, the power-struggles of the Burgundians, and the fierce Germanic codes of honor, loyalty, and ultimate tragedy.",
-    divisionsName: "Adventure",
-    divisionsCount: 39,
-    featuredPortions: [
-      { name: "Adventure 1: Kriemhild's Dream", reference: "1", topicMessage: "A prophetic dream of a falcon foretells Siegfried's heroic life and tragic death." },
-      { name: "Adventure 16: How Siegfried was Slain", reference: "16", topicMessage: "Siegfried gets betrayed by Hagen during a forest hunt, highlighting tragic heroic failure." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Deep mist settling over historical German pine mountains, evoking the layout of hunting betrayals and codes of honor."
-  },
   {
     key: "mahabharata",
     title: "Mahabharata (महाभारतम्)",
@@ -1641,107 +1559,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     ],
     imageUrl: "https://images.unsplash.com/photo-1601931163309-fa95b1dc06ae?auto=format&fit=crop&w=600&q=80",
     imageCaption: "A classic traditional Indian brass instrument and historic artifacts, reflecting the epic moral struggle and the age of Kauravas and Pandavas."
-  },
-  {
-    key: "zafarnama",
-    title: "Zafarnama",
-    originalTitle: "ਜ਼ਫ਼ਰਨਾਮਾ",
-    religion: "history",
-    description: "A famous letters-of-victory compilation written by the Tenth Sikh Guru, Guru Gobind Singh, in 1705 to the Mughal Emperor Aurangzeb. Written in Persian poetry, it displays the supreme, uncompromising moral character of the Sikh warriors and Guru, stating that when all peaceful means fail, taking up arms is righteous.",
-    divisionsName: "Verse Section",
-    divisionsCount: 11,
-    featuredPortions: [
-      { name: "Epistle of Sovereignty and Moral Truth", reference: "1", topicMessage: "An intense evaluation of spiritual integrity, warning the Emperor of cosmic accountability." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "An open scripture manuscript with classical writing instruments, recalling Guru Gobind Singh's Persian letter on moral truth to the Emperor."
-  },
-  {
-    key: "morte_arthur",
-    title: "Le Morte d'Arthur",
-    religion: "history",
-    description: "Sir Thomas Malory's compilation of French and English Arthurian legends, forming the definitive text on King Arthur, Merlin, Guinevere, Sir Lancelot, and the chivalric characters of the Round Table.",
-    divisionsName: "Book",
-    divisionsCount: 21,
-    featuredPortions: [
-      { name: "Book 1: King Arthur and Excalibur", reference: "1", topicMessage: "Arthur pulls the sword from the stone, demonstrating his true kingship, and receives Excalibur." },
-      { name: "Book 21: The Passing of Arthur", reference: "21", topicMessage: "The final battle, Arthur's fatal wounding, and his mystical departure to the isle of Avalon." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A pristine sword blade resting on calm, reflective river waters under a starry sky, representing Excalibur and Arthur's departure to Avalon."
-  },
-  {
-    key: "gesta_danorum",
-    title: "Gesta Danorum",
-    religion: "history",
-    description: "A monumental work of Danish history and legends compiled by Saxo Grammaticus. It traces early Danish characters, Viking exploits, mythical kings, and contains the original tale of Prince Amleth.",
-    divisionsName: "Book",
-    divisionsCount: 16,
-    featuredPortions: [
-      { name: "Book 3: The Story of Amleth", reference: "3", topicMessage: "The original historical drama of Amleth feigning madness to avenge his father's murder, inspiring Shakespeare." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1505440404026-c2bee07ff9f4?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "The brooding gray stone towers of a medieval Danish coastal fort, representing the origin of Amleth's historical tragedy."
-  },
-  {
-    key: "anabasis_alexander",
-    title: "Anabasis of Alexander",
-    originalTitle: "Ἀλεξάνδρου Ἀνάβασις",
-    religion: "history",
-    description: "The definitive historical epic of Alexander the Great written by the Greek historian Arrian in the 2nd century AD. It chronicles Alexander's legendary campaigns, military genius, and philosophical encounters across Asia Minor, Egypt, and India.",
-    divisionsName: "Book",
-    divisionsCount: 7,
-    featuredPortions: [
-      { name: "Book 1: The Battle of Granicus", reference: "1", topicMessage: "Alexander's initial major victory against the Persian forces, displaying bold personal leadership." },
-      { name: "Book 4: Encounter with Indian Sages", reference: "4", topicMessage: "Alexander's meetings with Indian gymnosophists analyzing the nature of mortality and empire." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1599733589046-9b8308b5b50d?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "An ancient classical white marble bust of Alexander the Great of Macedon, capturing his strategic genius and legendary world campaigns."
-  },
-  {
-    key: "siva_chhatrapati",
-    title: "Siva Chhatrapati (Sabhasad Bakhar)",
-    originalTitle: "सभासद बखर",
-    religion: "history",
-    description: "The foundational 17th-century contemporary chronicle of the legendary Maratha king Chhatrapati Shivaji Maharaj, authored by Krishnaji Anant Sabhasad. It documents Shivaji's indomitable spirit, strategic guerrilla warfare, religious tolerance, and establishing Swarajya.",
-    divisionsName: "Kalam (Section)",
-    divisionsCount: 20,
-    featuredPortions: [
-      { name: "The Escape from Agra", reference: "12", topicMessage: "Shivaji's brilliant and daring escape from Aurengzeb's imperial custody disguised inside sweet baskets." },
-      { name: "The Coronation at Raigad", reference: "18", topicMessage: "The formal coronation establishing sovereign self-rule and absolute religious freedom for all faiths." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "The rolling green mountains and ancient fort passes of the Western Ghats, representing Chhatrapati Shivaji Maharaj's Swarajya state."
-  },
-  {
-    key: "mewar_annals_pratap",
-    title: "Annals of Mewar (Maharana Pratap)",
-    originalTitle: "प्रताप-चरित्र",
-    religion: "history",
-    description: "Historical records and bardic chronicles of Mewar compiling the heroic resistance of Maharana Pratap against Mughal hegemony. It immortalizes his uncompromising code of independence and the loyalty of his legendary horse Chetak.",
-    divisionsName: "Chronicle / Canto",
-    divisionsCount: 15,
-    featuredPortions: [
-      { name: "The Battle of Haldighati", reference: "6", topicMessage: "Pratap's ferocious stands against the imperial army, highlighted by personal duels and Chetak's survival." },
-      { name: "The Vow in the Hills of Mewar", reference: "10", topicMessage: "Pratap's raw resilience, vowing to sleep on grass and eat wild bread until Mewar is liberated." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Sunrise over historical Rajput fortress walls and lake palaces, reflecting Maharana Pratap's unyielding vows of Mewar."
-  },
-  {
-    key: "commentarii_bello_gallico",
-    title: "Commentaries on the Gallic War",
-    originalTitle: "Commentarii de Bello Gallico",
-    religion: "history",
-    description: "Julius Caesar's firsthand military and geopolitical memoirs detailing the Roman campaigns in Gaul. It showcases his remarkable strategic leadership, speed of build, and psychological maneuvers.",
-    divisionsName: "Book",
-    divisionsCount: 8,
-    featuredPortions: [
-      { name: "Book 1: Campaign Against the Helvetii", reference: "1", topicMessage: "Caesar outlines his initial strategic moves and rapid fortifications." },
-      { name: "Book 5: Crossing the Rhine", reference: "5", topicMessage: "A daring psychological operation crossing the river boundary to project Roman engineering power." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Ancient Roman ruins and white pillars, representing Gaius Julius Caesar's campaigns and Roman administrative speed."
   },
   {
     key: "lalitavistara",
@@ -1759,21 +1576,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     imageCaption: "A serene hand-carved stone statue of Gautama Buddha meditating under the starry sky, illustrating the divine play of his enlightenment."
   },
   {
-    key: "somnium",
-    title: "Somnium / Celestial Dream",
-    originalTitle: "Somnium",
-    religion: "space",
-    description: "Written in Latin by astronomer Johannes Kepler, often hailed as the first science fiction/space history work. It presents a fantasy of space travel to the Moon, mapping Kepler's Copernicus-centered physics in a dreamy cosmic narrative.",
-    divisionsName: "Section",
-    divisionsCount: 5,
-    featuredPortions: [
-      { name: "Section 2: The Lunar Ascent", reference: "2", topicMessage: "A visionary account of the extreme physical forces, weightlessness, and transition of leaving Earth atmosphere." },
-      { name: "Section 4: The Moon and Outer Spheres", reference: "4", topicMessage: "Observing Earth's phases from the Moon's surface, demonstrating Copernican heliocentrism." },
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A striking cosmic view of blue planet Earth suspended in deep orbital space, reflecting Johannes Kepler's early lunar dream."
-  },
-  {
     key: "journey_west",
     title: "Journey to the West",
     originalTitle: "西遊記",
@@ -1787,22 +1589,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     ],
     imageUrl: "https://images.unsplash.com/photo-1508672019048-805c876b67e2?auto=format&fit=crop&w=600&q=80",
     imageCaption: "Misty, green-enveloped sacred Asian peaks of Mount Huaguo, tracing the pilgrimage of Sun Wukong (The Monkey King) protecting the holy monk."
-  },
-  {
-    key: "saga_ragnar_lothbrok",
-    title: "Saga of Ragnar Lothbrok",
-    originalTitle: "Ragnars saga loðbrókar",
-    religion: "mythology",
-    description: "The 13th-century Icelandic masterpiece documenting the heroic life, daring sea raids, and ultimate demise of the legendary Norse King and Viking warrior, Ragnar Lothbrok. It chronicles the Norse warrior codes, his battles in Britain and France, and his sons' legendary conquests.",
-    divisionsName: "Section",
-    divisionsCount: 20,
-    featuredPortions: [
-      { name: "Section 3: Slaying the Serpent of Götaland", reference: "3", topicMessage: "Ragnar creates his legendary protective shaggy garments to slay the giant venomous serpent, winning his bride." },
-      { name: "Section 15: The Pit of Vipers", reference: "15", topicMessage: "Ragnar's defiant final stands, singing his death-lay in King Ælla's venomous snake pit, laughing as he welcomes Valhalla." },
-      { name: "Section 18: Revenge of the Great Heathen Army", reference: "18", topicMessage: "The legendary alliance of Norse warriors marching to avenge their father's death, carving out legendary history." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1506458959157-965f8c07b9bb?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A majestic Viking dragon-ship navigating cold Northern fjords under a blazing gold sunrise, representing Norse exploration and ultimate fate."
   },
   {
     key: "hindu_prayers",
@@ -1945,66 +1731,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     imageCaption: "Pristine white marble temple lines reflecting soft sunlight, symbolizing complete non-violence, purity of soul, and universal friendship."
   },
   {
-    key: "kojiki",
-    title: "Kojiki (Records of Ancient Matters)",
-    originalTitle: "古事記",
-    religion: "mythology",
-    description: "The primary foundational sacred chronicle of Shintoism in Japan, compiled by O no Yasumaro. It preserves oral creation legends, the chronicles of the Kami (spirits), and myths detailing the beautiful balance of the natural and invisible worlds.",
-    divisionsName: "Volume (Section)",
-    divisionsCount: 3,
-    featuredPortions: [
-      { name: "Volume 1: Kamitsumaki (Age of the Kami)", reference: "1", topicMessage: "The creation of the cosmos, the birth of the deities Izanagi and Izanami, and the solar light of Amaterasu." },
-      { name: "Volume 2: Nakatsumaki (Middle Chronicles)", reference: "2", topicMessage: "Legends of Emperor Jimmu's epic eastern expedition, divine crows, and legendary heroes." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Sacred Torii gate standing majestically in quiet morning waters under a soft pink sky, symbolizing Shinto harmony with all spirits of nature."
-  },
-  {
-    key: "analects",
-    title: "The Analects of Confucius",
-    originalTitle: "論語",
-    religion: "other",
-    description: "An exceptional collection of sayings and ideas attributed to the classical philosopher Confucius and his contemporaries. Shaping East Asian civilization, it outlines the core virtues of benevolence (Ren), filial piety (Xiao), ritual propriety (Li), and the concept of the noble, self-cultivating person (Junzi).",
-    divisionsName: "Book (Chapter)",
-    divisionsCount: 20,
-    featuredPortions: [
-      { name: "Book 1: Xue Er (On Learning and Virtue)", reference: "1", topicMessage: "Foundational teachings on sincerity, family harmony, self-cultivation, and the joy of continuous study." },
-      { name: "Book 2: Wei Zheng (On Governance)", reference: "2", topicMessage: "Governing through moral excellence and alignment with the North Star, and the stages of spiritual maturation." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A timeless ink painting scroll and scholarly calligraphy tools, representing Confucian self-cultivation, study, and social harmony."
-  },
-  {
-    key: "avesta_gathas",
-    title: "The Gathas of Zoroaster",
-    originalTitle: "Gāthās (Avesta)",
-    religion: "other",
-    description: "The ancient sacred hymns composed by the prophet Zoroaster, representing the core of Zoroastrian scripture. Written in an archaic dialect, they explore the dualistic struggle between cosmic truth (Asha) and deception (Druj), praising Ahura Mazda as the Mindful Lord of Light and goodness.",
-    divisionsName: "Yasna Chapter",
-    divisionsCount: 17,
-    featuredPortions: [
-      { name: "Yasna 28: Prayer for Spiritual Strength", reference: "28", topicMessage: "Zoroaster's initial prayer begging Ahura Mazda for peace, wisdom, and moral clear mindedness to aid creation." },
-      { name: "Yasna 30: The Principle of Free Choice", reference: "30", topicMessage: "Declaration of the dual cosmic paths of light and shadow, urging every soul to consciously choose truth." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A roaring fire glowing against twilight shadows, representing the sacred elements of truth (Asha) and Ahura Mazda."
-  },
-  {
-    key: "hidden_words",
-    title: "The Hidden Words of Bahá'u'lláh",
-    originalTitle: "الكلمات المكنونة",
-    religion: "other",
-    description: "A collection of exquisite spiritual aphorisms revealed by Bahá'u'lláh in Baghdad around 1857. It summarizes the core mystical truth of all historical revelations, calling humanity to discover the light of divine love within their own hearts.",
-    divisionsName: "Section",
-    divisionsCount: 2,
-    featuredPortions: [
-      { name: "Section 1: From the Arabic", reference: "1", topicMessage: "Profound poetic quotes addressing the human soul, urging moral purity, inner richness, and mutual unity." },
-      { name: "Section 2: From the Persian", reference: "2", topicMessage: "Mystical lessons on detachments, the briefness of worldly affairs, and soaring in the heavens of truth." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "Peaceful soft sunset highlighting standard historic text manuscripts, representing divine light and love."
-  },
-  {
     key: "lotus_sutra",
     title: "The Lotus Sutra",
     originalTitle: "妙法蓮華經",
@@ -2018,21 +1744,6 @@ export const SCRIPTURE_BOOKS: ScriptureBook[] = [
     ],
     imageUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80",
     imageCaption: "A blooming white lotus resting gently on clear water under dawn mist, representing spotless enlightenment in the world."
-  },
-  {
-    key: "masnavi_rumi",
-    title: "The Masnavi of Jalaluddin Rumi",
-    originalTitle: "مثنوي معنوي",
-    religion: "other",
-    description: "The monumental masterpiece of Persian Sufi poetry composed by Jalāl al-Dīn Muḥammad Rūmī. Often described as the Persian Quran, it comprises allegorical stories, mystical wisdom, and ecstatic poetry exploring the soul's yearning to return to its Divine Beloved.",
-    divisionsName: "Book",
-    divisionsCount: 6,
-    featuredPortions: [
-      { name: "Book 1: Song of the Reed", reference: "1", topicMessage: "The bittersweet complaint of the hollow reed cut from its home, symbolizing the soul seeking reunion." },
-      { name: "Book 3: Intellectual and Heart Love", reference: "3", topicMessage: "Stories showcasing how human intellectual tools must dissolve into pure heart love to know God." }
-    ],
-    imageUrl: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=600&q=80",
-    imageCaption: "A beautiful spinning watercolor mandala, representing the starry rotations of Mevlevi Sema and infinite divine ecstasy."
   }
 ];
 
