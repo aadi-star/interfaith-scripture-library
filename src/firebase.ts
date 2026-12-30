@@ -3151,7 +3151,7 @@ export interface GreekMythologyBookMeta {
   chapterOriginalTitles: string[];
 }
 
-const GREEK_MYTH_BOOKS_CACHE_KEY = "greek_mythology_books_cache_v5";
+const GREEK_MYTH_BOOKS_CACHE_KEY = "greek_mythology_books_cache_v6";
 let greekMythBooksMemoryCache: GreekMythologyBookMeta[] | null = null;
 const greekMythChapterCache = new Map<string, any>();
 let greekMythLastError: string | null = null;
@@ -3170,6 +3170,11 @@ export async function fetchGreekMythologyBooks(): Promise<GreekMythologyBookMeta
   }
   if (typeof window !== "undefined" && window.sessionStorage) {
     try {
+      window.sessionStorage.removeItem("greek_mythology_books_cache_v1");
+      window.sessionStorage.removeItem("greek_mythology_books_cache_v2");
+      window.sessionStorage.removeItem("greek_mythology_books_cache_v3");
+      window.sessionStorage.removeItem("greek_mythology_books_cache_v4");
+      window.sessionStorage.removeItem("greek_mythology_books_cache_v5");
       const cached = window.sessionStorage.getItem(GREEK_MYTH_BOOKS_CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached);
@@ -5060,6 +5065,8 @@ export interface ZoroastrianBookMeta {
   translator: string;
   source: string;
   license: string;
+  introduction?: string;
+  introduction_by?: string;
   chapterCount: number;
   chapterTitles: string[];
   chapterGroupLabel?: "Part" | "Volume" | "Group";
@@ -5067,7 +5074,7 @@ export interface ZoroastrianBookMeta {
   chapters: ZoroastrianChapterMeta[];
 }
 
-const ZOROASTRIAN_BOOKS_CACHE_KEY = "zoroastrian_books_cache_v2";
+const ZOROASTRIAN_BOOKS_CACHE_KEY = "zoroastrian_books_cache_v4";
 let zoroastrianBooksMemoryCache: ZoroastrianBookMeta[] | null = null;
 const zoroastrianChapterMetaCache = new Map<
   string,
@@ -5082,6 +5089,9 @@ export function getZoroastrianLastError(): string | null {
 function readZoroastrianBooksFromSession(): ZoroastrianBookMeta[] | null {
   if (typeof window === "undefined") return null;
   try {
+    window.sessionStorage.removeItem("zoroastrian_books_cache_v1");
+    window.sessionStorage.removeItem("zoroastrian_books_cache_v2");
+    window.sessionStorage.removeItem("zoroastrian_books_cache_v3");
     const raw = window.sessionStorage.getItem(ZOROASTRIAN_BOOKS_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
@@ -5205,6 +5215,8 @@ export async function fetchZoroastrianismBooks(): Promise<ZoroastrianBookMeta[]>
           translator: typeof data.translator === "string" ? data.translator : "",
           source: typeof data.source === "string" ? data.source : "",
           license: typeof data.license === "string" ? data.license : "",
+          introduction: typeof data.introduction === "string" && data.introduction.trim() ? data.introduction : undefined,
+          introduction_by: typeof data.introduction_by === "string" && data.introduction_by.trim() ? data.introduction_by.trim() : undefined,
           chapterCount: meta.chapterCount,
           chapterTitles: meta.chapterTitles,
           chapterGroupLabel: meta.chapterGroupLabel,
@@ -5349,6 +5361,8 @@ export async function fetchZoroastrianismChapter(
     const translator = typeof bookData.translator === "string" ? bookData.translator.trim() : "";
     const source = typeof bookData.source === "string" ? bookData.source : "";
     const license = typeof bookData.license === "string" ? bookData.license : "";
+    const introduction = typeof bookData.introduction === "string" && bookData.introduction.trim() ? bookData.introduction : undefined;
+    const introductionBy = typeof bookData.introduction_by === "string" && bookData.introduction_by.trim() ? bookData.introduction_by.trim() : undefined;
 
     return {
       docId: exactDocId,
@@ -5379,6 +5393,8 @@ export async function fetchZoroastrianismChapter(
       source,
       license,
       translationLicense: license,
+      intro: introduction,
+      introBy: introductionBy,
       zoroastrianText: true,
       hasTranslation: true
     };

@@ -156,6 +156,8 @@ export interface ScriptureBook {
     license?: string;
     slug?: string;
     number?: number;
+    introduction?: string;
+    introduction_by?: string;
     chapterGroupLabel?: "Part" | "Group" | "Volume";
     chapterGroups?: { number: number; title: string; group: string }[];
     chapters?: { number: number; title: string; group?: string }[];
@@ -312,6 +314,7 @@ export interface ScriptureReading {
   chapterOriginalTitle?: string;
   coverage?: string;
   intro?: string;
+  introBy?: string;
   intro_footnotes?: (string | { n?: string | number; page?: string | number; text: string })[];
   epilogue?: string;
   title_page?: string;

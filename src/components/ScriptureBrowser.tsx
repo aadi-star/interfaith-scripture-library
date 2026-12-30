@@ -1092,6 +1092,8 @@ export default function ScriptureBrowser({
             license: b.license,
             slug: b.slug,
             number: b.number,
+            introduction: b.introduction,
+            introduction_by: b.introduction_by,
             chapterGroupLabel: b.chapterGroupLabel,
             chapterGroups: b.chapterGroups,
             chapters: b.chapters
@@ -3996,7 +3998,7 @@ export default function ScriptureBrowser({
                   .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
                 const subtitle =
                   colName === "Hymns"
-                    ? "Homeric Hymns in Ancient Greek & English with hymn titles"
+                    ? "Homeric, Orphic & Callimachus hymns with hymn titles & English translations"
                     : colName === "Mythological Handbook"
                     ? "Systematic handbook of Greek myths with chapter titles and section references"
                     : colName === "Epics"
@@ -4616,6 +4618,40 @@ export default function ScriptureBrowser({
 
                     {/* Chapter directory for each book in collection */}
                     {booksInCol.map((book) => {
+                      const rawIntro = book.zoroastrianSource?.introduction?.trim() || "";
+                      const introBy = book.zoroastrianSource?.introduction_by?.trim() || "";
+                      const introParagraphs = rawIntro ? rawIntro.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) : [];
+                      const introSection = introParagraphs.length > 0 ? (
+                        <details className="rounded-xl border border-orange-500/25 bg-orange-500/[0.03] overflow-hidden group/zintro">
+                          <summary className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer select-none hover:bg-orange-500/[0.06] transition-colors list-none [&::-webkit-details-marker]:hidden">
+                            <span className="flex items-center gap-2 min-w-0">
+                              <BookOpen className="w-4 h-4 text-orange-400 shrink-0" />
+                              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-orange-200">
+                                Introduction
+                              </span>
+                              {introBy && (
+                                <span className="text-[11px] font-serif italic text-slate-400 truncate">
+                                  by {introBy}
+                                </span>
+                              )}
+                            </span>
+                            <ChevronDown className="w-4 h-4 text-orange-300 shrink-0 transition-transform group-open/zintro:rotate-180" />
+                          </summary>
+                          <div className="px-4 py-4 border-t border-orange-500/15 bg-black/20 space-y-3 text-sm text-slate-200 font-serif leading-relaxed">
+                            {introParagraphs.map((para, idx) => (
+                              <p key={idx} className="whitespace-pre-line">
+                                {para}
+                              </p>
+                            ))}
+                            {introBy && (
+                              <p className="pt-2 border-t border-white/5 text-xs font-mono text-orange-300/90">
+                                — Introduction by {introBy}
+                              </p>
+                            )}
+                          </div>
+                        </details>
+                      ) : null;
+
                       const chapterGroups = book.zoroastrianSource?.chapterGroups || [];
                       if (chapterGroups.length > 0) {
                         const groupOrder: string[] = [];
@@ -4639,6 +4675,7 @@ export default function ScriptureBrowser({
                                 {chapterGroups.length} {chapterGroups.length === 1 ? "Chapter" : "Chapters"}
                               </span>
                             </div>
+                            {introSection}
                             {groupOrder.map((groupName) => {
                               const items = grouped.get(groupName) || [];
                               return (
@@ -4689,6 +4726,7 @@ export default function ScriptureBrowser({
                               {chapters.length} {chapters.length === 1 ? "Chapter" : "Chapters"}
                             </span>
                           </div>
+                          {introSection}
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                             {chapters.map((ch) => (
                               <button

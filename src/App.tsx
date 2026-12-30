@@ -4990,6 +4990,76 @@ export default function App() {
       if (keysToRemove.length > 0) {
         console.log(`[Cache Purge] Removed ${keysToRemove.length} legacy/non-Firestore scripture cache entries.`);
       }
+
+      // Clear stale cached Yasna chapters/verses and metadata so the re-uploaded 55-chapter Yasna reloads from Firestore
+      sessionStorage.removeItem("zoroastrian_books_cache_v1");
+      sessionStorage.removeItem("zoroastrian_books_cache_v2");
+      sessionStorage.removeItem("zoroastrian_books_cache_v3");
+      const yasnaPurgeFlag = "yasna_cache_purged_v55";
+      if (localStorage.getItem(yasnaPurgeFlag) !== "1") {
+        const yasnaKeysToRemove: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key) continue;
+          const lower = key.toLowerCase();
+          if (
+            lower.includes("yasna") &&
+            (lower.startsWith("scripture_fs_cache:") ||
+              lower.startsWith("scripture_fs_cached_divisions:") ||
+              lower.startsWith("scripture_cache:") ||
+              lower.startsWith("scripture_cached_divisions:"))
+          ) {
+            yasnaKeysToRemove.push(key);
+          }
+        }
+        yasnaKeysToRemove.forEach(k => localStorage.removeItem(k));
+        localStorage.setItem(yasnaPurgeFlag, "1");
+        if (yasnaKeysToRemove.length > 0) {
+          console.log(`[Cache Purge] Cleared ${yasnaKeysToRemove.length} cached Yasna entries for fresh Firestore reload.`);
+        }
+      }
+      const gathasIntroPurgeFlag = "gathas_intro_cache_purged_v1";
+      if (localStorage.getItem(gathasIntroPurgeFlag) !== "1") {
+        const gathasKeysToRemove: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key) continue;
+          const lower = key.toLowerCase();
+          if (
+            lower.includes("zoroastrian_gatha") &&
+            (lower.startsWith("scripture_fs_cache:") ||
+              lower.startsWith("scripture_fs_cached_divisions:"))
+          ) {
+            gathasKeysToRemove.push(key);
+          }
+        }
+        gathasKeysToRemove.forEach(k => localStorage.removeItem(k));
+        localStorage.setItem(gathasIntroPurgeFlag, "1");
+      }
+      // Refresh cached Greek Mythology book list (adds Hymns of Callimachus under Hymns)
+      sessionStorage.removeItem("greek_mythology_books_cache_v1");
+      sessionStorage.removeItem("greek_mythology_books_cache_v2");
+      sessionStorage.removeItem("greek_mythology_books_cache_v3");
+      sessionStorage.removeItem("greek_mythology_books_cache_v4");
+      sessionStorage.removeItem("greek_mythology_books_cache_v5");
+      const callimachusPurgeFlag = "callimachus_cache_purged_v1";
+      if (localStorage.getItem(callimachusPurgeFlag) !== "1") {
+        const calKeysToRemove: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key) continue;
+          const lower = key.toLowerCase();
+          if (
+            lower.includes("callimachus") &&
+            (lower.startsWith("scripture_fs_cache:") ||
+              lower.startsWith("scripture_fs_cached_divisions:"))
+          ) {
+            calKeysToRemove.push(key);
+          }
+        }
+        calKeysToRemove.forEach(k => localStorage.removeItem(k));
+        localStorage.setItem(callimachusPurgeFlag, "1");
+      }
     } catch (e) {
       console.warn("Cache purge check failed:", e);
     }
@@ -10539,9 +10609,12 @@ export default function App() {
           ((book as any).taoismSource?.chapterGroupLabel && !loadedData.chapterGroupLabel)
         );
         const hasStaleEgyptianCache = Boolean((book as any).egyptianSource) && !loadedData.egyptianText;
+        const isYasnaBook = book.key === "zoroastrian_yasna" || (book as any).docId === "Yasna";
         const hasStaleZoroastrianCache = Boolean((book as any).zoroastrianSource) && (
           !loadedData.zoroastrianText ||
-          ((book as any).zoroastrianSource?.chapterGroupLabel && !loadedData.chapterGroupLabel)
+          ((book as any).zoroastrianSource?.chapterGroupLabel && !loadedData.chapterGroupLabel) ||
+          ((book as any).zoroastrianSource?.introduction && !loadedData.intro) ||
+          (isYasnaBook && Number(loadedData.chapterCount) !== 55)
         );
         if (!hasStaleSanskritCache && !hasStaleSikhCache && !hasStaleGreekCache && !hasStaleNorseCache && !hasStaleWorldMythCache && !hasStaleTaoismCache && !hasStaleEgyptianCache && !hasStaleZoroastrianCache) {
           console.log(`[Offline Cache] Hit: Loaded verified Firestore cache for ${cacheKey}`);
@@ -10713,6 +10786,8 @@ export default function App() {
           taoismText: dbData.taoismText || Boolean((book as any).taoismSource),
           egyptianText: dbData.egyptianText || Boolean((book as any).egyptianSource),
           zoroastrianText: dbData.zoroastrianText || Boolean((book as any).zoroastrianSource),
+          intro: dbData.intro || (book as any).zoroastrianSource?.introduction,
+          introBy: dbData.introBy || (book as any).zoroastrianSource?.introduction_by,
           chapterGroup: dbData.chapterGroup,
           chapterGroupLabel: dbData.chapterGroupLabel || (book as any).norseSource?.chapterGroupLabel || (book as any).worldMythSource?.chapterGroupLabel || (book as any).taoismSource?.chapterGroupLabel || (book as any).zoroastrianSource?.chapterGroupLabel,
           chapterGroups: dbData.chapterGroups || (book as any).norseSource?.chapterGroups || (book as any).worldMythSource?.chapterGroups || (book as any).taoismSource?.chapterGroups || (book as any).zoroastrianSource?.chapterGroups,
@@ -15714,6 +15789,44 @@ export default function App() {
                           </summary>
                           <div className="px-4 py-3.5 border-t border-white/5 text-slate-200 font-serif leading-relaxed whitespace-pre-line text-sm">
                             {readingData.intro}
+                          </div>
+                        </details>
+                      </div>
+                    )}
+
+                    {/* Zoroastrianism Collapsible Book Introduction (before Chapter 1) */}
+                    {readingData?.zoroastrianText && readingData.intro && Number(readingData.chapterNumber ?? readingData.divisionNumber) === 1 && !isZenReader && (
+                      <div className="my-3">
+                        <details className="rounded-2xl border border-orange-500/25 bg-orange-500/[0.03] text-xs overflow-hidden group/zintro">
+                          <summary className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer select-none hover:bg-orange-500/[0.06] transition-colors list-none [&::-webkit-details-marker]:hidden">
+                            <span className="flex items-center gap-2 min-w-0">
+                              <BookOpen className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-orange-200">
+                                Introduction
+                              </span>
+                              {readingData.introBy && (
+                                <span className="text-[11px] font-serif italic text-slate-400 truncate">
+                                  by {readingData.introBy}
+                                </span>
+                              )}
+                            </span>
+                            <ChevronDown className="w-3.5 h-3.5 transition-transform group-open/zintro:rotate-180 text-orange-300 shrink-0" />
+                          </summary>
+                          <div className="px-4 py-3.5 border-t border-orange-500/15 bg-black/20 text-slate-200 font-serif leading-relaxed text-sm space-y-3">
+                            {readingData.intro
+                              .split(/\n\s*\n/)
+                              .map((p: string) => p.trim())
+                              .filter(Boolean)
+                              .map((para: string, idx: number) => (
+                                <p key={idx} className="whitespace-pre-line">
+                                  {para}
+                                </p>
+                              ))}
+                            {readingData.introBy && (
+                              <p className="pt-2 border-t border-white/5 text-xs font-mono text-orange-300/90">
+                                — Introduction by {readingData.introBy}
+                              </p>
+                            )}
                           </div>
                         </details>
                       </div>
