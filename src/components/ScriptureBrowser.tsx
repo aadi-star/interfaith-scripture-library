@@ -739,7 +739,7 @@ export default function ScriptureBrowser({
   }, []);
 
   // Dynamic Mesopotamian Mythology books from Firestore
-  // Path: Holy Scripture Books / Mesopotamian Mythology / {"Creation" | "Heroes" | "Underworld"} / {docId}
+  // Path: Holy Scripture Books / Mesopotamian Mythology / {"Creation" | "Heroes" | "Underworld" | "Prayers and Incantations"} / {docId}
   const [mesopotamianMythologyBooks, setMesopotamianMythologyBooks] = useState<ScriptureBook[]>([]);
   const [mesopotamianMythLoading, setMesopotamianMythLoading] = useState<boolean>(false);
   const [mesopotamianMythCollectionFilter, setMesopotamianMythCollectionFilter] = useState<string>("all");
@@ -753,8 +753,9 @@ export default function ScriptureBrowser({
         if (!isMounted || !raw) return;
         const mapped: ScriptureBook[] = raw.map((b: MesopotamianMythologyBookMeta) => {
           const isUnderworld = b.collection === "Underworld";
-          const unitSingular = isUnderworld ? "chapter" : "tablet";
-          const unitPlural = isUnderworld ? "chapters" : "tablets";
+          const isPrayers = b.collection === "Prayers and Incantations";
+          const unitSingular = isPrayers ? "prayer" : isUnderworld ? "chapter" : "tablet";
+          const unitPlural = isPrayers ? "prayers" : isUnderworld ? "chapters" : "tablets";
           return {
             key: `mesopotamian_myth_${b.slug || b.docId}`,
             docId: b.docId,
@@ -769,7 +770,7 @@ export default function ScriptureBrowser({
             group: b.collection,
             order: Number(b.number) || 999,
             description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? unitSingular : unitPlural} in English translation.`,
-            divisionsName: isUnderworld ? "Chapter" : "Tablet",
+            divisionsName: isPrayers ? "Prayer" : isUnderworld ? "Chapter" : "Tablet",
             divisionsCount: b.chapterCount,
             chapterCount: b.chapterCount,
             divisionLabels: b.chapterTitles,
@@ -777,16 +778,17 @@ export default function ScriptureBrowser({
             credit: b.source,
             license: b.license,
             sourceVersion: b.source,
-          mesopotamianSource: {
-            collection: b.collection,
-            docId: b.docId,
-            chapterCount: b.chapterCount,
-            translator: b.translator,
-            source: b.source,
-            license: b.license,
-            slug: b.slug,
-            number: b.number
-          },
+            mesopotamianSource: {
+              collection: b.collection,
+              docId: b.docId,
+              chapterCount: b.chapterCount,
+              translator: b.translator,
+              source: b.source,
+              license: b.license,
+              slug: b.slug,
+              number: b.number,
+              coverage: b.coverage
+            },
             featuredPortions: []
           };
         });
@@ -3162,7 +3164,7 @@ export default function ScriptureBrowser({
                       )}
                     </div>
                   )}
-                  {book.religion === "mesopotamian_mythology" && (book.translator || book.credit || book.license) && (
+                  {book.religion === "mesopotamian_mythology" && (book.translator || book.credit || book.license || book.mesopotamianSource?.coverage) && (
                     <div className="pt-2 border-t border-white/5 space-y-1 text-[11px] font-mono text-slate-300">
                       {book.translator && (
                         <div>
@@ -3180,6 +3182,12 @@ export default function ScriptureBrowser({
                         <div>
                           <span className="text-slate-500 uppercase text-[9px] mr-1.5">License:</span>
                           <span className="text-teal-300">{book.license}</span>
+                        </div>
+                      )}
+                      {book.mesopotamianSource?.coverage && (
+                        <div className="pt-1 text-amber-200/90">
+                          <span className="text-slate-500 uppercase text-[9px] mr-1.5">Coverage:</span>
+                          <span>{book.mesopotamianSource.coverage}</span>
                         </div>
                       )}
                     </div>
@@ -4067,6 +4075,8 @@ export default function ScriptureBrowser({
                     ? "Babylonian creation myth in English translation across seven tablets"
                     : colName === "Underworld"
                     ? "Mesopotamian underworld poem in English translation"
+                    : colName === "Prayers and Incantations"
+                    ? "Ancient Babylonian prayers in English translation with line references"
                     : "Ancient Mesopotamian heroic epic in English translation with column and line references";
                 return (
                   <div key={colName} className="space-y-4">

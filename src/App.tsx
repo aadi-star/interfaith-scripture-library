@@ -10791,7 +10791,7 @@ export default function App() {
           chapterGroup: dbData.chapterGroup,
           chapterGroupLabel: dbData.chapterGroupLabel || (book as any).norseSource?.chapterGroupLabel || (book as any).worldMythSource?.chapterGroupLabel || (book as any).taoismSource?.chapterGroupLabel || (book as any).zoroastrianSource?.chapterGroupLabel,
           chapterGroups: dbData.chapterGroups || (book as any).norseSource?.chapterGroups || (book as any).worldMythSource?.chapterGroups || (book as any).taoismSource?.chapterGroups || (book as any).zoroastrianSource?.chapterGroups,
-          coverage: dbData.coverage || (book as any).norseSource?.coverage,
+          coverage: dbData.coverage || (book as any).norseSource?.coverage || (book as any).mesopotamianSource?.coverage,
           chapterOriginalTitle: dbData.chapterOriginalTitle,
           hasTranslation: dbData.hasTranslation,
           translationAuthor: dbData.translationAuthor || dbData.translator,
@@ -15279,6 +15279,12 @@ export default function App() {
                                 <div>
                                   <span className="text-slate-500 uppercase text-[9px] block">Entries:</span>
                                   <span className="text-slate-200">{readingData.totalVerses}</span>
+                                </div>
+                              )}
+                              {(readingData.coverage || selectedBook?.mesopotamianSource?.coverage) && (
+                                <div className="sm:col-span-2 lg:col-span-3 pt-1.5 border-t border-white/5">
+                                  <span className="text-slate-500 uppercase text-[9px] block">Coverage:</span>
+                                  <span className="text-amber-200/95">{readingData.coverage || selectedBook?.mesopotamianSource?.coverage}</span>
                                 </div>
                               )}
                               {readingData.editor_note && (

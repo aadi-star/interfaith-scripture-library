@@ -3448,14 +3448,14 @@ export async function fetchGreekMythologyChapter(
 // =============================================================================
 // MESOPOTAMIAN MYTHOLOGY DYNAMIC FIRESTORE LOADER
 // Path: Holy Scripture Books / Mesopotamian Mythology / {collection} / {docId} / chapters / chapter_{n} / verses / {v}
-// Collections: "Creation", "Heroes", "Underworld"
+// Collections: "Creation", "Heroes", "Underworld", "Prayers and Incantations"
 // - Loads strictly one chapter's verses at a time (never a whole book)
 // - English-only translations; hides empty original `text`
 // - Passes `line`, `column`, and chapter `editor_note` only when non-empty
-// - Preserves book `translator`, `source`, and `license` verbatim from Firestore
+// - Preserves book `translator`, `source`, `license`, and `coverage` verbatim from Firestore
 // =============================================================================
 
-export const MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS = ["Creation", "Heroes", "Underworld"] as const;
+export const MESOPOTAMIAN_MYTHOLOGY_COLLECTIONS = ["Creation", "Heroes", "Underworld", "Prayers and Incantations"] as const;
 
 export interface MesopotamianMythologyBookMeta {
   id: string;
@@ -3468,6 +3468,7 @@ export interface MesopotamianMythologyBookMeta {
   translator: string;
   source: string;
   license: string;
+  coverage?: string;
   chapterCount: number;
   chapterTitles: string[];
 }
@@ -3550,7 +3551,7 @@ export async function fetchMesopotamianMythologyBooks(): Promise<MesopotamianMyt
           })
           .sort((a, b) => a.num - b.num);
 
-        const unitFallback = colName === "Underworld" ? "Chapter" : "Tablet";
+        const unitFallback = colName === "Prayers and Incantations" ? "Prayer" : colName === "Underworld" ? "Chapter" : "Tablet";
         const chapterTitles = sortedChapters.map((c) => c.title || `${unitFallback} ${c.num}`);
 
         books.push({
@@ -3564,6 +3565,7 @@ export async function fetchMesopotamianMythologyBooks(): Promise<MesopotamianMyt
           translator: typeof data.translator === "string" ? data.translator : "",
           source: typeof data.source === "string" ? data.source : "",
           license: typeof data.license === "string" ? data.license : "",
+          coverage: typeof data.coverage === "string" && data.coverage.trim() ? data.coverage.trim() : undefined,
           chapterCount: sortedChapters.length || 1,
           chapterTitles
         });
@@ -3629,7 +3631,7 @@ export async function fetchMesopotamianMythologyChapter(
       })
       .sort((a, b) => a.num - b.num);
     const chapterCount = sortedChapters.length || 1;
-    const unitFallback = exactCol === "Underworld" ? "Chapter" : "Tablet";
+    const unitFallback = exactCol === "Prayers and Incantations" ? "Prayer" : exactCol === "Underworld" ? "Chapter" : "Tablet";
     const chapterTitles = sortedChapters.map((c) => c.title || `${unitFallback} ${c.num}`);
 
     const chDocRef = doc(
@@ -3702,6 +3704,7 @@ export async function fetchMesopotamianMythologyChapter(
     const translator = typeof bookData.translator === "string" ? bookData.translator : "";
     const source = typeof bookData.source === "string" ? bookData.source : "";
     const license = typeof bookData.license === "string" ? bookData.license : "";
+    const coverage = typeof bookData.coverage === "string" && bookData.coverage.trim() ? bookData.coverage.trim() : undefined;
 
     return {
       docId: exactDocId,
@@ -3715,13 +3718,15 @@ export async function fetchMesopotamianMythologyChapter(
       chapterTitle: formattedChTitle,
       chapterTitles: chapterTitles.length > 0 ? chapterTitles : undefined,
       editor_note: rawEditorNote || undefined,
+      coverage,
       totalVerses: formattedVerses.length,
       verses: formattedVerses,
       introSummary: `${title} — ${formattedChTitle} (${formattedVerses.length} ${formattedVerses.length === 1 ? "line" : "lines"}).`,
       commentary: [
         translator ? `Translator: ${translator}` : "",
         source ? `Source: ${source}` : "",
-        license ? `License: ${license}` : ""
+        license ? `License: ${license}` : "",
+        coverage ? `Coverage: ${coverage}` : ""
       ].filter(Boolean).join(" • "),
       interfaithParallels: [],
       language: "English",

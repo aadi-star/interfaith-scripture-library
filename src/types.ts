@@ -98,6 +98,7 @@ export interface ScriptureBook {
     license?: string;
     slug?: string;
     number?: number;
+    coverage?: string;
   };
   norseSource?: {
     collection: string;
