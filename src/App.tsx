@@ -5060,6 +5060,8 @@ export default function App() {
         calKeysToRemove.forEach(k => localStorage.removeItem(k));
         localStorage.setItem(callimachusPurgeFlag, "1");
       }
+      // Refresh cached Egyptian Mythology book list (adds Legends and Sacred Texts)
+      sessionStorage.removeItem("egyptian_myth_books_cache_v1");
     } catch (e) {
       console.warn("Cache purge check failed:", e);
     }
@@ -15426,7 +15428,9 @@ export default function App() {
                           ) : readingData?.egyptianText ? (
                             <>
                               <div>
-                                <span className="text-slate-500 uppercase text-[9px] block">Chapter Translator:</span>
+                                <span className="text-slate-500 uppercase text-[9px] block">
+                                  {readingData.group === "Funerary Texts" ? "Chapter Translator:" : "Translator:"}
+                                </span>
                                 <span className="text-amber-200 font-medium">
                                   {readingData.translator || readingData.translationAuthor || selectedBook?.translator || "N/A"}
                                 </span>
@@ -15873,7 +15877,7 @@ export default function App() {
                           const matchedPartMeta = showPartHeader
                             ? (readingData.parts as any[]).find((p: any) => Number(p?.part) === Number(v.part))
                             : null;
-                          const showSectionHeader = !readingData?.greekText && !readingData?.norseText && !readingData?.worldMythText && !readingData?.taoismText && v.section && (i === 0 || filtered[i - 1]?.section !== v.section) && (!showPartHeader || (matchedPartMeta?.title && matchedPartMeta.title !== v.section));
+                          const showSectionHeader = !readingData?.greekText && !readingData?.mesopotamianText && !readingData?.norseText && !readingData?.worldMythText && !readingData?.taoismText && v.section && (i === 0 || filtered[i - 1]?.section !== v.section) && (!showPartHeader || (matchedPartMeta?.title && matchedPartMeta.title !== v.section));
                           
                           // Determine persistent highlight background/border styles
                           const hColor = verseHighlights[verseKey];
@@ -16512,12 +16516,18 @@ export default function App() {
                                   {(() => {
                                     const colLabel = v.column !== undefined && v.column !== null ? String(v.column).trim() : "";
                                     const lineLabel = v.line !== undefined && v.line !== null ? String(v.line).trim() : "";
+                                    const sectionLabel = typeof v.section === "string" ? v.section.trim() : "";
                                     const hasOriginal = Boolean((v.text ?? v.originalText ?? "").trim());
                                     return (
                                       <>
                                         <div className="text-[10px] font-mono uppercase tracking-widest text-teal-400/85 pb-1 border-b border-white/[0.04] flex flex-wrap items-center justify-between gap-2">
                                           <span>English Translation</span>
-                                          <span className="flex items-center gap-2 text-[9px] font-mono">
+                                          <span className="flex flex-wrap items-center gap-2 text-[9px] font-mono">
+                                            {sectionLabel && (
+                                              <span className="px-1.5 py-0.5 rounded bg-teal-500/10 border border-teal-500/25 text-teal-200 font-semibold normal-case tracking-normal">
+                                                § {sectionLabel}
+                                              </span>
+                                            )}
                                             {colLabel && (
                                               <span className="px-1.5 py-0.5 rounded bg-teal-500/10 border border-teal-500/25 text-teal-300 font-semibold normal-case tracking-normal">
                                                 Col. {colLabel}

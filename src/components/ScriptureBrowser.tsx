@@ -753,9 +753,10 @@ export default function ScriptureBrowser({
         if (!isMounted || !raw) return;
         const mapped: ScriptureBook[] = raw.map((b: MesopotamianMythologyBookMeta) => {
           const isUnderworld = b.collection === "Underworld";
-          const isPrayers = b.collection === "Prayers and Incantations";
-          const unitSingular = isPrayers ? "prayer" : isUnderworld ? "chapter" : "tablet";
-          const unitPlural = isPrayers ? "prayers" : isUnderworld ? "chapters" : "tablets";
+          const isPrayersBook = b.slug === "lifting-of-the-hand";
+          const isPrayersCol = b.collection === "Prayers and Incantations";
+          const unitSingular = isPrayersBook ? "prayer" : (isUnderworld || isPrayersCol) ? "chapter" : "tablet";
+          const unitPlural = isPrayersBook ? "prayers" : (isUnderworld || isPrayersCol) ? "chapters" : "tablets";
           return {
             key: `mesopotamian_myth_${b.slug || b.docId}`,
             docId: b.docId,
@@ -770,7 +771,7 @@ export default function ScriptureBrowser({
             group: b.collection,
             order: Number(b.number) || 999,
             description: `${b.collection} — ${b.chapterCount} ${b.chapterCount === 1 ? unitSingular : unitPlural} in English translation.`,
-            divisionsName: isPrayers ? "Prayer" : isUnderworld ? "Chapter" : "Tablet",
+            divisionsName: isPrayersBook ? "Prayer" : (isUnderworld || isPrayersCol) ? "Chapter" : "Tablet",
             divisionsCount: b.chapterCount,
             chapterCount: b.chapterCount,
             divisionLabels: b.chapterTitles,
@@ -4076,7 +4077,7 @@ export default function ScriptureBrowser({
                     : colName === "Underworld"
                     ? "Mesopotamian underworld poem in English translation"
                     : colName === "Prayers and Incantations"
-                    ? "Ancient Babylonian prayers in English translation with line references"
+                    ? "Ancient Babylonian prayers and incantations in English translation with line, column, and section references"
                     : "Ancient Mesopotamian heroic epic in English translation with column and line references";
                 return (
                   <div key={colName} className="space-y-4">

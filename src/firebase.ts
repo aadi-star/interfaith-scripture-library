@@ -3451,7 +3451,7 @@ export async function fetchGreekMythologyChapter(
 // Collections: "Creation", "Heroes", "Underworld", "Prayers and Incantations"
 // - Loads strictly one chapter's verses at a time (never a whole book)
 // - English-only translations; hides empty original `text`
-// - Passes `line`, `column`, and chapter `editor_note` only when non-empty
+// - Passes `line`, `column`, `section`, and chapter `editor_note` only when non-empty
 // - Preserves book `translator`, `source`, `license`, and `coverage` verbatim from Firestore
 // =============================================================================
 
@@ -3679,12 +3679,14 @@ export async function fetchMesopotamianMythologyChapter(
         const parsedNum = Number(vData.verse_number ?? vData.number ?? vd.id.replace(/\D/g, ""));
         const rawLine = vData.line !== undefined && vData.line !== null ? String(vData.line).trim() : "";
         const rawColumn = vData.column !== undefined && vData.column !== null ? String(vData.column).trim() : "";
+        const rawSection = typeof vData.section === "string" ? vData.section.trim() : String(vData.section ?? "").trim();
         const rawText = typeof vData.text === "string" ? vData.text : String(vData.text ?? "");
         const rawTranslation = typeof vData.translation === "string" ? vData.translation : String(vData.translation ?? "");
         return {
           number: Number.isFinite(parsedNum) ? parsedNum : 0,
           line: rawLine || undefined,
           column: rawColumn || undefined,
+          section: rawSection || undefined,
           text: rawText.trim() ? rawText : "",
           translation: rawTranslation
         };
@@ -3695,6 +3697,7 @@ export async function fetchMesopotamianMythologyChapter(
       number: v.number,
       line: v.line,
       column: v.column,
+      section: v.section,
       originalText: v.text,
       text: v.text,
       translation: v.translation
@@ -4745,7 +4748,7 @@ export async function fetchTaoismChapter(
   }
 }
 
-export const EGYPTIAN_MYTHOLOGY_COLLECTIONS = ["Funerary Texts"] as const;
+export const EGYPTIAN_MYTHOLOGY_COLLECTIONS = ["Funerary Texts", "Legends and Sacred Texts"] as const;
 
 export interface EgyptianChapterMeta {
   number: number;
@@ -4770,7 +4773,7 @@ export interface EgyptianMythologyBookMeta {
   chapters: EgyptianChapterMeta[];
 }
 
-const EGYPTIAN_BOOKS_CACHE_KEY = "egyptian_myth_books_cache_v1";
+const EGYPTIAN_BOOKS_CACHE_KEY = "egyptian_myth_books_cache_v2";
 let egyptianBooksMemoryCache: EgyptianMythologyBookMeta[] | null = null;
 const egyptianChapterMetaCache = new Map<
   string,
@@ -4785,6 +4788,7 @@ export function getEgyptianLastError(): string | null {
 function readEgyptianBooksFromSession(): EgyptianMythologyBookMeta[] | null {
   if (typeof window === "undefined") return null;
   try {
+    window.sessionStorage.removeItem("egyptian_myth_books_cache_v1");
     const raw = window.sessionStorage.getItem(EGYPTIAN_BOOKS_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
