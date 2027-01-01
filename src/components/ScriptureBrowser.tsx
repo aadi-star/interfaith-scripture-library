@@ -62,6 +62,15 @@ function getJainLicenseBadge(book: ScriptureBook): { label: string; className: s
   };
 }
 
+const HIDDEN_STATIC_PRAYER_KEYS = new Set([
+  "islam_prayers",
+  "christian_prayers",
+  "jewish_prayers",
+  "buddhist_prayers",
+  "sikh_prayers",
+  "jain_prayers"
+]);
+
 const JEWISH_PRAYER_GROUPS = [
   "Siddur Ashkenaz",
   "Haggadah",
@@ -616,6 +625,7 @@ export default function ScriptureBrowser({
   const [sikhBookMetaMap, setSikhBookMetaMap] = useState<Record<string, SikhScriptureMeta>>({});
   const [sikhNitnemPrayers, setSikhNitnemPrayers] = useState<ScriptureBook[]>([]);
   const [collapsedNitnemTimes, setCollapsedNitnemTimes] = useState<Record<string, boolean>>({});
+  const [prayerReligionFilter, setPrayerReligionFilter] = useState<string>("all");
 
   useEffect(() => {
     let isMounted = true;
@@ -1441,6 +1451,11 @@ export default function ScriptureBrowser({
   );
 
   const filteredBooks = allCombinedBooks.filter((b) => {
+    // Hide broken static prayer cards without deleting their data from SCRIPTURE_BOOKS / REVERT_DEMO_READINGS
+    if (HIDDEN_STATIC_PRAYER_KEYS.has(b.key)) {
+      return false;
+    }
+
     // Religion filter
     if (selectedReligion !== "all" && b.religion !== selectedReligion) {
       return false;
@@ -2027,11 +2042,14 @@ export default function ScriptureBrowser({
                     if (isPrayers) {
                       let targetBook: ScriptureBook | undefined;
                       if (mc.key.includes("judaism") || mc.id === "Jewish Liturgy") {
-                        targetBook = JUDAISM_PRAYER_BOOKS.find(b => b.docId === "Siddur Ashkenaz - Weekday") ||
+                        targetBook = jewishPrayerBooks.find(b => b.docId === "Siddur Ashkenaz - Weekday") ||
+                                     jewishPrayerBooks[0] ||
+                                     JUDAISM_PRAYER_BOOKS.find(b => b.docId === "Siddur Ashkenaz - Weekday") ||
                                      JUDAISM_PRAYER_BOOKS[0] ||
                                      SCRIPTURE_BOOKS.find(b => b.religion === "prayers" && (b as any).faith === "Judaism");
                       } else {
-                        targetBook = SCRIPTURE_BOOKS.find(b => b.religion === "prayers" && (b.key === "gayatri_mantra" || b.key === mc.key));
+                        targetBook = SCRIPTURE_BOOKS.find(b => b.key === "hindu_prayers") ||
+                                     SCRIPTURE_BOOKS.find(b => b.religion === "prayers" && !HIDDEN_STATIC_PRAYER_KEYS.has(b.key));
                       }
                       if (targetBook) {
                         handleSelectBookAction(targetBook, "1");
@@ -2955,6 +2973,70 @@ export default function ScriptureBrowser({
         </div>
       )}
 
+      {/* Prayers & Hymns Toolbar: Filter by Religion */}
+      {selectedReligion === "prayers" && (() => {
+        const hinduCount = SCRIPTURE_BOOKS.filter(b => b.key === "hindu_prayers").length;
+        const jewishCount = (jewishPrayerBooks.length > 0 ? jewishPrayerBooks : JUDAISM_PRAYER_BOOKS).length;
+        const sikhCount = sikhNitnemPrayers.length;
+        const zoroastrianCount = zoroastrianBooks.filter(
+          b => b.collection === "Gathas" || b.collection === "Yashts and Prayers"
+        ).length;
+        const greekCount = greekMythologyBooks.filter(b => b.collection === "Hymns").length;
+        const mesopotamianCount = mesopotamianMythologyBooks.filter(
+          b => b.slug === "lifting-of-the-hand" || (b.collection === "Prayers and Incantations" && b.title.toLowerCase().includes("lifting of the hand"))
+        ).length;
+        const totalCount = hinduCount + jewishCount + sikhCount + zoroastrianCount + greekCount + mesopotamianCount;
+        const tabs = [
+          { id: "all", label: "All Religions", count: totalCount },
+          { id: "hinduism", label: "Hinduism", count: hinduCount },
+          { id: "judaism", label: "Judaism", count: jewishCount },
+          { id: "sikhism", label: "Sikhism", count: sikhCount },
+          { id: "zoroastrianism", label: "Zoroastrianism", count: zoroastrianCount },
+          { id: "greek_mythology", label: "Greek Mythology", count: greekCount },
+          { id: "mesopotamian_mythology", label: "Mesopotamian Mythology", count: mesopotamianCount }
+        ];
+        return (
+          <div className="bg-[#12131a] border border-amber-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                <h4 className="text-xs font-mono uppercase tracking-widest text-amber-300 font-bold">
+                  Prayers &amp; Hymns by Religion
+                </h4>
+              </div>
+              <span className="text-[11px] font-mono text-slate-400">
+                Linked directly to existing Firestore canons
+              </span>
+            </div>
+            <div className="space-y-2">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
+                Filter by Tradition:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {tabs.map((tab) => {
+                  const isActive = prayerReligionFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      id={`prayers-religion-${tab.id}`}
+                      onClick={() => setPrayerReligionFilter(tab.id)}
+                      className={`px-3 py-1.5 text-xs rounded-lg border transition-all cursor-pointer font-medium ${
+                        isActive
+                          ? "bg-amber-500/20 border-amber-500/60 text-amber-300 font-bold shadow-sm"
+                          : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10"
+                      }`}
+                    >
+                      {tab.label} ({tab.count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Books Display Grid or Empty State */}
       {(() => {
         const renderBookCard = (book: ScriptureBook) => {
@@ -3455,40 +3537,42 @@ export default function ScriptureBrowser({
         };
 
         if (selectedReligion === "prayers") {
-          const filterJewishPrayer = (b: ScriptureBook) => {
-            if (!searchQuery.trim()) return true;
-            const q = searchQuery.toLowerCase().trim();
+          const q = searchQuery.toLowerCase().trim();
+          const matchesQuery = (fields: (string | undefined)[], extraKeywords = "") => {
+            if (!q) return true;
             return (
-              b.title.toLowerCase().includes(q) ||
-              (b.originalTitle && b.originalTitle.toLowerCase().includes(q)) ||
-              b.description.toLowerCase().includes(q) ||
-              (b.group && b.group.toLowerCase().includes(q)) ||
-              (b.faith && b.faith.toLowerCase().includes(q)) ||
-              "jewish liturgy hebrew prayers".includes(q)
+              fields.some((f) => f && f.toLowerCase().includes(q)) ||
+              (extraKeywords ? extraKeywords.toLowerCase().includes(q) : false)
             );
           };
 
-          const filterNitnemPrayer = (b: ScriptureBook) => {
-            if (!searchQuery.trim()) return true;
-            const q = searchQuery.trim().toLowerCase();
-            return (
-              b.title.toLowerCase().includes(q) ||
-              (b.docId && b.docId.toLowerCase().includes(q)) ||
-              (b.group && b.group.toLowerCase().includes(q)) ||
-              (b.description && b.description.toLowerCase().includes(q)) ||
-              "nitnem sikh gurbani prayers".includes(q)
-            );
-          };
+          const showSection = (id: string) =>
+            Boolean(q) || prayerReligionFilter === "all" || prayerReligionFilter === id;
 
-          const staticPrayerBooks = filteredBooks.filter(b => b.faith !== "Judaism");
-          const matchingJewishPrayers = (
-            jewishPrayerBooks.length > 0
-              ? jewishPrayerBooks
-              : JUDAISM_PRAYER_BOOKS
-          ).filter(filterJewishPrayer);
-          const matchingNitnemPrayers = sikhNitnemPrayers
-            .filter(filterNitnemPrayer)
-            .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+          const hinduPrayerBooks = showSection("hinduism")
+            ? filteredBooks.filter((b) => b.key === "hindu_prayers")
+            : [];
+
+          const matchingJewishPrayers = showSection("judaism")
+            ? (jewishPrayerBooks.length > 0 ? jewishPrayerBooks : JUDAISM_PRAYER_BOOKS).filter((b) =>
+                matchesQuery(
+                  [b.title, b.originalTitle, b.description, b.group, b.faith],
+                  "jewish liturgy hebrew prayers judaism siddur"
+                )
+              )
+            : [];
+
+          const matchingNitnemPrayers = showSection("sikhism")
+            ? sikhNitnemPrayers
+                .filter((b) =>
+                  matchesQuery(
+                    [b.title, b.docId, b.group, b.description],
+                    "nitnem sikh sikhism gurbani prayers daily"
+                  )
+                )
+                .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+            : [];
+
           // Group Nitnem prayers by `time`, preserving order of earliest `order` in each group
           const nitnemGroups: { time: string; minOrder: number; prayers: ScriptureBook[] }[] = [];
           for (const prayer of matchingNitnemPrayers) {
@@ -3502,9 +3586,66 @@ export default function ScriptureBrowser({
           }
           nitnemGroups.sort((a, b) => a.minOrder - b.minOrder);
 
-          const totalMatches = staticPrayerBooks.length + matchingJewishPrayers.length + matchingNitnemPrayers.length;
+          const matchingZoroastrianPrayers = showSection("zoroastrianism")
+            ? zoroastrianBooks
+                .filter(
+                  (b) =>
+                    (b.collection === "Gathas" || b.collection === "Yashts and Prayers") &&
+                    matchesQuery(
+                      [b.title, b.docId, b.collection, b.description, b.translator],
+                      "zoroastrian zoroastrianism gathas yashts prayers avesta"
+                    )
+                )
+                .sort((a, b) => {
+                  const colRank = (c?: string) => (c === "Gathas" ? 0 : 1);
+                  const diff = colRank(a.collection) - colRank(b.collection);
+                  if (diff !== 0) return diff;
+                  return (Number(a.order) || 999) - (Number(b.order) || 999);
+                })
+            : [];
 
-          if (totalMatches === 0) {
+          const matchingGreekHymns = showSection("greek_mythology")
+            ? greekMythologyBooks
+                .filter(
+                  (b) =>
+                    b.collection === "Hymns" &&
+                    matchesQuery(
+                      [b.title, b.docId, b.slug, b.collection, b.description, b.translator],
+                      "greek mythology hymns homeric orphic callimachus"
+                    )
+                )
+                .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
+            : [];
+
+          const matchingMesopotamianPrayers = showSection("mesopotamian_mythology")
+            ? mesopotamianMythologyBooks
+                .filter(
+                  (b) =>
+                    (b.slug === "lifting-of-the-hand" ||
+                      (b.collection === "Prayers and Incantations" &&
+                        b.title.toLowerCase().includes("lifting of the hand"))) &&
+                    matchesQuery(
+                      [b.title, b.docId, b.slug, b.collection, b.description, b.translator],
+                      "mesopotamian mythology babylonian prayers lifting of the hand incantations"
+                    )
+                )
+                .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
+            : [];
+
+          const isAnyLinkedLoading =
+            (showSection("zoroastrianism") && zoroastrianLoading && zoroastrianBooks.length === 0) ||
+            (showSection("greek_mythology") && greekMythLoading && greekMythologyBooks.length === 0) ||
+            (showSection("mesopotamian_mythology") && mesopotamianMythLoading && mesopotamianMythologyBooks.length === 0);
+
+          const totalMatches =
+            hinduPrayerBooks.length +
+            matchingJewishPrayers.length +
+            matchingNitnemPrayers.length +
+            matchingZoroastrianPrayers.length +
+            matchingGreekHymns.length +
+            matchingMesopotamianPrayers.length;
+
+          if (totalMatches === 0 && !isAnyLinkedLoading) {
             return (
               <div className="py-16 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl">
                 <Search className="w-10 h-10 text-slate-600 mx-auto mb-3 animate-pulse" />
@@ -3515,7 +3656,7 @@ export default function ScriptureBrowser({
                 <button
                   onClick={() => {
                     setSearchQuery("");
-                    setSelectedReligion("all");
+                    setPrayerReligionFilter("all");
                   }}
                   className="mt-4 px-4 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-xs font-semibold text-slate-300 transition-all cursor-pointer"
                 >
@@ -3527,24 +3668,40 @@ export default function ScriptureBrowser({
 
           return (
             <div className="space-y-12">
-              {/* 1. Show the 7 existing static prayer cards first, unchanged */}
-              {staticPrayerBooks.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {staticPrayerBooks.map(renderBookCard)}
+              {/* 1. Hinduism — 16 Hindu Mantras, Slokas & Aartis */}
+              {hinduPrayerBooks.length > 0 && (
+                <div className="space-y-5">
+                  <div className="flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                      <h3 className="text-2xl font-serif font-bold text-white tracking-tight flex items-center gap-2.5">
+                        <ReligiousIcon bookKey="hindu_prayers" religion="hinduism" className="w-6 h-6 text-amber-500" />
+                        <span>Hinduism</span>
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-1 font-serif">
+                        16 Vedic mantras, Upanishadic peace chants, devotional stotrams, and traditional temple aartis.
+                      </p>
+                    </div>
+                    <span className="text-xs font-mono bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2.5 py-1 rounded-full font-bold">
+                      16 Prayers
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {hinduPrayerBooks.map(renderBookCard)}
+                  </div>
                 </div>
               )}
 
-              {/* 2. Below them add a section headed "Jewish liturgy (Hebrew)" */}
+              {/* 2. Judaism — Jewish liturgy (Hebrew) */}
               {matchingJewishPrayers.length > 0 && (
                 <div className="pt-8 border-t border-white/10 space-y-6">
                   <div className="flex items-center justify-between flex-wrap gap-3">
                     <div>
                       <h3 className="text-2xl font-serif font-bold text-white tracking-tight flex items-center gap-2.5">
                         <ReligiousIcon bookKey="jewish_prayers" religion="judaism" className="w-6 h-6 text-amber-500" />
-                        <span>Jewish liturgy (Hebrew)</span>
+                        <span>Judaism — Jewish Liturgy (Hebrew)</span>
                       </h3>
                       <p className="text-xs text-slate-400 mt-1 font-serif">
-                        Sacred Hebrew liturgical prayers, Siddur services, festival Machzor rites, and Piyutim.
+                        Sacred Hebrew liturgical prayers, Siddur services, festival Machzor rites, and Piyutim from Firestore.
                       </p>
                     </div>
                     <span className="text-xs font-mono bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2.5 py-1 rounded-full font-bold">
@@ -3613,14 +3770,14 @@ export default function ScriptureBrowser({
                 </div>
               )}
 
-              {/* 3. Nitnem (Sikh Daily Prayers) from Holy Scripture Books/Sikhism/Nitnem */}
+              {/* 3. Sikhism — Nitnem (Sikh Daily Prayers) */}
               {matchingNitnemPrayers.length > 0 && (
                 <div className="pt-8 border-t border-white/10 space-y-6">
                   <div className="flex items-center justify-between flex-wrap gap-3">
                     <div>
                       <h3 className="text-2xl font-serif font-bold text-white tracking-tight flex items-center gap-2.5">
                         <ReligiousIcon bookKey="sikh_prayers" religion="sikhism" className="w-6 h-6 text-amber-500" />
-                        <span>Nitnem (Sikh Daily Prayers)</span>
+                        <span>Sikhism — Nitnem (Daily Prayers)</span>
                       </h3>
                       <p className="text-xs text-slate-400 mt-1 font-serif">
                         Daily Sikh devotional compositions ordered by recitation sequence and grouped by time of day.
@@ -3706,6 +3863,96 @@ export default function ScriptureBrowser({
                       );
                     })}
                   </div>
+                </div>
+              )}
+
+              {/* 4. Zoroastrianism — The Gathas & Yashts and Prayers */}
+              {showSection("zoroastrianism") && (matchingZoroastrianPrayers.length > 0 || (zoroastrianLoading && zoroastrianBooks.length === 0)) && (
+                <div className="pt-8 border-t border-white/10 space-y-6">
+                  <div className="flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                      <h3 className="text-2xl font-serif font-bold text-white tracking-tight flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-orange-400" />
+                        <span>Zoroastrianism — Gathas &amp; Yashts</span>
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-1 font-serif">
+                        Sacred hymns of Zarathushtra (Gathas) and Avestan hymns and prayers (Yashts and Prayers) linked directly from the Zoroastrianism canon.
+                      </p>
+                    </div>
+                    <span className="text-xs font-mono bg-orange-500/10 text-orange-300 border border-orange-500/20 px-2.5 py-1 rounded-full font-bold">
+                      {matchingZoroastrianPrayers.length} {matchingZoroastrianPrayers.length === 1 ? "Book" : "Books"}
+                    </span>
+                  </div>
+                  {zoroastrianLoading && zoroastrianBooks.length === 0 ? (
+                    <div className="py-8 text-center text-xs font-mono text-slate-400 flex items-center justify-center gap-2">
+                      <Loader2 className="w-4 h-4 text-orange-400 animate-spin" />
+                      <span>Loading Gathas and Yashts from Firestore...</span>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {matchingZoroastrianPrayers.map(renderBookCard)}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 5. Greek Mythology — Homeric, Orphic & Callimachus Hymns */}
+              {showSection("greek_mythology") && (matchingGreekHymns.length > 0 || (greekMythLoading && greekMythologyBooks.length === 0)) && (
+                <div className="pt-8 border-t border-white/10 space-y-6">
+                  <div className="flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                      <h3 className="text-2xl font-serif font-bold text-white tracking-tight flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+                        <span>Greek Mythology — Sacred Hymns</span>
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-1 font-serif">
+                        The Homeric Hymns, Orphic Hymns, and Hymns of Callimachus linked directly from the Greek Mythology canon.
+                      </p>
+                    </div>
+                    <span className="text-xs font-mono bg-sky-500/10 text-sky-300 border border-sky-500/20 px-2.5 py-1 rounded-full font-bold">
+                      {matchingGreekHymns.length} {matchingGreekHymns.length === 1 ? "Book" : "Books"}
+                    </span>
+                  </div>
+                  {greekMythLoading && greekMythologyBooks.length === 0 ? (
+                    <div className="py-8 text-center text-xs font-mono text-slate-400 flex items-center justify-center gap-2">
+                      <Loader2 className="w-4 h-4 text-sky-400 animate-spin" />
+                      <span>Loading Greek hymns from Firestore...</span>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {matchingGreekHymns.map(renderBookCard)}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 6. Mesopotamian Mythology — Prayers of the Lifting of the Hand */}
+              {showSection("mesopotamian_mythology") && (matchingMesopotamianPrayers.length > 0 || (mesopotamianMythLoading && mesopotamianMythologyBooks.length === 0)) && (
+                <div className="pt-8 border-t border-white/10 space-y-6">
+                  <div className="flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                      <h3 className="text-2xl font-serif font-bold text-white tracking-tight flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-teal-400" />
+                        <span>Mesopotamian Mythology — Prayers</span>
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-1 font-serif">
+                        Prayers of the Lifting of the Hand linked directly from the Mesopotamian Mythology canon.
+                      </p>
+                    </div>
+                    <span className="text-xs font-mono bg-teal-500/10 text-teal-300 border border-teal-500/20 px-2.5 py-1 rounded-full font-bold">
+                      {matchingMesopotamianPrayers.length} {matchingMesopotamianPrayers.length === 1 ? "Book" : "Books"}
+                    </span>
+                  </div>
+                  {mesopotamianMythLoading && mesopotamianMythologyBooks.length === 0 ? (
+                    <div className="py-8 text-center text-xs font-mono text-slate-400 flex items-center justify-center gap-2">
+                      <Loader2 className="w-4 h-4 text-teal-400 animate-spin" />
+                      <span>Loading Prayers of the Lifting of the Hand from Firestore...</span>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {matchingMesopotamianPrayers.map(renderBookCard)}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

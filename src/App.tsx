@@ -5062,6 +5062,33 @@ export default function App() {
       }
       // Refresh cached Egyptian Mythology book list (adds Legends and Sacred Texts)
       sessionStorage.removeItem("egyptian_myth_books_cache_v1");
+      // Refresh cached Mesopotamian Mythology book list and chapters (adds Devils and Evil Spirits Vol. II)
+      const mesSessionToRemove: string[] = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const key = sessionStorage.key(i);
+        if (key && key.startsWith("mesopotamian_mythology_books_cache")) {
+          mesSessionToRemove.push(key);
+        }
+      }
+      mesSessionToRemove.forEach(k => sessionStorage.removeItem(k));
+      const mesPurgeFlag = "devils_evil_spirits_v2_cache_purged";
+      if (localStorage.getItem(mesPurgeFlag) !== "1") {
+        const mesKeysToRemove: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (
+            key &&
+            (key.startsWith("scripture_cache:mesopotamian_myth_") ||
+              key.startsWith("scripture_cached_divisions:mesopotamian_myth_") ||
+              key.startsWith("scripture_fs_cache:mesopotamian_myth_") ||
+              key.startsWith("scripture_fs_cached_divisions:mesopotamian_myth_"))
+          ) {
+            mesKeysToRemove.push(key);
+          }
+        }
+        mesKeysToRemove.forEach(k => localStorage.removeItem(k));
+        localStorage.setItem(mesPurgeFlag, "1");
+      }
     } catch (e) {
       console.warn("Cache purge check failed:", e);
     }
@@ -7454,33 +7481,58 @@ export default function App() {
       }
     }
     
+    const hiddenStaticPrayerKeys = new Set([
+      "islam_prayers",
+      "christian_prayers",
+      "jewish_prayers",
+      "buddhist_prayers",
+      "sikh_prayers",
+      "jain_prayers"
+    ]);
+    const isAnthologyLink = lyricsParam === "true" || params.has("hymn");
+    const hymnToChapterMap: Record<string, number> = {
+      gayatri_mantra: 1,
+      hanuman_chalisa: 2,
+      bajrang_baan: 3,
+      shiv_tandav: 4,
+      ganesh_aarti: 5,
+      goddess_aartis: 6,
+      lord_vishnu_aarti: 7,
+      maha_mrityunjaya: 8,
+      ganesha_mantra: 9,
+      shiv_panchakshara: 10,
+      lakshmi_ashtakam: 11,
+      sankat_nashan_ganesh_stotra: 12,
+      kanakadhara_stotram: 13,
+      aditya_hrudaya_stotra: 14,
+      madhurashtakam: 15,
+      kunj_bihari_aarti: 16,
+    };
+
     if (bookParam) {
-      const matchedBook = SCRIPTURE_BOOKS.find(b => b.key === bookParam);
+      const targetKey = hiddenStaticPrayerKeys.has(bookParam) ? "hindu_prayers" : bookParam;
+      const matchedBook = SCRIPTURE_BOOKS.find(b => b.key === targetKey);
       if (matchedBook) {
         const parsedChapter = chapterParam ? parseInt(chapterParam, 10) : 1;
-        const validChapter = isNaN(parsedChapter) ? 1 : parsedChapter;
+        const sharedHymnKey = params.get("hymn");
+        const validChapter =
+          hiddenStaticPrayerKeys.has(bookParam)
+            ? (sharedHymnKey && hymnToChapterMap[sharedHymnKey]) || 1
+            : isNaN(parsedChapter) ? 1 : parsedChapter;
         
         setSelectedBook(matchedBook);
         setSelectedDivision(validChapter);
         setActiveTab("reader");
         triggerRead(matchedBook, validChapter);
         
-        if (bookParam === "hindu_prayers" && (lyricsParam === "true" || params.has("hymn"))) {
+        if (hiddenStaticPrayerKeys.has(bookParam) || (targetKey === "hindu_prayers" && isAnthologyLink)) {
           setShowFullLyricsAnthology(true);
         }
       }
-    } else if (lyricsParam === "true" || params.has("hymn")) {
+    } else if (isAnthologyLink) {
       const matchedBook = SCRIPTURE_BOOKS.find(b => b.key === "hindu_prayers");
       if (matchedBook) {
         const sharedHymnKey = params.get("hymn");
-        const hymnToChapterMap: Record<string, number> = {
-          hanuman_chalisa: 2,
-          bajrang_baan: 3,
-          shiv_tandav: 4,
-          ganesh_aarti: 5,
-          goddess_aartis: 6,
-          lord_vishnu_aarti: 7,
-        };
         const targetChapter = (sharedHymnKey && hymnToChapterMap[sharedHymnKey]) ? hymnToChapterMap[sharedHymnKey] : 2;
         
         setSelectedBook(matchedBook);

@@ -3476,7 +3476,9 @@ export interface MesopotamianMythologyBookMeta {
 const MESOPOTAMIAN_MYTH_LEGACY_CACHE_PREFIX = "mesopotamian_mythology_books_cache";
 const MESOPOTAMIAN_SCRIPTURE_CACHE_PREFIXES = [
   "scripture_cache:mesopotamian_myth_",
-  "scripture_cached_divisions:mesopotamian_myth_"
+  "scripture_cached_divisions:mesopotamian_myth_",
+  "scripture_fs_cache:mesopotamian_myth_",
+  "scripture_fs_cached_divisions:mesopotamian_myth_"
 ];
 let mesopotamianMythLastError: string | null = null;
 
@@ -8535,17 +8537,17 @@ async function _fetchMasterCanonsAndRouteUncached(): Promise<CanonsControllerRes
 
   if (!allCanonsMap.has("Interfaith Prayers") && !allCanonsMap.has("prayers_interfaith")) {
     processDoc("Interfaith Prayers", {
-      title: "Interfaith Prayers, Slokas & Hymns",
-      book_title: "Interfaith Prayers, Slokas & Hymns",
+      title: "Hindu Mantras, Slokas & Aartis (16 Prayers)",
+      book_title: "Hindu Mantras, Slokas & Aartis",
       religion: "prayers",
       hierarchy_type: "chapters",
       key: "prayers_interfaith",
-      description: "Traditional prayers, sacred mantras, chants, and devotional hymns across the world's religions.",
-      language: "Multilingual",
-      chapterCount: 7,
+      description: "16 verified Vedic mantras, Upanishadic peace chants, devotional stotrams, and temple aartis, alongside the Devotional Lyrics Anthology.",
+      language: "Sanskrit / Hindi / English",
+      chapterCount: 16,
       branches: [
-        "Gayatri Mantra", "Maha Mrityunjaya Mantra", "Surah Al-Fatiha", "The Lord's Prayer",
-        "Metta Sutta (Loving Kindness)", "Mool Mantar", "Navkar Mantra"
+        "Shanti Mantras & Gayatri", "Sri Hanuman Chalisa", "Sri Bajrang Baan", "Shiv Tandav Stotram",
+        "Sri Ganesha Aarti", "Maha Mrityunjaya Shiva Mantra", "Aditya Hrudaya Stotram", "Madhurashtakam"
       ]
     }, "Holy Scripture Books/Prayers", "Prayers");
   }

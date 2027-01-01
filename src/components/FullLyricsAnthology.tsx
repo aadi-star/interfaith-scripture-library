@@ -164,22 +164,26 @@ export function FullLyricsAnthology({
   validateAudioSource
 }: FullLyricsProps) {
   const [selectedHymnKey, setSelectedHymnKey] = useState<string>(() => {
+    const mapBookToHymn = (key?: string | null): string | null => {
+      if (!key) return null;
+      if (key === "islam_prayers") return "ayat_al_kursi";
+      if (key === "christian_prayers") return "amazing_grace";
+      if (key === "jewish_prayers" || key.startsWith("prayers_judaism")) return "shema_yisrael";
+      if (key === "buddhist_prayers") return "tashi_gyatpa";
+      if (key === "jain_prayers") return "navkar_mantra";
+      if (key === "sikh_prayers" || key.startsWith("sikh_nitnem_")) return "japji_sahib";
+      return null;
+    };
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const sharedHymnKey = params.get("hymn");
       if (sharedHymnKey && ANTHOLOGY_DATA[sharedHymnKey]) {
         return sharedHymnKey;
       }
+      const urlBookMapped = mapBookToHymn(params.get("book"));
+      if (urlBookMapped) return urlBookMapped;
     }
-    if (activeBookKey) {
-      if (activeBookKey === "islam_prayers") return "ayat_al_kursi";
-      if (activeBookKey === "christian_prayers") return "amazing_grace";
-      if (activeBookKey === "jewish_prayers") return "shema_yisrael";
-      if (activeBookKey === "buddhist_prayers") return "tashi_gyatpa";
-      if (activeBookKey === "jain_prayers") return "navkar_mantra";
-      if (activeBookKey === "sikh_prayers") return "japji_sahib";
-    }
-    return "hanuman_chalisa";
+    return mapBookToHymn(activeBookKey) || "hanuman_chalisa";
   });
 
   const isJewishPrayer = [
@@ -259,15 +263,22 @@ export function FullLyricsAnthology({
     });
   };
   const [activeCategoryTab, setActiveCategoryTab] = useState<"all" | "mantras" | "aartis" | "slokas" | "islamic" | "christian" | "judaism" | "buddhism" | "jainism" | "sikhism">(() => {
-    if (activeBookKey) {
-      if (activeBookKey === "islam_prayers") return "islamic";
-      if (activeBookKey === "christian_prayers") return "christian";
-      if (activeBookKey === "jewish_prayers") return "judaism";
-      if (activeBookKey === "buddhist_prayers") return "buddhism";
-      if (activeBookKey === "jain_prayers") return "jainism";
-      if (activeBookKey === "sikh_prayers") return "sikhism";
+    const mapBookToTab = (key?: string | null): "islamic" | "christian" | "judaism" | "buddhism" | "jainism" | "sikhism" | null => {
+      if (!key) return null;
+      if (key === "islam_prayers") return "islamic";
+      if (key === "christian_prayers") return "christian";
+      if (key === "jewish_prayers" || key.startsWith("prayers_judaism")) return "judaism";
+      if (key === "buddhist_prayers") return "buddhism";
+      if (key === "jain_prayers") return "jainism";
+      if (key === "sikh_prayers" || key.startsWith("sikh_nitnem_")) return "sikhism";
+      return null;
+    };
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const urlTab = mapBookToTab(params.get("book"));
+      if (urlTab) return urlTab;
     }
-    return "all";
+    return mapBookToTab(activeBookKey) || "all";
   });
 
   const getFilteredChants = (): DevotionalHymn[] => {
@@ -1761,23 +1772,27 @@ export function FullLyricsAnthology({
 
   const handleShareAudio = () => {
     const hymnToChapterMap: Record<string, number> = {
+      gayatri_mantra: 1,
       hanuman_chalisa: 2,
       bajrang_baan: 3,
       shiv_tandav: 4,
       ganesh_aarti: 5,
       goddess_aartis: 6,
       lord_vishnu_aarti: 7,
-      gayatri_mantra: 1,
       maha_mrityunjaya: 8,
-      buddhist_compassion_mantra: 8,
-      peace_prayer_st_francis: 8,
-      ganesha_mantra: 5,
-      shiv_panchakshara: 4,
-      lakshmi_ashtakam: 6,
-      kunj_bihari_aarti: 7,
+      ganesha_mantra: 9,
+      shiv_panchakshara: 10,
+      lakshmi_ashtakam: 11,
+      sankat_nashan_ganesh_stotra: 12,
+      kanakadhara_stotram: 13,
+      aditya_hrudaya_stotra: 14,
+      madhurashtakam: 15,
+      kunj_bihari_aarti: 16,
     };
-    const chapterNum = hymnToChapterMap[selectedHymnKey] || 2;
-    const shareUrl = `${window.location.origin}${window.location.pathname}?book=hindu_prayers&chapter=${chapterNum}&lyrics_anthology=true&hymn=${selectedHymnKey}&autoplay=true`;
+    const chapterNum = hymnToChapterMap[selectedHymnKey];
+    const shareUrl = chapterNum
+      ? `${window.location.origin}${window.location.pathname}?book=hindu_prayers&chapter=${chapterNum}&lyrics_anthology=true&hymn=${encodeURIComponent(selectedHymnKey)}&autoplay=true`
+      : `${window.location.origin}${window.location.pathname}?lyrics_anthology=true&hymn=${encodeURIComponent(selectedHymnKey)}&autoplay=true`;
     
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(shareUrl)
